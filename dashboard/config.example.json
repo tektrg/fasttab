@@ -1,0 +1,16 @@
+{
+  "_comment": "Copy to ~/.config/agent-dashboard/config.json (or set CHIEF_DASHBOARD_CONFIG_HOME to a directory containing config.json) and edit for your machine. Nothing here is loaded from this example file directly.",
+  "port": 4711,
+  "projectRoots": [
+    "~/01_Project/SideApp"
+  ],
+  "machines": {
+    "air-m1": {
+      "sshAlias": "trungs-air",
+      "herdrPath": "/Users/dev2/.local/bin/herdr",
+      "label": "Air",
+      "maxParallel": 4,
+      "repoRoot": "/Users/dev2/01_Project/SideApp"
+    }
+  }
+}

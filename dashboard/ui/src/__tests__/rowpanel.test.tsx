@@ -32,7 +32,7 @@ function boardRow(rowId: string, over: Partial<BoardRow> = {}): BoardRow {
       paneId: `w8:${rowId}`,
       paneIdSanitized: `w8-${rowId}`,
       label: rowId,
-      cwd: "/Users/dev/01_Project/SideApp",
+      cwd: "/Users/you/01_Project/SideApp",
       focused: false,
       hookState: "idle",
       hookSinceSec: 1,

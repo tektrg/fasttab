@@ -8,10 +8,10 @@
   "machines": {
     "air-m1": {
       "sshAlias": "trungs-air",
-      "herdrPath": "/Users/dev2/.local/bin/herdr",
+      "herdrPath": "/Users/you/.local/bin/herdr",
       "label": "Air",
       "maxParallel": 4,
-      "repoRoot": "/Users/dev2/01_Project/SideApp"
+      "repoRoot": "/Users/you/01_Project/SideApp"
     }
   },
   "remote": {

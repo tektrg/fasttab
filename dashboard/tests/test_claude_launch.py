@@ -50,6 +50,18 @@ cool = {"accounts": [{"id": "side", "cooldownUntil": NOW + 30}]}
 check("cooling proxy skipped", pick([SIDE, SUB_A], status=cool), ("login", "a"))
 check("router down = healthy", pick([SIDE, SUB_A], status=None), ("router", "side"))
 check("stops at needsApproval", pick([dict(SUB_A, enabled=False), DEEP, SUB_B]), ("router", "ds"))
+
+print("\n== --account pin ==")
+check("take --account X", L.take_option(["-p", "--account", "teamb", "hi"], "--account"),
+      ("teamb", ["-p", "hi"]))
+check("take --account=X", L.take_option(["--account=owner"], "--account"), ("owner", []))
+check("absent", L.take_option(["-p"], "--account"), (None, ["-p"]))
+env = L.pinned_env("teamb", None, {"ANTHROPIC_MODEL": "x", "CLAUDE_CONFIG_DIR": "/c"}, "4720")
+check("pinned model + router", (env["ANTHROPIC_MODEL"], env["ANTHROPIC_BASE_URL"], "CLAUDE_CONFIG_DIR" in env),
+      ("teamb/claude-opus-5-5", "http://127.0.0.1:4720", False))
+check("pinned small model", env["ANTHROPIC_SMALL_FAST_MODEL"], "teamb/claude-haiku-5-5")
+check("--model kept", L.pinned_env("owner", "claude-sonnet-5-5", {}, "1")["ANTHROPIC_MODEL"],
+      "owner/claude-sonnet-5-5")
 check("limited login then DeepSeek -> router", pick([SUB_A, DEEP], limited={"a": NOW + 1}), ("router", "ds"))
 check("nothing usable -> default", pick([dict(SUB_A, enabled=False)]), ("default", None))
 check("empty -> default", pick([]), ("default", None))

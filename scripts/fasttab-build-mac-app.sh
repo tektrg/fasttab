@@ -17,7 +17,9 @@ cd "${repo_root}"
 rm -f "dist/FastTab.app.commit"   # a failed build must not leave the old stamp on a half-built bundle
 
 APP="dist/FastTab.app"
-ENTITLEMENTS="dist/FastTab.entitlements"
+# Git-tracked so a dist/ wipe cannot lose it. iCloud env = Production (owner 2026-11-30):
+# the everyday Mac build must share data with the TestFlight/App Store iPhone app.
+ENTITLEMENTS="scripts/FastTab.entitlements"
 # Two certs share team id SELAV8N2B9 on the Air, so the bare id is "ambiguous": prefer the cert
 # hash pinned in ~/.config/fasttab-signing.identity (same file prod-push.sh uses).
 pinned_identity="$(cat "${HOME}/.config/fasttab-signing.identity" 2>/dev/null || true)"

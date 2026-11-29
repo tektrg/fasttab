@@ -75,7 +75,7 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "${REPO_ROOT}"
 
 APP="dist/FastTab.app"
-ENTITLEMENTS="dist/FastTab.entitlements"
+ENTITLEMENTS="scripts/FastTab.entitlements"
 RELEASE_DIR="dist/release"
 DMG_PATH="${RELEASE_DIR}/FastTab-${VERSION}.dmg"
 APPCAST_ITEM_PATH="${RELEASE_DIR}/appcast-item-${VERSION}.xml"
@@ -255,7 +255,7 @@ if [[ -f "${STAGE_PROFILE}" ]]; then
   fi
 fi
 
-# Release entitlements from dist/FastTab.entitlements (the development set):
+# Release entitlements from scripts/FastTab.entitlements (the development set):
 # - get-task-allow and the development-only iCloud container key never ship (notarization
 #   rejects get-task-allow);
 # - profile-restricted keys (application-identifier, com.apple.developer.*, keychain groups)

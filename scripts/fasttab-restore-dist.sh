@@ -38,24 +38,5 @@ ditto "${mnt}/FastTab.app" dist/FastTab.app
 echo "==> Profile ${PROFILE}"
 cp "${PROFILE}" dist/embedded.provisionprofile
 
-echo "==> Entitlements (reconstructed, see header)"
-cat > dist/FastTab.entitlements <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>com.apple.security.automation.apple-events</key><true/>
-  <key>com.apple.security.get-task-allow</key><true/>
-  <key>com.apple.application-identifier</key><string>56S46Y7CKN.app.theindie.FastTab</string>
-  <key>com.apple.developer.team-identifier</key><string>56S46Y7CKN</string>
-  <key>com.apple.developer.applesignin</key><array><string>Default</string></array>
-  <key>com.apple.developer.aps-environment</key><string>development</string>
-  <key>com.apple.developer.icloud-services</key><array><string>CloudKit</string></array>
-  <key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.app.theindie.FastTab</string></array>
-  <key>com.apple.developer.icloud-container-development-container-identifiers</key><array><string>iCloud.app.theindie.FastTab</string></array>
-  <key>com.apple.developer.icloud-container-environment</key><string>Development</string>
-</dict>
-</plist>
-PLIST
-plutil -lint dist/FastTab.entitlements >/dev/null
+echo "==> Entitlements: git-tracked in scripts/FastTab.entitlements (nothing to restore)"
 echo "==> Restored. Now run scripts/fasttab-build-mac-app.sh"

@@ -21,7 +21,10 @@ ASC_ISSUER_ID="${ASC_ISSUER_ID:-61b86e20-5703-42b1-afc4-ecf9714f6013}"
 ASC_KEY_PATH="${ASC_KEY_PATH:-${HOME}/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8}"
 
 cd "${repo_root}/ios"
-[[ -z "$(git status --porcelain)" ]] || { echo "checkout is dirty; commit first" >&2; exit 1; }
+# Only what the iPhone app builds from must be clean (the shared checkout often holds other
+# sessions' unrelated Mac/dashboard edits). Keep in sync with ios/project.yml packages.
+ios_inputs=(. ../Package.swift ../Package.resolved ../Sources/FastTabSync)
+[[ -z "$(git status --porcelain -- "${ios_inputs[@]}")" ]] || { echo "iOS build inputs are dirty; commit first:" >&2; git status --short -- "${ios_inputs[@]}" >&2; exit 1; }
 build="$(grep -m1 -E '^[[:space:]]*CURRENT_PROJECT_VERSION:' project.yml | grep -oE '[0-9]+')"
 version="$(grep -m1 -E '^[[:space:]]*MARKETING_VERSION:' project.yml | grep -oE '[0-9.]+')"
 [[ -s "${notes_file}" ]] || { echo "notes file empty: ${notes_file}" >&2; exit 1; }

@@ -216,6 +216,31 @@ struct CornerTabMachineTests {
         #expect(machine.handle(.tabClicked, now: at(0.1)) == [])
     }
 
+    // MARK: - Pop up only when someone needs the user (owner 2026-11-30)
+
+    /// An idle or finished agent arriving while nothing is blocked (chip count 0) must not pop the pill.
+    @Test func anIdleArrivalWithNothingBlockedDoesNotPopUp() {
+        var machine = machine()
+        let idleOnly = CornerTabContent(count: 0, newestName: "idle")
+        #expect(machine.handle(.arrival(idleOnly), now: at(0)) == [])
+        #expect(machine.phase == .idle)
+        #expect(machine.nextDeadline == nil)
+    }
+
+    @Test func aBlockedArrivalPopsUp() {
+        var machine = machine()
+        let blocked = CornerTabContent(count: 1, newestName: "asker", blockedCount: 1)
+        #expect(machine.handle(.arrival(blocked), now: at(0)) == [.showTab(blocked)])
+    }
+
+    /// Already showing: a zero-count arrival still just updates the visible pill, as before.
+    @Test func aZeroCountArrivalWhileShowingStillUpdatesTheTab() {
+        var machine = showingArrivalTab()
+        let idleOnly = CornerTabContent(count: 0, newestName: "idle")
+        #expect(machine.handle(.arrival(idleOnly), now: at(1)) == [.updateTab(idleOnly)])
+        #expect(machine.nextDeadline == at(6))
+    }
+
     // MARK: - Sticky while an agent is blocked on the user
 
     private let blockedOne = CornerTabContent(count: 1, newestName: "one", blockedCount: 1)
@@ -378,9 +403,9 @@ struct BlockedCornerTabContentTests {
     @Test func countsBlockedAgentsAndSaysSo() {
         let rows = [A.blockedAgent("a", blocker: .permission), A.blockedAgent("b", blocker: nil)]
         let content = CornerTabContent.summary(of: rows)
-        #expect(content.count == 2)
+        #expect(content.count == 1)
         #expect(content.blockedCount == 1)
-        #expect(content.headline == "2 need you")
+        #expect(content.headline == "1 needs you")
         #expect(content.detail == "waiting for your answer")
         let generic = CornerTabContent.summary(of: [rows[1]])
         #expect(generic.blockedCount == 0)

@@ -20,7 +20,7 @@ log=/tmp/ios-test-pro.log
 : > "${log}"
 dd="${IOS_TEST_DD:-${root}/build/DerivedData-ios}"
 
-[[ "$(hostname -s)" != *Air* ]] || { echo "run this on the Pro (the Air has no iOS simulator)" >&2; exit 2; }
+[[ "$(hostname -s)" != *Air* || -n "${IOS_TEST_ANY_HOST:-}" ]] || { echo "run this on the Pro (the Air has no iOS simulator)" >&2; exit 2; }
 command -v mac-sim >/dev/null || { echo "mac-sim not on PATH" >&2; exit 2; }
 [[ -d "${root}/../IndieLibKit" ]] || { echo "missing ${root}/../IndieLibKit (ios/project.yml needs it)" >&2; exit 2; }
 

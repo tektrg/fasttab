@@ -75,7 +75,6 @@ final class TranscriptErrorMappingTests: XCTestCase {
         XCTAssertEqual(TranscriptReaderError(TranscriptError.loginRequired).localizedDescription,
                        "This video needs sign-in on YouTube")
         XCTAssertEqual(TranscriptReaderError(TranscriptError.server(status: 500)), .unavailable)
-        XCTAssertEqual(TranscriptReaderError(TranscriptError.notSignedIn), .needsAccount)
         XCTAssertEqual(TranscriptReaderError(URLError(.notConnectedToInternet)), .unavailable)
     }
 
@@ -112,34 +111,12 @@ final class TranscriptErrorMappingTests: XCTestCase {
         XCTAssertEqual(vm.transcriptFailure, .needsSignIn)
     }
 
-    func testFailureViewOffersSignInOnlyWithoutAccount() {
-        XCTAssertEqual(TranscriptFailureView.Action(.needsAccount), .signIn)
+    /// Transcripts never ask for a theindie account: no sign-in action, notSignedIn is just "unavailable".
+    func testFailureViewNeverOffersSignIn() {
         XCTAssertEqual(TranscriptFailureView.Action(.unavailable), .retry)
         XCTAssertEqual(TranscriptFailureView.Action(.noTranscript), .none)
         XCTAssertEqual(TranscriptFailureView.Action(.needsSignIn), .none)
-        XCTAssertEqual(TranscriptReaderError.needsAccount.localizedDescription, "Sign in to get transcripts")
-    }
-
-    /// Signed out → the failure view's sign-in → its retry reloads, now with the token.
-    @MainActor
-    func testRetryAfterSignInLoadsTranscript() async {
-        let signedIn = SignInFlag()
-        let loader = YouTubeTranscriptLoader(
-            fetchTranscript: { id, _ in
-                guard signedIn.value else { throw TranscriptError.notSignedIn }
-                return Transcript(videoId: id, lang: "en", kind: .manual, availableLangs: ["en"],
-                                  lines: [TranscriptLine(startMs: 0, durationMs: 1_000, text: "After sign-in.")])
-            },
-            fetchChannel: { _ in nil })
-        let vm = ReaderViewModel(url: URL(string: "https://www.youtube.com/watch?v=zzTestSignI")!, title: "t",
-                                 statsRecorder: .isolatedForTests(), transcriptLoader: loader)
-        await vm.extractIfNeeded(force: true)
-        XCTAssertEqual(vm.transcriptFailure, .needsAccount)
-
-        signedIn.value = true
-        await vm.reloadArticle()
-        guard case .loaded(let article) = vm.loadState else { return XCTFail("not loaded after sign-in") }
-        XCTAssertTrue(article.content.contains("After sign-in."))
+        XCTAssertEqual(TranscriptReaderError(TranscriptError.notSignedIn), .unavailable)
     }
 
     @MainActor
@@ -159,69 +136,106 @@ final class TranscriptErrorMappingTests: XCTestCase {
     }
 }
 
-/// Server refuses (LOGIN_REQUIRED / 502) → on-device fetch → background upload.
-final class YouTubeTranscriptFallbackTests: XCTestCase {
-    private let phoneCopy = Transcript(videoId: "zzFallback1", lang: "en", kind: .asr, availableLangs: ["en"],
+/// Phone first: on-device YouTube fetch, no account needed. Server only when signed in, as fallback
+/// and as the shared cache the phone's copy is uploaded to.
+final class YouTubeTranscriptOrderTests: XCTestCase {
+    private let phoneCopy = Transcript(videoId: "zzOrder0001", lang: "en", kind: .asr, availableLangs: ["en"],
                                        lines: [TranscriptLine(startMs: 0, durationMs: 1_000, text: "$(echo INJECTED) on device")])
+    private let serverCopy = Transcript(videoId: "zzOrder0001", lang: "en", kind: .manual, availableLangs: ["en"],
+                                        lines: [TranscriptLine(startMs: 0, durationMs: 1_000, text: "from server")])
 
-    private func loader(server: TranscriptError, device: @escaping @Sendable () throws -> Transcript,
-                        uploads: UploadLog) -> YouTubeTranscriptLoader {
-        YouTubeTranscriptLoader(fetchTranscript: { _, _ in throw server }, fetchChannel: { _ in nil },
+    private func loader(signedIn: Bool, device: @escaping @Sendable () throws -> Transcript,
+                        server: @escaping @Sendable () throws -> Transcript, uploads: UploadLog) -> YouTubeTranscriptLoader {
+        YouTubeTranscriptLoader(fetchTranscript: { _, _ in try server() }, fetchChannel: { _ in nil },
                                 fetchOnDevice: { _, _ in try device() },
-                                uploadTranscript: { transcript, lang in uploads.record(transcript, lang) })
+                                uploadTranscript: { transcript, lang in uploads.record(transcript, lang) },
+                                isSignedIn: { signedIn })
     }
 
-    func testLoginRequiredFallsBackToDeviceAndUploads() async throws {
+    func testSignedOutDeviceSuccessNeverTouchesServerOrUploads() async throws {
+        let copy = phoneCopy
+        let uploads = UploadLog(nil)
+        let result = try await loader(signedIn: false, device: { copy },
+                                      server: { XCTFail("server called"); throw TranscriptError.notSignedIn },
+                                      uploads: uploads).transcript(videoID: "zzOrder0001", lang: "en")
+        XCTAssertEqual(result, copy)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertNil(uploads.transcript)
+    }
+
+    func testSignedOutDeviceFailureShowsDeviceErrorWithoutServer() async {
+        let cases: [(YouTubeCaptionError, TranscriptReaderError)] =
+            [(.loginRequired, .needsSignIn), (.noCaptions, .noTranscript), (.upstream("x"), .unavailable)]
+        for (deviceError, expected) in cases {
+            do {
+                _ = try await loader(signedIn: false, device: { throw deviceError },
+                                     server: { XCTFail("server called"); throw TranscriptError.notSignedIn },
+                                     uploads: UploadLog(nil)).transcript(videoID: "zzOrder0001", lang: "en")
+                XCTFail("expected failure")
+            } catch {
+                XCTAssertEqual(TranscriptReaderError(error), expected)
+                XCTAssertNotEqual(error as? TranscriptError, .notSignedIn)
+            }
+        }
+    }
+
+    func testSignedInDeviceFailureFallsBackToServer() async throws {
+        let server = serverCopy
+        let uploads = UploadLog(nil)
+        let result = try await loader(signedIn: true, device: { throw YouTubeCaptionError.loginRequired },
+                                      server: { server }, uploads: uploads).transcript(videoID: "zzOrder0001", lang: "en")
+        XCTAssertEqual(result, server)
+        XCTAssertNil(uploads.transcript)
+    }
+
+    func testSignedInBothFailShowsDeviceErrorUnlessServerSaysNoCaptions() async {
+        do {
+            _ = try await loader(signedIn: true, device: { throw YouTubeCaptionError.loginRequired },
+                                 server: { throw TranscriptError.server(status: 502) }, uploads: UploadLog(nil))
+                .transcript(videoID: "zzOrder0001", lang: "en")
+            XCTFail("expected failure")
+        } catch { XCTAssertEqual(TranscriptReaderError(error), .needsSignIn) }
+        do {
+            _ = try await loader(signedIn: true, device: { throw YouTubeCaptionError.upstream("x") },
+                                 server: { throw TranscriptError.noCaptions }, uploads: UploadLog(nil))
+                .transcript(videoID: "zzOrder0001", lang: "en")
+            XCTFail("expected failure")
+        } catch { XCTAssertEqual(TranscriptReaderError(error), .noTranscript) }
+    }
+
+    func testSignedInDeviceSuccessUploadsToCache() async throws {
         let uploads = UploadLog(expectation(description: "upload"))
         let copy = phoneCopy
-        let result = try await loader(server: .loginRequired, device: { copy }, uploads: uploads)
-            .transcript(videoID: "zzFallback1", lang: nil)
+        let result = try await loader(signedIn: true, device: { copy },
+                                      server: { XCTFail("server called"); throw TranscriptError.notSignedIn },
+                                      uploads: uploads).transcript(videoID: "zzOrder0001", lang: nil)
         XCTAssertEqual(result, copy)
         await fulfillment(of: [uploads.expectation!], timeout: 2)
         XCTAssertEqual(uploads.lang, "en")
         XCTAssertEqual(uploads.transcript, copy)
     }
 
-    func testUpstream502FallsBackAndUploadErrorIsIgnored() async throws {
+    func testUploadErrorIsIgnored() async throws {
         let copy = phoneCopy
-        let failing = YouTubeTranscriptLoader(fetchTranscript: { _, _ in throw TranscriptError.server(status: 502) },
-                                              fetchChannel: { _ in nil }, fetchOnDevice: { _, _ in copy },
-                                              uploadTranscript: { _, _ in throw TranscriptError.server(status: 429) })
-        let result = try await failing.transcript(videoID: "zzFallback1", lang: "vi")
+        let l = YouTubeTranscriptLoader(fetchTranscript: { _, _ in throw TranscriptError.server(status: 500) },
+                                        fetchChannel: { _ in nil }, fetchOnDevice: { _, _ in copy },
+                                        uploadTranscript: { _, _ in throw TranscriptError.server(status: 429) },
+                                        isSignedIn: { true })
+        let result = try await l.transcript(videoID: "zzOrder0001", lang: "vi")
         XCTAssertEqual(result, copy)
     }
 
-    func testDeviceLoginRequiredShowsNeedsSignIn() async {
-        let uploads = UploadLog(nil)
-        do {
-            _ = try await loader(server: .loginRequired, device: { throw YouTubeCaptionError.loginRequired }, uploads: uploads)
-                .transcript(videoID: "zzFallback1", lang: "en")
-            XCTFail("expected failure")
-        } catch {
-            XCTAssertEqual(TranscriptReaderError(error), .needsSignIn)
-        }
-        XCTAssertNil(uploads.transcript)
-    }
-
-    func testDeviceUpstreamFailureKeepsServerError() async {
-        do {
-            _ = try await loader(server: .server(status: 502), device: { throw YouTubeCaptionError.upstream("x") }, uploads: UploadLog(nil))
-                .transcript(videoID: "zzFallback1", lang: "en")
-            XCTFail("expected failure")
-        } catch {
-            XCTAssertEqual(error as? TranscriptError, .server(status: 502))
-        }
-    }
-
-    func testOtherServerErrorsNeverTouchTheDevice() async {
-        for serverError in [TranscriptError.noCaptions, .notSignedIn, .powerUpDisabled, .server(status: 500)] {
-            do {
-                _ = try await loader(server: serverError, device: { XCTFail("device fetch"); throw YouTubeCaptionError.noCaptions },
-                                     uploads: UploadLog(nil)).transcript(videoID: "zzFallback1", lang: "en")
-            } catch {
-                XCTAssertEqual(error as? TranscriptError, serverError)
-            }
-        }
+    /// The pure decision table behind the order.
+    func testDecisionTable() {
+        typealias L = YouTubeTranscriptLoader
+        XCTAssertEqual(L.afterDeviceSuccess(signedIn: true), .uploadToCache)
+        XCTAssertEqual(L.afterDeviceSuccess(signedIn: false), .done)
+        XCTAssertEqual(L.afterDeviceFailure(YouTubeCaptionError.noCaptions, signedIn: false), .fail(.noCaptions))
+        XCTAssertEqual(L.afterDeviceFailure(YouTubeCaptionError.loginRequired, signedIn: false), .fail(.loginRequired))
+        XCTAssertEqual(L.afterDeviceFailure(YouTubeCaptionError.upstream("x"), signedIn: false), .fail(.server(status: 502)))
+        XCTAssertEqual(L.afterDeviceFailure(YouTubeCaptionError.loginRequired, signedIn: true), .tryServer(orElse: .loginRequired))
+        XCTAssertEqual(L.finalError(device: .loginRequired, server: TranscriptError.server(status: 502)), .loginRequired)
+        XCTAssertEqual(L.finalError(device: .server(status: 502), server: TranscriptError.noCaptions), .noCaptions)
     }
 }
 
@@ -235,11 +249,6 @@ final class UploadLog: @unchecked Sendable {
         self.lang = lang
         expectation?.fulfill()
     }
-}
-
-/// Stands in for "a session token is in the keychain now".
-final class SignInFlag: @unchecked Sendable {
-    var value = false
 }
 
 /// Answers every request with a fixed status and an empty body.

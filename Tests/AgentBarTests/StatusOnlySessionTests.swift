@@ -167,7 +167,7 @@ struct StatusOnlyRowActionTests {
     @Test func aWaitingDesktopRowIsNeedsYouButNotACornerCard() {
         let row = S.desktopAgent()
         let content = CornerTabContent.forArrivals([row], among: [row])
-        #expect(content?.count == 1)
+        #expect(content?.count == 0)
         #expect(content?.blockedCount == 0)
         #expect(content?.soleCardableAgentID == nil)
     }

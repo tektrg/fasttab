@@ -7,8 +7,6 @@ import os
 enum TranscriptReaderError: LocalizedError, Equatable {
     case noTranscript
     case needsSignIn
-    /// No theindie account token on this phone: the failure view offers Sign in with Apple.
-    case needsAccount
     case unavailable
 
     private static let log = Logger(subsystem: "app.theindie.FastTabMobile", category: "transcript")
@@ -17,7 +15,6 @@ enum TranscriptReaderError: LocalizedError, Equatable {
         switch error as? TranscriptError {
         case .noCaptions?: self = .noTranscript
         case .loginRequired?: self = .needsSignIn
-        case .notSignedIn?: self = .needsAccount
         default: self = .unavailable
         }
         if self != .noTranscript {
@@ -29,7 +26,6 @@ enum TranscriptReaderError: LocalizedError, Equatable {
         switch self {
         case .noTranscript: return "No transcript for this video"
         case .needsSignIn: return "This video needs sign-in on YouTube"
-        case .needsAccount: return "Sign in to get transcripts"
         case .unavailable: return "Couldn't load the transcript"
         }
     }

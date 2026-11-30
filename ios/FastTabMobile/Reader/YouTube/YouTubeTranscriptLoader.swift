@@ -4,17 +4,18 @@ import IndiePowerUps
 import IndieTranscripts
 import os
 
-/// Loads a YouTube video's transcript from theindie-api and builds the reader article.
+/// Loads a YouTube video's transcript (phone first, theindie-api as signed-in fallback) and builds the reader article.
 /// Closures are the seams tests stub; `live` talks to the real server.
 struct YouTubeTranscriptLoader: Sendable {
     var fetchTranscript: @Sendable (_ videoID: String, _ lang: String?) async throws -> Transcript
     /// Best effort: the channel name for the byline, nil when unknown.
     var fetchChannel: @Sendable (_ videoURL: URL) async -> String?
-    /// On-device YouTube fetch, used when YouTube refuses the server (LOGIN_REQUIRED bot check)
-    /// or the server's upstream call failed. nil: no fallback.
+    /// On-device YouTube fetch, tried first. nil: server only.
     var fetchOnDevice: (@Sendable (_ videoID: String, _ lang: String) async throws -> Transcript)?
     /// Fire-and-forget: offers an on-device transcript to the server cache.
     var uploadTranscript: (@Sendable (_ transcript: Transcript, _ requestedLang: String) async throws -> Void)?
+    /// A theindie session token is on this phone. Gates only the server fallback and the cache upload.
+    var isSignedIn: @Sendable () -> Bool
 
     /// The server's default when no lang is sent (theindie-api routes/youtube.ts).
     static let serverDefaultLang = "en"
@@ -23,11 +24,13 @@ struct YouTubeTranscriptLoader: Sendable {
     init(fetchTranscript: @escaping @Sendable (_ videoID: String, _ lang: String?) async throws -> Transcript,
          fetchChannel: @escaping @Sendable (_ videoURL: URL) async -> String?,
          fetchOnDevice: (@Sendable (_ videoID: String, _ lang: String) async throws -> Transcript)? = nil,
-         uploadTranscript: (@Sendable (_ transcript: Transcript, _ requestedLang: String) async throws -> Void)? = nil) {
+         uploadTranscript: (@Sendable (_ transcript: Transcript, _ requestedLang: String) async throws -> Void)? = nil,
+         isSignedIn: @escaping @Sendable () -> Bool = { true }) {
         self.fetchTranscript = fetchTranscript
         self.fetchChannel = fetchChannel
         self.fetchOnDevice = fetchOnDevice
         self.uploadTranscript = uploadTranscript
+        self.isSignedIn = isSignedIn
     }
 
     // TODO(aiReformat): when theindie-api gains a reformat endpoint, add a `reformat` seam here,
@@ -41,26 +44,48 @@ struct YouTubeTranscriptLoader: Sendable {
             from: transcript, url: url, videoID: videoID, title: title, channel: await channel)
     }
 
-    /// Server first; on `loginRequired` or 502, the phone fetches from YouTube itself and
-    /// shares the result with the server cache in the background.
+    /// What happens after the phone's own YouTube fetch. Pure: the order lives here.
+    enum Step: Equatable {
+        /// Done; signed out, so nothing is shared.
+        case done
+        /// Done; offer the phone's copy to the server cache in the background.
+        case uploadToCache
+        /// Ask the server (shared cache); if it fails too, show `orElse` (see `finalError`).
+        case tryServer(orElse: TranscriptError)
+        case fail(TranscriptError)
+    }
+
+    static func afterDeviceSuccess(signedIn: Bool) -> Step { signedIn ? .uploadToCache : .done }
+
+    static func afterDeviceFailure(_ error: Error, signedIn: Bool) -> Step {
+        let mapped = deviceError(error)
+        return signedIn ? .tryServer(orElse: mapped) : .fail(mapped)
+    }
+
+    /// Both failed: the phone's reason wins (it talked to YouTube directly), unless the
+    /// server knows the video has no captions.
+    static func finalError(device: TranscriptError, server: Error) -> TranscriptError {
+        (server as? TranscriptError) == .noCaptions ? .noCaptions : device
+    }
+
+    /// On-device errors in the reader's vocabulary. Anything else reads as "unavailable, retry".
+    static func deviceError(_ error: Error) -> TranscriptError {
+        switch error as? YouTubeCaptionError {
+        case .noCaptions?: return .noCaptions
+        case .loginRequired?: return .loginRequired
+        default: return .server(status: 502)
+        }
+    }
+
+    /// Phone first, no account needed: YouTube on-device. Signed in, the server is the fallback
+    /// and the phone's copy goes to its shared cache. No on-device fetcher (fixtures): server only.
     func transcript(videoID: String, lang: String?) async throws -> Transcript {
+        guard let fetchOnDevice else { return try await fetchTranscript(videoID, lang) }
+        let requestedLang = lang ?? Self.serverDefaultLang
+        let signedIn = isSignedIn()
         do {
-            return try await fetchTranscript(videoID, lang)
-        } catch let serverError as TranscriptError where Self.shouldFetchOnDevice(after: serverError) {
-            guard let fetchOnDevice else { throw serverError }
-            let requestedLang = lang ?? Self.serverDefaultLang
-            let transcript: Transcript
-            do {
-                transcript = try await fetchOnDevice(videoID, requestedLang)
-            } catch YouTubeCaptionError.loginRequired {
-                throw TranscriptError.loginRequired
-            } catch YouTubeCaptionError.noCaptions {
-                throw TranscriptError.noCaptions
-            } catch {
-                Self.log.error("on-device transcript failed: \(String(describing: error), privacy: .public)")
-                throw serverError
-            }
-            if let uploadTranscript {
+            let transcript = try await fetchOnDevice(videoID, requestedLang)
+            if Self.afterDeviceSuccess(signedIn: signedIn) == .uploadToCache, let uploadTranscript {
                 Task.detached(priority: .utility) {
                     do { try await uploadTranscript(transcript, requestedLang) } catch {
                         Self.log.error("transcript upload failed: \(String(describing: error), privacy: .public)")
@@ -68,11 +93,17 @@ struct YouTubeTranscriptLoader: Sendable {
                 }
             }
             return transcript
+        } catch {
+            Self.log.error("on-device transcript failed: \(String(describing: error), privacy: .public)")
+            switch Self.afterDeviceFailure(error, signedIn: signedIn) {
+            case .fail(let mapped): throw mapped
+            case .tryServer(let orElse):
+                do { return try await fetchTranscript(videoID, lang) } catch {
+                    throw Self.finalError(device: orElse, server: error)
+                }
+            case .done, .uploadToCache: throw Self.deviceError(error)
+            }
         }
-    }
-
-    static func shouldFetchOnDevice(after error: TranscriptError) -> Bool {
-        error == .loginRequired || error == .server(status: 502)
     }
 
     /// The device's first preferred language as a bare code ("en-US" → "en"); the server
@@ -89,13 +120,15 @@ struct YouTubeTranscriptLoader: Sendable {
                                            fetchChannel: { _ in "Fixture Channel" })
         }
         #endif
+        @Sendable func token() -> String? {
+            SessionTokenStore(keychain: KeychainStore(service: IndieAccountConfiguration.fastTab.keychainService)).token()
+        }
         let client = TranscriptClient(
             baseURL: TheIndieServerConfiguration.baseURL(configuration: .fastTab),
             gate: .allEnabled,
             authHeaders: {
-                let tokens = SessionTokenStore(keychain: KeychainStore(service: IndieAccountConfiguration.fastTab.keychainService))
                 // No token: the server would answer 401, so don't make the call.
-                guard let token = tokens.token() else { throw TranscriptError.notSignedIn }
+                guard let token = token() else { throw TranscriptError.notSignedIn }
                 return ["Authorization": "Bearer \(token)"]
             }
         )
@@ -104,7 +137,8 @@ struct YouTubeTranscriptLoader: Sendable {
             fetchTranscript: { try await client.transcript(videoId: $0, lang: $1) },
             fetchChannel: { await Self.oEmbedChannel(for: $0) },
             fetchOnDevice: { try await onDevice.transcript(videoId: $0, lang: $1) },
-            uploadTranscript: { try await client.upload($0, requestedLang: $1) }
+            uploadTranscript: { try await client.upload($0, requestedLang: $1) },
+            isSignedIn: { token() != nil }
         )
     }
 

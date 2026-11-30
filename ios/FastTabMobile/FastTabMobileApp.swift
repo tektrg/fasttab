@@ -10,7 +10,7 @@ public struct FastTabMobileApp: App {
     @StateObject private var onboardingPresenter = OnboardingPresenter.shared
     @StateObject private var appMode = AppModeModel.shared
     @Environment(\.scenePhase) private var scenePhase
-    /// The one theindie account session (Sign in with Apple); YouTube transcripts need it.
+    /// The one theindie account session (Sign in with Apple); YouTube transcripts use it only for the server fallback and cache.
     /// Its keychain slot is the one `YouTubeTranscriptLoader` reads the token from.
     @State private var accountSession = AccountSession.live(configuration: .fastTab, deviceName: UIDevice.current.name)
     @State private var selectedTab = AppTab.read

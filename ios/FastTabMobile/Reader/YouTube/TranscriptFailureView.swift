@@ -1,12 +1,9 @@
-import IndieAccount
 import SwiftUI
 
 /// Shown instead of the reader when a YouTube transcript can't be loaded.
 struct TranscriptFailureView: View {
     /// What the view offers besides "Open in YouTube".
     enum Action: Equatable {
-        /// No account yet: Sign in with Apple, then the reader loads again by itself.
-        case signIn
         /// Trying again could help (network, rate limit).
         case retry
         /// A permanent no.
@@ -14,7 +11,6 @@ struct TranscriptFailureView: View {
 
         init(_ failure: TranscriptReaderError) {
             switch failure {
-            case .needsAccount: self = .signIn
             case .unavailable: self = .retry
             case .noTranscript, .needsSignIn: self = .none
             }
@@ -23,10 +19,8 @@ struct TranscriptFailureView: View {
 
     let failure: TranscriptReaderError
     let videoURL: URL
-    /// Loads the transcript again; also runs after a successful sign-in.
+    /// Loads the transcript again.
     let retry: () -> Void
-
-    @Environment(AccountSession.self) private var accountSession: AccountSession?
 
     var body: some View {
         VStack(spacing: DS.Space.md) {
@@ -37,14 +31,6 @@ struct TranscriptFailureView: View {
                 .font(.headline)
                 .multilineTextAlignment(.center)
             switch Action(failure) {
-            case .signIn:
-                if accountSession != nil {
-                    AppleSignInButton(onSignedIn: retry)
-                        .frame(maxWidth: 320)
-                    if let message = accountSession?.lastError?.userMessage {
-                        Text(message).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
-                    }
-                }
             case .retry:
                 Button("Try again", action: retry)
                     .buttonStyle(.borderedProminent)

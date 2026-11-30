@@ -82,9 +82,8 @@ final class PerformancePublishTests: XCTestCase {
         vm.updateScrollProgress(0.3, immediate: true)
         XCTAssertEqual(ReaderReadingProgress.shared.progress(for: url), 0, "nothing written mid-scroll")
 
-        try await Task.sleep(for: .milliseconds(150))
         vm.updateScrollProgress(0.4)
-        try await Task.sleep(for: .milliseconds(250))
+        await vm.waitForPendingPersist()
         XCTAssertEqual(ReaderReadingProgress.shared.progress(for: url), 0.4, accuracy: 0.001,
                        "continuous scrolling still saves the newest value once per interval")
 

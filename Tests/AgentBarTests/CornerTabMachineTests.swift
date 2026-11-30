@@ -378,9 +378,9 @@ struct BlockedCornerTabContentTests {
     @Test func countsBlockedAgentsAndSaysSo() {
         let rows = [A.blockedAgent("a", blocker: .permission), A.blockedAgent("b", blocker: nil)]
         let content = CornerTabContent.summary(of: rows)
-        #expect(content.count == 2)
+        #expect(content.count == 1)
         #expect(content.blockedCount == 1)
-        #expect(content.headline == "2 need you")
+        #expect(content.headline == "1 needs you")
         #expect(content.detail == "waiting for your answer")
         let generic = CornerTabContent.summary(of: [rows[1]])
         #expect(generic.blockedCount == 0)

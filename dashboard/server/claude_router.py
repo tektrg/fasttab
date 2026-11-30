@@ -49,6 +49,10 @@ LIMIT_PATTERNS = ("usage limit", "rate limit", "rate_limit", "quota", "limit rea
 REMOTE_SECRET_KEYCHAIN = "claude-router-remote"
 DEFAULT_COOLDOWN = {429: 300, 529: 60, "network": 30, "limit": 300}
 MAX_COOLDOWN = 6 * 3600
+# A "proxy" row is a pool that rotates its own accounts. One 429 from it is one
+# member's limit (its reset header can be days away), not the whole pool's, so
+# rest it briefly and retry; the pool will pick another member.
+POOL_MAX_COOLDOWN = 120
 HOP_BY_HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
               "te", "trailer", "transfer-encoding", "upgrade", "host", "content-length"}
 CLIENT_AUTH_HEADERS = {"authorization", "x-api-key"}
@@ -100,10 +104,17 @@ def resolve_token(account):
     return token
 
 
-def cooldown_seconds(status, headers, now=None):
+def cooldown_seconds(status, headers, now=None, account=None):
     """How long to rest an account: retry-after (secs or HTTP date), then the
-    unified reset header (epoch secs), else a per-status default."""
-    now = now or time.time()
+    unified reset header (epoch secs), else a per-status default. A pool row
+    (kind "proxy") is capped at POOL_MAX_COOLDOWN."""
+    secs = _raw_cooldown(status, headers, now or time.time())
+    if account and account.get("kind") == "proxy":
+        return min(secs, POOL_MAX_COOLDOWN)
+    return secs
+
+
+def _raw_cooldown(status, headers, now):
     ra = headers.get("retry-after")
     if ra:
         try:
@@ -369,7 +380,7 @@ class RouterHandler(BaseHTTPRequestHandler):
             err_body = resp.read()
             conn.close()
             if is_limit_response(resp.status, err_body):
-                state.cool(account["id"], cooldown_seconds(resp.status, resp_headers),
+                state.cool(account["id"], cooldown_seconds(resp.status, resp_headers, account=account),
                            f"HTTP {resp.status}")
                 return (resp.status, err_body, resp_headers)
             # Ordinary client error (bad request, auth): pass through, no failover.

@@ -187,6 +187,12 @@ now = time.time()
 check("reset header epoch", 290 <= claude_router.cooldown_seconds(
     429, {"anthropic-ratelimit-unified-reset": str(now + 300)}, now) <= 300)
 check("garbage retry-after -> default", claude_router.cooldown_seconds(429, {"retry-after": "soon"}) == 300)
+check("pool row ignores far reset header", claude_router.cooldown_seconds(
+    429, {"anthropic-ratelimit-unified-reset": str(time.time() + 6 * 3600)},
+    account={"kind": "proxy"}) == claude_router.POOL_MAX_COOLDOWN)
+check("login row keeps far reset header", claude_router.cooldown_seconds(
+    429, {"anthropic-ratelimit-unified-reset": str(time.time() + 6 * 3600)},
+    account={"kind": "login"}) > 3600)
 
 print(f"\n{'FAILED ' + str(len(fails)) if fails else 'ALL PASS'}")
 sys.exit(1 if fails else 0)

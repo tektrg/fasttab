@@ -1,0 +1,8 @@
+What's new
+- Connected Macs now works with this TestFlight app: your Mac and its open tabs show up under More > Connected Macs.
+- YouTube transcripts no longer need you to sign in to YouTube. Transcripts load straight on the phone.
+
+What to test
+- Open More > Connected Macs: your Mac should appear within about 30 seconds, with its tabs. Close a Mac tab from the phone.
+- Open a YouTube video link, then open its transcript without signing in. Try a video with captions and one without.
+- Everyday use: reading, highlighting, Mac tabs.

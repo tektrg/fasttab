@@ -50,7 +50,7 @@ enum CornerTabEffect: Equatable, Sendable {
 /// The corner tab's life cycle, with no clock or windows of its own: every event carries
 /// `now`, and the machine names the next `nextDeadline` for the host to wake it at. Pure.
 ///
-///     idle --arrival--> tab                       (stays while the pointer is on it)
+///     idle --arrival with count > 0--> tab        (stays while the pointer is on it; count 0 = no pop-up)
 ///     idle --an agent becomes blocked--> tab
 ///     tab --deadline--> idle                      (slides out; never while an agent is blocked)
 ///     idle --pointer rests on the hover spot (shared edge-reveal dwell)--> idle + open panel (gap 9, user 2026-11-12)
@@ -135,6 +135,9 @@ struct CornerTabMachine: Equatable, Sendable {
         blockedCount = content.blockedCount
         if blockedCount == 0 { dismissedCardAgentID = nil }
         guard isEnabled, !isPanelVisible else { return [] }
+        // Pop up only when someone needs the user: an idle/finished arrival with a chip count of 0
+        // does not bring the pill in (owner 2026-11-30). A pill already showing still updates.
+        if case .idle = phase, content.count == 0 { return [] }
         let hideAt = pointerIsOver || isSticky ? nil : now.addingTimeInterval(timing.visibleSeconds)
         shownContent = content
         switch phase {

@@ -105,7 +105,7 @@ struct CornerTabSummaryTests {
     /// The chip counts only blocked / needs-answer rows (owner 2026-11-30).
     @Test func theChipCountsOnlyBlockedOrNeedsAnswerRows() {
         var question = F.agent("q", secondsInStatus: 10)
-        question.blocker = .questionLoading
+        question.blocker = .questionLoading(nil)
         var permission = F.agent("p", secondsInStatus: 20)
         permission.blocker = .permission
         let idle = F.agent("i", secondsInStatus: 5)

@@ -1,13 +1,12 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 
 @MainActor
 struct PinnedTabOtherBrowserTests {
     private func freshDefaults() -> UserDefaults {
-        let suite = "PinnedTabOtherBrowserTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+        let defaults = TestDefaults.make("PinnedTabOtherBrowserTests")
         return defaults
     }
 

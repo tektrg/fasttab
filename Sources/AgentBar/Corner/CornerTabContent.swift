@@ -4,6 +4,10 @@ import Foundation
 /// arrived last (or that one is waiting for an answer or approval); or, when nobody does,
 /// a neutral line. Pure.
 struct CornerTabContent: Equatable, Sendable {
+    /// The number on the chip: ONLY agents blocked on the user or waiting for their answer
+    /// (`AgentSnapshot.asksTheUser` = question, permission/plan box, Desktop end-of-turn question).
+    /// Generic idle / done Needs-you rows are not counted (owner decision 2026-11-30); working,
+    /// parked, ended and sleeping rows never reach here. 0 = "Nothing needs you", grey dot.
     let count: Int
     let newestName: String
     /// How many of them are blocked on the user: a question to answer or a permission box to review, or a
@@ -52,7 +56,7 @@ struct CornerTabContent: Equatable, Sendable {
         else { return nil }
         let blocked = needsYou.filter(\.asksTheUser)
         return CornerTabContent(
-            count: needsYou.count, newestName: newest.label, blockedCount: blocked.count,
+            count: blocked.count, newestName: newest.label, blockedCount: blocked.count,
             soleCardableAgentID: soleCardableAgentID(among: blocked),
             cardableAgentIDs: blocked.filter(hasCard).map(\.id)
         )

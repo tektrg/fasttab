@@ -99,12 +99,16 @@ struct ReaderRingsPopupModel: Equatable {
 /// from scroll ticks.
 @MainActor
 final class ReaderRingState: ObservableObject {
-    @Published private(set) var model = ReaderRingModel.empty
-    @Published private(set) var popup = ReaderRingsPopupModel.empty
+    private(set) var model = ReaderRingModel.empty
+    private(set) var popup = ReaderRingsPopupModel.empty
 
+    /// One change signal per write, even when both the ring and the popup move (one redraw).
     func update(_ next: ReaderRingModel, popup nextPopup: ReaderRingsPopupModel? = nil) {
-        if next != model { model = next }
-        if let nextPopup, nextPopup != popup { popup = nextPopup }
+        let newPopup = nextPopup ?? popup
+        guard next != model || newPopup != popup else { return }
+        objectWillChange.send()
+        model = next
+        popup = newPopup
     }
 }
 

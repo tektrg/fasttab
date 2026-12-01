@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 import IndieSearch
 @testable import FastTab
@@ -146,7 +147,7 @@ struct FastTabListCommandBarTests {
 
     private func makeStore() -> FastTabListStore {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let defaults = UserDefaults(suiteName: "FastTabListCommandBarTests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("FastTabListCommandBarTests")
         return FastTabListStore(fileStore: FastTabListFileStore(fileURL: dir.appendingPathComponent("list.json"),
                                                                  defaults: defaults),
                                 now: { self.now })
@@ -196,7 +197,7 @@ struct FastTabListCommandBarTests {
 
     @Test func quittingWritesTheLastEditBeforeTheDebounceFires() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let defaults = UserDefaults(suiteName: "FastTabListCommandBarTests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("FastTabListCommandBarTests")
         let fileStore = FastTabListFileStore(fileURL: dir.appendingPathComponent("list.json"), defaults: defaults)
         let store = FastTabListStore(fileStore: fileStore, now: { self.now })
         store.readLater(url: "https://example.com/quit", title: "Q")

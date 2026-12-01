@@ -17,7 +17,12 @@ set -euo pipefail
 #
 # Usage:
 #   scripts/test-split.sh [checkout-dir]
+# Leak guard: snapshots test-looking files in ~/Library/Preferences before the run
+# and fails if new ones are left behind (IndieLibKit scripts/prefs-leak-check;
+# tests must use IndieTestSupport `TestDefaults`). Test results are still printed.
+#
 # Exit: 0 all suites passed | 1 test failures / no result | 2 build failed
+#       | 3 tests passed but leaked settings files
 
 die() { echo "ERROR: $*" >&2; exit 2; }
 step() { echo "==> $*"; }
@@ -31,6 +36,15 @@ cd "${dir}"
 
 log_dir="$(mktemp -d "${TMPDIR:-/tmp}/test-split.XXXXXX")"
 echo "    logs: ${log_dir}"
+
+leak_check="${dir}/../IndieLibKit/scripts/prefs-leak-check"
+leak_state="${log_dir}/prefs-before.txt"
+if [[ -x "${leak_check}" ]]; then
+  "${leak_check}" before "${leak_state}"
+else
+  echo "    WARN: ${leak_check} not found; settings-file leak guard skipped" >&2
+  leak_check=""
+fi
 
 # Kills swiftpm-testing-helper processes whose command line contains this
 # checkout's .build and whose parent is launchd (pid 1): leftovers of a run
@@ -108,4 +122,14 @@ run_suite AgentBarTests 240
 # 3. Summary -------------------------------------------------------------------
 step "Summary (${dir})"
 printf '    %s\n' "${summaries[@]}"
+if [[ -n "${leak_check}" ]]; then
+  set +e
+  "${leak_check}" after "${leak_state}"
+  leak_rc=$?
+  set -e
+  if (( leak_rc == 3 )); then
+    echo "    FAIL prefs-leak-check: tests left settings files in ~/Library/Preferences"
+    (( failed == 0 )) && exit 3
+  fi
+fi
 exit "${failed}"

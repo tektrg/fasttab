@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 @testable import FastTabMobile
 
 /// Read Aloud state machine against a fake engine that delivers late / stale callbacks,
@@ -32,12 +33,12 @@ final class ReadAloudControllerTests: XCTestCase {
 
     private var engine: FakeSpeechEngine!
     private var controller: ReadAloudController!
-    private var suiteName: String!
+    private var defaults: TestDefaults!
     private var store: ReaderReadingSettingsStore!
 
     override func setUp() async throws {
-        suiteName = "ReadAloudControllerTests.\(UUID().uuidString)"
-        store = ReaderReadingSettingsStore(local: UserDefaults(suiteName: suiteName)!, cloud: nil, isCloudSyncEnabled: false)
+        defaults = TestDefaults.make("ReadAloudControllerTests")
+        store = ReaderReadingSettingsStore(local: defaults, cloud: nil, isCloudSyncEnabled: false)
         engine = FakeSpeechEngine()
         // Device-voice state machine: keep English articles off the Paradee voice.
         controller = ReadAloudController(engine: engine, settingsStore: store, integratesWithSystem: false,
@@ -45,7 +46,7 @@ final class ReadAloudControllerTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        UserDefaults(suiteName: suiteName)?.removePersistentDomain(forName: suiteName)
+        defaults = nil // frees the suite: TestDefaults deletes it
     }
 
     private let article = ReaderArticle(

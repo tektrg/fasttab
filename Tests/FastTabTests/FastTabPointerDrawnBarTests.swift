@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import IndieTestSupport
 import IndieCommandBar
 import Testing
 @testable import FastTab
@@ -12,9 +13,7 @@ struct FastTabPointerDrawnBarTests {
     private let panel = CGRect(x: 0, y: 0, width: 1920, height: 1080)
 
     private func defaults() -> UserDefaults {
-        let name = "FastTabPointerDrawnBarTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
+        let defaults = TestDefaults.make("FastTabPointerDrawnBarTests")
         return defaults
     }
 

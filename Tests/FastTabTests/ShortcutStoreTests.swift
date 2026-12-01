@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 import AppKit
 import IndieCommandBar
@@ -7,9 +8,7 @@ import IndieCommandBar
 struct ShortcutStoreTests {
     @MainActor
     @Test func primaryShortcutPreservesKeys() {
-        let suiteName = "test.fasttab.shortcut.primary.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.shortcut.primary")
 
         let store = ShortcutStore(defaults: defaults)
         // Fresh install: ⌃Tab (ShortcutDefaultMigrationTests covers existing installs).
@@ -23,9 +22,7 @@ struct ShortcutStoreTests {
 
     @MainActor
     @Test func perViewShortcutsPersistenceAndClearing() {
-        let suiteName = "test.fasttab.shortcut.views.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.shortcut.views")
 
         let store = ShortcutStore(defaults: defaults)
         #expect(store.shortcut(for: .recents) == nil)
@@ -51,9 +48,7 @@ struct ShortcutStoreTests {
 
     @MainActor
     @Test func legacyMyOrderShortcutMigratesToStack() {
-        let suiteName = "test.fasttab.shortcut.migrate.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.shortcut.migrate")
 
         defaults.set(19, forKey: "shortcut.myOrder.keyCode")
         defaults.set(Int(NSEvent.ModifierFlags.option.rawValue), forKey: "shortcut.myOrder.modifiers")
@@ -65,9 +60,7 @@ struct ShortcutStoreTests {
 
     @MainActor
     @Test func modifierHoldingDetection() {
-        let suiteName = "test.fasttab.shortcut.mods.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.shortcut.mods")
 
         let store = ShortcutStore(defaults: defaults)
         // Primary is ⌃Tab (fresh install)

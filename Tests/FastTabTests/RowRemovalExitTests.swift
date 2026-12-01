@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Combine
 import Testing
 @testable import FastTab
@@ -122,9 +123,7 @@ import Testing
     /// without it from the start, and still after the model catches up.
     @Test func customViewPageDropsTheRowBeforeItsListCatchesUp() async throws {
         let view = CustomView(name: "All")
-        let suite = "test.fasttab.rowremoval.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = TestDefaults.make("test.fasttab.rowremoval")
         let store = CustomViewStore(defaults: defaults)
         store.add(view)
         var results = (1...3).map(Self.row)

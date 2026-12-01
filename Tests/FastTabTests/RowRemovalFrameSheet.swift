@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Foundation
+import IndieTestSupport
 import SwiftUI
 import Testing
 import IndieCommandBar
@@ -41,7 +42,7 @@ struct RowRemovalFrameSheet {
             self.fixed = fixed
             recents = rows
             sources = rows + RowRemovalFrameSheet.history
-            let defaults = UserDefaults(suiteName: "test.fasttab.rowframes.\(UUID().uuidString)")!
+            let defaults = TestDefaults.make("test.fasttab.rowframes")
             store = CustomViewStore(defaults: defaults)
             let view = CustomView(name: "All")
             store.add(view)

@@ -1,13 +1,12 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 
 struct BookmarkTreeStoreTests {
     @MainActor
     @Test func folderExpansionAndCollapse() {
-        let suiteName = "test.fasttab.bookmark.expand.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.bookmark.expand")
 
         let store = BookmarkTreeStore(defaults: defaults)
         #expect(!store.isFolderExpanded("f1"))
@@ -30,9 +29,7 @@ struct BookmarkTreeStoreTests {
 
     @MainActor
     @Test func flattenedProjectionWithLiveTabs() {
-        let suiteName = "test.fasttab.bookmark.proj.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.bookmark.proj")
 
         let store = BookmarkTreeStore(defaults: defaults)
 
@@ -118,9 +115,7 @@ struct BookmarkTreeStoreTests {
 
     @MainActor
     @Test func compositeFolderExpansionAndToggle() {
-        let suiteName = "test.fasttab.bookmark.composite.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.bookmark.composite")
 
         let store = BookmarkTreeStore(defaults: defaults)
         let compositeBarID = "Microsoft Edge|Profile 1|1"

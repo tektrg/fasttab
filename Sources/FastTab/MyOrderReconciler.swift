@@ -258,15 +258,40 @@ enum MyOrderReconciler {
             }
         }
 
-        // Count live tabs per browser for Rung 3 qualification
+        // Pre-index availableLiveTabs once so matchTab runs in O(1) instead of O(N) per slot.
+        let liveCanonicalURLs = availableLiveTabs.map { canonicalURL($0.url) }
+        var liveByTabID: [String: [Int]] = [:]
+        var liveByCanonicalURL: [String: [Int]] = [:]
+        var liveByWindowPos: [String: [Int]] = [:]
+        liveByTabID.reserveCapacity(availableLiveTabs.count)
+        liveByCanonicalURL.reserveCapacity(availableLiveTabs.count)
+        liveByWindowPos.reserveCapacity(availableLiveTabs.count)
+
         var liveCountByBrowser: [String: Int] = [:]
-        for tab in availableLiveTabs {
+        for (i, tab) in availableLiveTabs.enumerated() {
             liveCountByBrowser[tab.browserName, default: 0] += 1
+            if let tabID = tab.tabID {
+                liveByTabID["\(tab.browserName)|\(tabID)", default: []].append(i)
+            }
+            let cURL = liveCanonicalURLs[i]
+            if !cURL.isEmpty {
+                liveByCanonicalURL["\(tab.browserName)|\(cURL)", default: []].append(i)
+            }
+            if let win = tab.windowIndex, let tabPos = tab.tabIndex {
+                liveByWindowPos["\(tab.browserName)|\(win)|\(tabPos)", default: []].append(i)
+            }
         }
         var currentSlotCountByBrowser: [String: Int] = [:]
         for slot in dedupedCurrentSlots where slot.state != .ghost {
             currentSlotCountByBrowser[slot.browserName, default: 0] += 1
         }
+
+        let liveIndex = LiveTabIndex(
+            canonicalURLs: liveCanonicalURLs,
+            byTabID: liveByTabID,
+            byCanonicalURL: liveByCanonicalURL,
+            byWindowPos: liveByWindowPos
+        )
 
         var reconciledSlots: [OrderedTabSlot?] = Array(repeating: nil, count: dedupedCurrentSlots.count)
 
@@ -284,7 +309,7 @@ enum MyOrderReconciler {
             }
 
             // Ladder matching for live slot:
-            if let matchedIndex = matchTab(for: slot, in: availableLiveTabs, usedIndices: usedLiveIndices, liveCountByBrowser: liveCountByBrowser, currentSlotCountByBrowser: currentSlotCountByBrowser) {
+            if let matchedIndex = matchTab(for: slot, in: availableLiveTabs, index: liveIndex, usedIndices: usedLiveIndices, liveCountByBrowser: liveCountByBrowser, currentSlotCountByBrowser: currentSlotCountByBrowser) {
                 bind(tabIndex: matchedIndex, to: &slot)
                 reconciledSlots[i] = slot
             } else {
@@ -316,7 +341,7 @@ enum MyOrderReconciler {
             var slot = dedupedCurrentSlots[i]
 
             // Check if matching live tab appeared (e.g. reopened)
-            if let matchedIndex = matchTab(for: slot, in: availableLiveTabs, usedIndices: usedLiveIndices, liveCountByBrowser: liveCountByBrowser, currentSlotCountByBrowser: currentSlotCountByBrowser) {
+            if let matchedIndex = matchTab(for: slot, in: availableLiveTabs, index: liveIndex, usedIndices: usedLiveIndices, liveCountByBrowser: liveCountByBrowser, currentSlotCountByBrowser: currentSlotCountByBrowser) {
                 let matchedTab = availableLiveTabs[matchedIndex]
 
                 // Guard: If this matched tab is currently pending close (e.g. dying phantom tab in flight),
@@ -362,28 +387,44 @@ enum MyOrderReconciler {
         // Collect remaining surviving slots
         var finalSlots: [OrderedTabSlot] = reconciledSlots.compactMap { $0 }
 
+        // O(1) lookup sets for PASS 3 duplicate guards instead of O(N) scans per new tab.
+        var pinnedCanonicalKeys = Set<String>()
+        var boundTabIDKeys = Set<String>()
+        var windowCanonicalKeys = Set<String>()
+        pinnedCanonicalKeys.reserveCapacity(finalSlots.count)
+        boundTabIDKeys.reserveCapacity(finalSlots.count)
+        windowCanonicalKeys.reserveCapacity(finalSlots.count)
+        for slot in finalSlots {
+            let cURL = canonicalURL(slot.url)
+            if slot.isPinned {
+                pinnedCanonicalKeys.insert("\(slot.browserName)|\(cURL)")
+            }
+            if let boundID = slot.boundTabID {
+                boundTabIDKeys.insert("\(slot.browserName)|\(boundID)")
+            }
+            windowCanonicalKeys.insert("\(slot.browserName)|\(slot.windowIndex ?? 1)|\(cURL)")
+        }
+
         // PASS 3: Append new tabs that weren't bound to any slot
         for (index, tab) in availableLiveTabs.enumerated() {
             guard !usedLiveIndices.contains(index) else { continue }
-            let tabCanonical = canonicalURL(tab.url)
+            let tabCanonical = liveCanonicalURLs[index]
             let browser = tab.browserName
 
             // Never append a duplicate unpinned slot if this URL is already represented as pinned
-            let alreadyHasPinnedSlot = finalSlots.contains(where: { $0.isPinned && $0.browserName == browser && canonicalURL($0.url) == tabCanonical })
-            if alreadyHasPinnedSlot {
+            if pinnedCanonicalKeys.contains("\(browser)|\(tabCanonical)") {
                 continue
             }
 
             // If a slot with this exact tabID already exists, don't append a duplicate
-            if let tabID = tab.tabID, finalSlots.contains(where: { $0.browserName == browser && $0.boundTabID == tabID }) {
+            if let tabID = tab.tabID, boundTabIDKeys.contains("\(browser)|\(tabID)") {
                 continue
             }
 
             // For tabs without tabID (e.g. AppleScript polls), prevent duplicate slots for same canonical URL in same window
             let win = tab.windowIndex ?? 1
-            if tab.tabID == nil && finalSlots.contains(where: {
-                $0.browserName == browser && ($0.windowIndex ?? 1) == win && canonicalURL($0.url) == tabCanonical
-            }) {
+            let winKey = "\(browser)|\(win)|\(tabCanonical)"
+            if tab.tabID == nil && windowCanonicalKeys.contains(winKey) {
                 continue
             }
 
@@ -406,6 +447,13 @@ enum MyOrderReconciler {
                 confirmedInBrowser: isPinned
             )
             finalSlots.append(newSlot)
+            if isPinned {
+                pinnedCanonicalKeys.insert("\(browser)|\(tabCanonical)")
+            }
+            if let tabID = tab.tabID {
+                boundTabIDKeys.insert("\(browser)|\(tabID)")
+            }
+            windowCanonicalKeys.insert(winKey)
         }
 
         // Deduplicate slots across finalSlots (guarantees at most 1 pinned slot per canonical URL, and no duplicate slots in same window)
@@ -439,13 +487,24 @@ enum MyOrderReconciler {
         return (slots: finalSlots, remainingPendingCloses: unconsumedCloses)
     }
 
+    private struct LiveTabIndex {
+        let canonicalURLs: [String]
+        let byTabID: [String: [Int]]
+        let byCanonicalURL: [String: [Int]]
+        let byWindowPos: [String: [Int]]
+    }
+
     private static func matchTab(
         for slot: OrderedTabSlot,
         in liveTabs: [BrowserSearchResult],
+        index: LiveTabIndex,
         usedIndices: Set<Int>,
         liveCountByBrowser: [String: Int],
         currentSlotCountByBrowser: [String: Int]
     ) -> Int? {
+        let slotCanonicalURL = canonicalURL(slot.url)
+        let slotCanonicalMatchKey = slot.matchKey == slot.url ? slotCanonicalURL : canonicalURL(slot.matchKey)
+
         // Rung 1: Browser + stable tab ID, cross-checked against the slot URL.
         // A bare ID match is not trusted on its own: Chromium reuses tab IDs
         // after closes/replacements, and a stale extension record can keep a
@@ -453,33 +512,53 @@ enum MyOrderReconciler {
         // no longer matches the slot, fall through to Rung 2 so the slot
         // re-binds ("updates") to the correct tab instead of latching onto a
         // phantom or an unrelated tab that recycled the ID.
-        if let boundID = slot.boundTabID {
-            if let idx = liveTabs.indices.first(where: { !usedIndices.contains($0) && liveTabs[$0].browserName == slot.browserName && liveTabs[$0].tabID == boundID }) {
+        if let boundID = slot.boundTabID,
+           let candidates = index.byTabID["\(slot.browserName)|\(boundID)"] {
+            if let idx = candidates.first(where: { !usedIndices.contains($0) }) {
                 let tab = liveTabs[idx]
-                if urlsMatch(tab.url, slot.url) || urlsMatch(tab.url, slot.matchKey) {
+                let tabC = index.canonicalURLs[idx]
+                let matchesURL = tab.url == slot.url
+                    || tab.url == slot.matchKey
+                    || (!tabC.isEmpty && (tabC == slotCanonicalURL || tabC == slotCanonicalMatchKey))
+                if matchesURL {
                     return idx
                 }
             }
         }
 
         // Rung 2: Browser + profile + normalized URL, consume-one in slot order
-        if let idx = liveTabs.indices.first(where: { i in
-            guard !usedIndices.contains(i) else { return false }
-            let tab = liveTabs[i]
-            guard tab.browserName == slot.browserName else { return false }
-            if let slotProf = slot.profileName, !slotProf.isEmpty, let tabProf = tab.profileName, !tabProf.isEmpty, slotProf != tabProf {
-                return false
+        func firstMatchingURLCandidate(for canonical: String) -> Int? {
+            guard !canonical.isEmpty,
+                  let candidates = index.byCanonicalURL["\(slot.browserName)|\(canonical)"] else {
+                return nil
             }
-            return urlsMatch(tab.url, slot.url) || urlsMatch(tab.url, slot.matchKey)
-        }) {
-            return idx
+            return candidates.first { i in
+                guard !usedIndices.contains(i) else { return false }
+                let tab = liveTabs[i]
+                if let slotProf = slot.profileName, !slotProf.isEmpty,
+                   let tabProf = tab.profileName, !tabProf.isEmpty,
+                   slotProf != tabProf {
+                    return false
+                }
+                return true
+            }
+        }
+
+        let matchA = firstMatchingURLCandidate(for: slotCanonicalURL)
+        let matchB = slotCanonicalMatchKey != slotCanonicalURL ? firstMatchingURLCandidate(for: slotCanonicalMatchKey) : nil
+        switch (matchA, matchB) {
+        case let (a?, b?): return min(a, b)
+        case let (a?, nil): return a
+        case let (nil, b?): return b
+        case (nil, nil): break
         }
 
         // Rung 3: Window + tab position, ONLY when browser tab count is unchanged
         let liveCount = liveCountByBrowser[slot.browserName] ?? 0
         let slotCount = currentSlotCountByBrowser[slot.browserName] ?? 0
-        if liveCount > 0, liveCount == slotCount, let win = slot.windowIndex, let tabPos = slot.tabIndex {
-            if let idx = liveTabs.indices.first(where: { !usedIndices.contains($0) && liveTabs[$0].browserName == slot.browserName && liveTabs[$0].windowIndex == win && liveTabs[$0].tabIndex == tabPos }) {
+        if liveCount > 0, liveCount == slotCount, let win = slot.windowIndex, let tabPos = slot.tabIndex,
+           let candidates = index.byWindowPos["\(slot.browserName)|\(win)|\(tabPos)"] {
+            if let idx = candidates.first(where: { !usedIndices.contains($0) }) {
                 return idx
             }
         }

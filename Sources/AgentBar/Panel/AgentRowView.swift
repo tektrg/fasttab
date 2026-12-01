@@ -11,6 +11,7 @@ struct AgentRowView: View {
     var nesting: AgentRowNesting = .flat
     let isSelected: Bool
     let fetchedAt: Date
+    var now: Date = Date()
     var actionState: RowActionState?
     /// The agent's answer or decision is on its way: a spinner with these words replaces the buttons.
     var sendingLabel: String?
@@ -87,7 +88,7 @@ struct AgentRowView: View {
                 if showsButtons {
                     buttonStrip
                 } else if agent.section != .sleeping {   // a sleeping row says its age in the status line
-                    AgentAgeView(agent: agent, fetchedAt: fetchedAt)
+                    AgentAgeView(agent: agent, fetchedAt: fetchedAt, now: now)
                 }
             }
         }
@@ -140,7 +141,7 @@ struct AgentRowView: View {
             }
             if let machineBadge { MachineBadgeView(text: machineBadge) }
             if let chiefCheckIn {
-                ChiefCheckInBadge(checkIn: chiefCheckIn, now: Date(), onChange: onChiefCheckInChange)
+                ChiefCheckInBadge(checkIn: chiefCheckIn, now: now, onChange: onChiefCheckInChange)
             }
         case .child(let crossProject, let machineBadge):
             if crossProject {

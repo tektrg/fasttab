@@ -210,3 +210,87 @@ struct WrapUpAnswerTagTests {
         #expect(!A(label: "Pushover", message: "x").mayNeedConfirming)
     }
 }
+
+/// A sleeping Claude Desktop session whose transcript ended on a pending `wrap_up` question is promoted to
+/// Needs you with a `.wake` message route, still bounded by the sleeping window, and wakes on confirm.
+@MainActor
+struct SleepingWrapUpQuestionTests {
+    static let now: TimeInterval = 1_795_664_400
+
+    static func decodeSleeping(_ json: String) throws -> [AgentSnapshot] {
+        let sessions = try JSONDecoder().decode([DashboardSleepingSession].self, from: Data(json.utf8))
+        return SleepingSessionMapper.map(sessions, serverNow: now)
+    }
+
+    static func sleepingRow(ageSeconds: TimeInterval = 3_600, withQuestion: Bool = true) throws -> AgentSnapshot {
+        let question = withQuestion ? WrapUpQuestionMapperTests.question : "null"
+        let json = """
+        [{
+            "desktopSessionId": "local_a947cdc4-d8c5-4a59-9673-216a97ff4b37",
+            "cliSessionId": "f1b47182-ee94-4347-ac26-2e29cd149a27",
+            "label": "Home page: stories per category widget",
+            "cwd": "/Users/trungluong/01_Project/ssv-shared",
+            "lastActiveTs": \(now - ageSeconds),
+            "openUrl": "claude://code/continue?session=local_a947cdc4-d8c5-4a59-9673-216a97ff4b37",
+            "wrapUpQuestion": \(question)
+        }]
+        """
+        return try #require(try decodeSleeping(json).first)
+    }
+
+    @Test func sleepingSessionWithWrapUpPromotesToNeedsYouWithRedAnswerAndWakeRoute() throws {
+        let row = try Self.sleepingRow()
+        #expect(row.section == .needsYou)
+        #expect(row.isSleepingSession)
+        #expect(row.isWaitingOnYou)
+        #expect(row.messagesViaWake)
+        #expect(row.rowId == "f1b47182-ee94-4347-ac26-2e29cd149a27")
+        #expect(row.statusText == "Start building DATA-314 with slice 1?")
+        #expect(MessageRoute(agent: row) == .wake)
+        let first = try #require(RowButtons.available(for: row).first)
+        #expect(first.button == .message && first.answersWrapUp && first.isBlockedAction && first.label == "Answer")
+    }
+
+    @Test func sleepingSessionWithoutWrapUpStaysInSleeping() throws {
+        let row = try Self.sleepingRow(withQuestion: false)
+        #expect(row.section == .sleeping)
+        #expect(row.isSleepingSession)
+        #expect(!row.messagesViaWake)
+        #expect(row.wrapUpQuestion == nil)
+        #expect(MessageRoute(agent: row) == nil)
+    }
+
+    @Test func oldSleepingWrapUpRespectsSleepingWindow() throws {
+        let recent = try Self.sleepingRow(ageSeconds: 3_600)
+        let old = try Self.sleepingRow(ageSeconds: 10 * 86_400)
+        let settings = AgentListSettings.standard // sleepingListDays = 3, sleepingSearchDays = 7
+        #expect(settings.applying(to: [recent, old], isSearching: false).map(\.id) == [recent.id])
+    }
+
+    @Test func pressingWrapUpActionOnSleepingRowConfirmsWakeThenSends() async throws {
+        let model = MessageCardModel(sentLabelSeconds: 6, loadSessionContext: { _ in .empty })
+        let source = MessageFakeSource()
+        model.statusSource = source
+        let row = try Self.sleepingRow()
+        #expect(model.open(row))
+        #expect(model.card?.route == .wake)
+        #expect(model.card?.routeCaption == MessageRoute.wakeCaption)
+        let action = try #require(model.card?.wrapUpQuestion?.actions.first)
+
+        // First press sends unconfirmed -> dashboard asks to confirm the wake.
+        model.pressWrapUpAction(action)
+        await source.waitForRequests(1)
+        #expect(source.sent == [.init(rowId: "f1b47182-ee94-4347-ac26-2e29cd149a27", text: "Start DATA-314 slice 1 now.", confirmed: false)])
+        source.reply(.needsConfirmation(reason: "session is asleep"))
+        await waitUntil { model.card?.isConfirming == true }
+        #expect(model.card?.sendTitle == "Wake & send")
+        #expect(model.card?.confirmText == MessageCard.wakeConfirmText)
+
+        // Second press on the same action (or Wake & send) confirms and wakes.
+        model.pressWrapUpAction(action)
+        await source.waitForRequests(2)
+        #expect(source.sent.last == .init(rowId: "f1b47182-ee94-4347-ac26-2e29cd149a27", text: "Start DATA-314 slice 1 now.", confirmed: true))
+        source.reply(.sent(queued: false))
+        await waitUntil { !model.isOpen }
+    }
+}

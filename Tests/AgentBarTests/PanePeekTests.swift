@@ -282,4 +282,110 @@ struct PanePeekTests {
         await settle()
         #expect(source.requestedPaneIds == ["w1:a"])
     }
+
+    // MARK: - Questions in Peek
+
+    @Test func questionResolutionCoversSingleFormLoadingAndNonQuestions() throws {
+        let q1 = FormQuestion(header: "H1", question: "First?", isMultiSelect: false, options: [.init(label: "A", description: "")])
+        let q2 = FormQuestion(header: "H2", question: "Second?", isMultiSelect: false, options: [.init(label: "B", description: "")])
+        let matchingForm = PendingQuestionForm(toolUseId: "t1", questions: [q1, q2])
+        let unrelatedForm = PendingQuestionForm(toolUseId: "t2", questions: [
+            FormQuestion(header: "Other", question: "Unrelated?", isMultiSelect: false, options: [.init(label: "X", description: "")]),
+            q2,
+        ])
+        let single = AnswerableQuestion(
+            title: "H1",
+            question: "First?",
+            isMultiSelect: false,
+            options: [
+                .init(index: 1, label: "A", description: "", isOther: false),
+                .init(index: 2, label: "Other", description: "", isOther: true),
+            ],
+            context: nil
+        )
+
+        let working = F.agent("w", section: .working)
+        #expect(PanePeek.question(for: working, form: matchingForm) == nil)
+        #expect(PanePeek.question(for: nil, form: matchingForm) == nil)
+
+        let asking = F.agent("q", section: .needsYou).withBlocker(.question(single))
+        #expect(PanePeek.question(for: asking, form: nil) == .single(single))
+        #expect(PanePeek.question(for: asking, form: unrelatedForm) == .single(single))
+        #expect(PanePeek.question(for: asking, form: matchingForm) == .form(matchingForm))
+
+        let id = QuestionIdentity(title: "H1", question: "First?")
+        let loading = F.agent("l", section: .needsYou).withBlocker(.questionLoading(id))
+        #expect(PanePeek.question(for: loading, form: nil) == .loading(id))
+        #expect(PanePeek.question(for: loading, form: matchingForm) == .form(matchingForm))
+
+        let hookJSON = """
+        {"requestId":"req-1","kind":"question","toolName":"AskUserQuestion","questions":[
+            {"header":"H1","question":"First?","multiSelect":false,"options":[{"label":"A","description":""}]},
+            {"header":"H2","question":"Second?","multiSelect":false,"options":[{"label":"B","description":""}]}
+        ]}
+        """
+        let hookReq = try #require(HookRequest(try JSONDecoder().decode(DashboardHookRequest.self, from: Data(hookJSON.utf8))))
+        var hookAgent = F.agent("h", section: .needsYou).withBlocker(hookReq.blocker)
+        hookAgent.hookRequest = hookReq
+        #expect(PanePeek.question(for: hookAgent, form: nil) == .form(PendingQuestionForm(toolUseId: "hook:req-1", questions: [q1, q2])))
+    }
+
+    @Test func openingPeekOnQuestionLoadsPendingForm() async {
+        let q1 = FormQuestion(header: "H1", question: "First?", isMultiSelect: false, options: [.init(label: "A", description: "")])
+        let q2 = FormQuestion(header: "H2", question: "Second?", isMultiSelect: false, options: [.init(label: "B", description: "")])
+        let form = PendingQuestionForm(toolUseId: "t1", questions: [q1, q2])
+        let single = AnswerableQuestion(
+            title: "H1",
+            question: "First?",
+            isMultiSelect: false,
+            options: [
+                .init(index: 1, label: "A", description: "", isOther: false),
+                .init(index: 2, label: "Other", description: "", isOther: true),
+            ],
+            context: nil
+        )
+        let suite = "AgentBarTests.\(UUID().uuidString)"
+        final class Box: @unchecked Sendable {
+            let lock = NSLock()
+            var lookups: [String] = []
+            func append(_ id: String) { lock.withLock { lookups.append(id) } }
+            var values: [String] { lock.withLock { lookups } }
+        }
+        let box = Box()
+        let model = AgentPanelModel(
+            store: FrecencyStore(defaults: UserDefaults(suiteName: suite)!),
+            loadPeekForm: { sessionId in
+                box.append(sessionId)
+                return form
+            },
+            now: { F.now }
+        )
+        let source = ScreenFakeSource()
+        model.statusSource = source
+        var asking = F.agent("a", section: .needsYou).withBlocker(.question(single))
+        asking.sessionId = "sess-1"
+        model.receive(F.snapshot([asking, F.agent("b", section: .working)]))
+
+        #expect(model.togglePeek())
+        await settle()
+        #expect(box.values == ["sess-1"])
+        #expect(model.peek?.form == form)
+
+        // Working row does not trigger a form lookup.
+        model.togglePeek()
+        model.select(agentID: "b")
+        #expect(model.togglePeek())
+        await settle()
+        #expect(box.values == ["sess-1"])
+        #expect(model.peek?.form == nil)
+    }
+
+    @Test func peekLastMessageForSectionMapsContent() {
+        var peek = PanePeek(agentID: "a", label: "alpha", projectName: nil, content: .loading)
+        #expect(peek.lastMessageForSection == .loading)
+        peek.message = .latestMessage("Hello")
+        #expect(peek.lastMessageForSection == .text("Hello"))
+        peek.message = .unavailable("None")
+        #expect(peek.lastMessageForSection == .none)
+    }
 }

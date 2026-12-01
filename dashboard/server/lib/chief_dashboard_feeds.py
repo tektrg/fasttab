@@ -319,10 +319,12 @@ def poll_antigravity_sessions():
 def poll_desktop_sessions():
     feed = FEEDS["desktopSessions"]
     scanner = desktop_sessions.DesktopSessionScanner()
+    pending_questions = transcript_pending_question.PendingQuestionReader()
     while not STOP.is_set():
         t0 = time.time()
         try:
-            feed.set_success(scanner.scan(), time.time() - t0)
+            sessions = pending_questions.annotate_sleeping(scanner.scan())
+            feed.set_success(sessions, time.time() - t0)
         except Exception as e:
             feed.set_error(e, time.time() - t0)
         STOP.wait(feed.refresh_interval_sec)

@@ -18,7 +18,9 @@ struct AnswerFormView: View {
 
     private func questionSection(_ index: Int, _ question: FormQuestion) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            heading(index, question)
+            FormQuestionHeadingView(index: index, total: form.form.questions.count, question: question) {
+                outcomeChip(form.outcomes[index])
+            }
             VStack(spacing: 2) {
                 ForEach(Array(question.options.enumerated()), id: \.offset) { row, option in
                     optionRow(index, row: row, option: option, question: question)
@@ -29,25 +31,6 @@ struct AnswerFormView: View {
             .allowsHitTesting(form.isEditable)
             .opacity(form.isEditable ? 1 : 0.6)
         }
-    }
-
-    private func heading(_ index: Int, _ question: FormQuestion) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                Text("\(index + 1) of \(form.form.questions.count)\(question.header.isEmpty ? "" : " · " + question.header.uppercased())")
-                    .font(.avenir(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                outcomeChip(form.outcomes[index])
-            }
-            Text(QuestionDisplayText.clean(question.question))
-                .font(.avenir(size: 15, weight: .semibold))
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder

@@ -75,17 +75,98 @@ struct PanePeekView: View {
 
     @ViewBuilder
     private var lastMessage: some View {
-        switch peek.message {
-        case .latestMessage(let text):
+        if let question = PanePeek.question(for: model.peekAgent, form: peek.form) {
             ScrollView {
-                MarkdownBlocksView(blocks: MarkdownParser.parse(text))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .textSelection(.enabled)
-                    .padding(.horizontal, 18).padding(.vertical, 10)
+                VStack(alignment: .leading, spacing: 0) {
+                    LastMessageSection(message: peek.lastMessageForSection)
+                    peekQuestionBody(question)
+                }
+                .padding(.bottom, 8)
             }
-        case .unavailable(let reason): centered { Text(reason).multilineTextAlignment(.center) }
-        default: centered { HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Reading latest message…") } }
+        } else {
+            switch peek.message {
+            case .latestMessage(let text):
+                ScrollView {
+                    MarkdownBlocksView(blocks: MarkdownParser.parse(text))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                        .padding(.horizontal, 18).padding(.vertical, 10)
+                }
+            case .unavailable(let reason): centered { Text(reason).multilineTextAlignment(.center) }
+            default: centered { HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Reading latest message…") } }
+            }
         }
+    }
+
+    @ViewBuilder
+    private func peekQuestionBody(_ question: PanePeek.Question) -> some View {
+        switch question {
+        case .form(let form):
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(Array(form.questions.enumerated()), id: \.offset) { index, item in
+                    VStack(alignment: .leading, spacing: 2) {
+                        FormQuestionHeadingView(index: index, total: form.questions.count, question: item)
+                        VStack(spacing: 2) {
+                            ForEach(Array(item.options.enumerated()), id: \.offset) { row, option in
+                                readOnlyOptionRow(
+                                    option: .init(index: row + 1, label: option.label, description: option.description, isOther: false),
+                                    isMultiSelect: item.isMultiSelect,
+                                    choiceMarker: item.isMultiSelect ? .checkbox : .radio
+                                )
+                            }
+                            readOnlyOptionRow(
+                                option: .init(index: item.options.count + 1, label: "Other (type your own answer)", description: "", isOther: true),
+                                isMultiSelect: item.isMultiSelect,
+                                choiceMarker: .radio
+                            )
+                        }
+                        .padding(.horizontal, 6)
+                    }
+                }
+            }
+        case .single(let item):
+            VStack(alignment: .leading, spacing: 0) {
+                QuestionHeadingView(title: item.title, question: item.displayQuestion)
+                VStack(spacing: 2) {
+                    ForEach(item.options, id: \.index) { option in
+                        readOnlyOptionRow(option: option, isMultiSelect: item.isMultiSelect, choiceMarker: nil)
+                    }
+                }
+                .padding(.horizontal, 6)
+            }
+        case .loading(let identity):
+            VStack(alignment: .leading, spacing: 0) {
+                if let identity {
+                    QuestionHeadingView(title: identity.title, question: QuestionDisplayText.clean(identity.question))
+                }
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(identity == nil ? "Reading question…" : "Loading options…")
+                }
+                .font(.avenir(size: 12))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 6)
+            }
+        }
+    }
+
+    private func readOnlyOptionRow(
+        option: AnswerableQuestion.Option,
+        isMultiSelect: Bool,
+        choiceMarker: AnswerOptionRowView.ChoiceMarker?
+    ) -> some View {
+        AnswerOptionRowView(
+            option: option,
+            isMultiSelect: isMultiSelect,
+            isHighlighted: false,
+            isChecked: false,
+            isTypingHere: false,
+            choiceMarker: choiceMarker,
+            otherText: .constant(""),
+            onSubmitText: {},
+            onLeaveText: {}
+        )
     }
 
     @ViewBuilder

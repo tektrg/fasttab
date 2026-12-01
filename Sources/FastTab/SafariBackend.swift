@@ -62,6 +62,10 @@ struct SafariBackend: BrowserBackend {
         activeTimes: inout [String: Date],
         currentFlowSourceAppBundleIdentifier: String?
     ) -> LiveTabFetchOutcome {
+        // Skip spawning `/usr/bin/osascript` completely when Safari isn't running.
+        guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).isEmpty else {
+            return .fetched([])
+        }
         // Batch the property reads (`name of every tab`, `URL of every tab`,
         // `index of current tab`) so each window costs a handful of Apple Events
         // instead of ~3 per tab. This mirrors the Chromium backend; a 100-tab
@@ -105,7 +109,6 @@ struct SafariBackend: BrowserBackend {
                 if isActive { return fetchStart.addingTimeInterval(-1) }
                 return storedTime ?? Date(timeIntervalSince1970: 0)
             }()
-            logger.info("recency-sort tab. browser='\(browserName, privacy: .public)' win=\(winIdx) tab=\(tabIdx) isActive=\(isActive, privacy: .public) isFrontActive=\(isFrontActive, privacy: .public) hadStoredTime=\(storedTime != nil, privacy: .public) storedEpoch=\(storedTime?.timeIntervalSince1970 ?? -1) chosenEpoch=\(timestamp.timeIntervalSince1970) key='\(key, privacy: .public)' title='\(title, privacy: .public)'")
 
             if isFrontActive {
                 activeTimes[key] = fetchStart
@@ -138,6 +141,9 @@ struct SafariBackend: BrowserBackend {
     // MARK: - Lightweight active-tab poll
 
     func pollActiveTabKeys() -> [String] {
+        guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).isEmpty else {
+            return []
+        }
         // Only stamp the active tab of the FRONT window (window 1).
         let script = """
         tell application "Safari"

@@ -35,7 +35,8 @@ enum LiveTabReader {
         activeTimes: inout [String: Date],
         currentFlowSourceAppBundleIdentifier: String?,
         lastAudibleSeenAt: inout [String: Date],
-        previous: [BrowserSearchResult]
+        previous: [BrowserSearchResult],
+        onBackendFinished: (@Sendable (_ browserName: String, _ tabs: [BrowserSearchResult]) async -> Void)? = nil
     ) async -> (tabs: [BrowserSearchResult], unreadableBrowsers: Set<String>) {
         let fetched = await fetchLiveTabOutcomesParallel(
             backends: backends,
@@ -43,7 +44,8 @@ enum LiveTabReader {
             baseline: baseline,
             activeTimes: &activeTimes,
             currentFlowSourceAppBundleIdentifier: currentFlowSourceAppBundleIdentifier,
-            lastAudibleSeenAt: &lastAudibleSeenAt
+            lastAudibleSeenAt: &lastAudibleSeenAt,
+            onBackendFinished: onBackendFinished
         )
         let tabs = LiveTabRefreshPolicy.carryingForwardUnreadableBrowsers(
             fetched: fetched.tabs,
@@ -61,7 +63,8 @@ enum LiveTabReader {
         baseline: [String: Date],
         activeTimes: inout [String: Date],
         currentFlowSourceAppBundleIdentifier: String?,
-        lastAudibleSeenAt: inout [String: Date]
+        lastAudibleSeenAt: inout [String: Date],
+        onBackendFinished: (@Sendable (_ browserName: String, _ tabs: [BrowserSearchResult]) async -> Void)? = nil
     ) async -> (tabs: [BrowserSearchResult], unreadableBrowsers: Set<String>) {
         if backends.isEmpty { return ([], []) }
 
@@ -99,7 +102,12 @@ enum LiveTabReader {
                     }
                 }
                 var all: [(browserName: String, outcome: LiveTabFetchOutcome, updates: [String: Date])] = []
-                for await item in group { all.append(item) }
+                for await item in group {
+                    all.append(item)
+                    if let onBackendFinished, case .fetched(let backendTabs) = item.outcome, !backendTabs.isEmpty, all.count < backends.count {
+                        await onBackendFinished(item.browserName, backendTabs)
+                    }
+                }
                 return all
             }
 

@@ -5,11 +5,11 @@ extension ContentView {
     func scheduleFaviconPrefetch(for results: [BrowserSearchResult]) {
         faviconPrefetchDebounceTask?.cancel()
         let snapshot = results
-        // An empty search lists every tab (no cap, any open), so fetch every
-        // row's favicon rather than leaving the tail blank. Chip/alias-only
-        // searches (empty text) are still searches — prefetch the live-search count.
+        // Cap initial favicon prefetch to the visible top rows so having
+        // hundreds of open tabs never copies and queries every profile's
+        // Favicons DB for hundreds of off-screen rows on bar open.
         let searching = !searchText.isEmpty || !scopeChips.isEmpty || activeSearchAlias != nil
-        let prefetchLimit = searching ? 12 : results.count
+        let prefetchLimit = searching ? 12 : min(results.count, 16)
 
         faviconPrefetchDebounceTask = Task {
             try? await Task.sleep(for: .milliseconds(220))
@@ -41,11 +41,11 @@ extension ContentView {
     }
 
     /// Immediate (un-debounced) fetch using the current chip + query state.
-    func triggerFetch() {
+    func triggerFetch(deferTail: Bool = false) {
         searchDebounceTask?.cancel()
         let query = effectiveQueryString()
         let filter = ScopeFilter.from(chips: scopeChips)
-        appState.browserService.fetchResults(matching: query, filter: filter)
+        appState.browserService.fetchResults(matching: query, filter: filter, deferTail: deferTail)
     }
 
     /// The free-text query portion (excludes any in-progress `in:` token, which
@@ -359,9 +359,9 @@ extension ContentView {
             viewStore.resetForOpen()
         }
         flickDetector.reset()
-        if appState.browserService.hasFetchedOpenTabCount {
-            myOrderStore.reconcile(liveTabs: appState.browserService.cachedLiveTabs)
-        }
+        // Skip synchronous `myOrderStore.reconcile` here: `cachedLiveTabs` was
+        // already reconciled when cached, and `triggerFetch()` reconciles once
+        // the fresh read arrives. Running it here blocked @MainActor on frame 0.
         let store = ShortcutStore.shared
         let shortcutMods = store.modifiers.intersection(.deviceIndependentFlagsMask)
         let currentMods = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)

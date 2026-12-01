@@ -4,6 +4,7 @@ import Foundation
 /// has got to. Pure state; `MessageCardModel` does the sending.
 struct MessageCard: Equatable, Sendable {
     static let midTurnConfirmText = "Agent is mid-turn — the message will queue. Press again to send."
+    static let wakeConfirmText = "Session is asleep — sending opens it in Claude to wake it. Press again to wake & send."
     static let waitingOnYouText = "This agent is waiting on you — answer it first."
 
     enum Phase: Equatable, Sendable {
@@ -127,8 +128,16 @@ struct MessageCard: Equatable, Sendable {
 
     var sendTitle: String {
         if compactDraft != nil { return "Compact" }
-        if isConfirming { return "Send anyway" }
+        if isConfirming { return route == .wake ? "Wake & send" : "Send anyway" }
         return mayHaveGoneThrough ? "Send again" : "Send"
+    }
+
+    var confirmText: String {
+        route == .wake ? Self.wakeConfirmText : Self.midTurnConfirmText
+    }
+
+    var sendingText: String {
+        route == .wake ? "Waking session in Claude, then sending…" : "Checking the terminal, then sending…"
     }
 
     var hintMode: HintMode {

@@ -110,6 +110,29 @@ with tempfile.TemporaryDirectory() as root:
     reader.annotate([waiting("pending-9")])
     check("closed sessions are forgotten", sorted(reader._path_by_session), ["pending-9"])
 
+    print("== annotate_sleeping: attaches wrapUpQuestion without mutating input ==")
+    wrap_up_line = json.dumps({
+        "type": "assistant", "isSidechain": False,
+        "message": {"content": [{
+            "type": "tool_use", "id": "toolu_wu", "name": "mcp__ccd_turn__wrap_up",
+            "input": {"ask": "Fix the 3 bugs?", "recap": "Found 3 bugs.", "actions": [{"label": "Yes"}]},
+        }]},
+    })
+    write_transcript(root, "sleep-wu", [wrap_up_line])
+    write_transcript(root, "sleep-plain", [ask_line("toolu_h"), result_line("toolu_h")])
+    sleep_reader = pending.PendingQuestionReader(projects_root=root)
+    raw_sleeping = [
+        {"desktopSessionId": "local_1", "cliSessionId": "sleep-wu", "label": "WU"},
+        {"desktopSessionId": "local_2", "cliSessionId": "sleep-plain", "label": "Plain"},
+        {"desktopSessionId": "local_3", "cliSessionId": None, "label": "NoCLI"},
+    ]
+    annotated_sleeping = sleep_reader.annotate_sleeping(raw_sleeping)
+    check("sleeping with wrap_up gets wrapUpQuestion", annotated_sleeping[0].get(pending.WRAP_UP_FIELD),
+          {"ask": "Fix the 3 bugs?", "recap": "Found 3 bugs.", "actions": [{"label": "Yes", "message": "Yes"}]})
+    check("input dict is not mutated", pending.WRAP_UP_FIELD in raw_sleeping[0], False)
+    check("sleeping without wrap_up omits wrapUpQuestion", pending.WRAP_UP_FIELD in annotated_sleeping[1], False)
+    check("sleeping without cliSessionId omits wrapUpQuestion", pending.WRAP_UP_FIELD in annotated_sleeping[2], False)
+
 print("== rows + needsYou carry it, never next to a hookRequest ==")
 annotated = waiting("s-q", transcriptQuestion=EXCERPT)
 rows = claude_sessions.build_status_only_rows([annotated], set(), NOW, machine="local")

@@ -57,6 +57,21 @@ enum LiveTabReader {
 
     /// The raw parallel read: every backend's tabs plus the browsers whose
     /// read failed or timed out (see `LiveTabFetchOutcome`).
+    /// Whether one finished browser read is streamed early to `onBackendFinished`.
+    /// - Unreadable or empty reads are not streamed: the handler replaces that
+    ///   browser's cached tabs, which would blank them. The final result still
+    ///   carries the read (unreadable browsers are carried forward there).
+    /// - The last browser to finish is not streamed: the full result follows
+    ///   immediately, so an extra repaint would only add work.
+    nonisolated static func shouldStreamBackendResult(
+        _ outcome: LiveTabFetchOutcome,
+        finishedCount: Int,
+        backendCount: Int
+    ) -> Bool {
+        guard case .fetched(let tabs) = outcome, !tabs.isEmpty else { return false }
+        return finishedCount < backendCount
+    }
+
     nonisolated static func fetchLiveTabOutcomesParallel(
         backends: [any BrowserBackend],
         fetchStart: Date,
@@ -66,9 +81,8 @@ enum LiveTabReader {
         lastAudibleSeenAt: inout [String: Date],
         onBackendFinished: (@Sendable (_ browserName: String, _ tabs: [BrowserSearchResult]) async -> Void)? = nil
     ) async -> (tabs: [BrowserSearchResult], unreadableBrowsers: Set<String>) {
-        // `onBackendFinished` streams each readable browser's tabs as soon as its
-        // read completes (fast first paint). Unreadable reads are not streamed:
-        // the handler replaces that browser's cached tabs, which would blank them.
+        // `onBackendFinished` streams each browser's tabs as soon as its read
+        // completes (fast first paint). See `shouldStreamBackendResult`.
         if backends.isEmpty { return ([], []) }
 
         let liveTabs: [BrowserSearchResult]
@@ -106,10 +120,11 @@ enum LiveTabReader {
                 }
                 var all: [(browserName: String, outcome: LiveTabFetchOutcome, updates: [String: Date])] = []
                 for await item in group {
-                    if item.outcome != .unreadable, let onBackendFinished {
+                    all.append(item)
+                    if let onBackendFinished,
+                       shouldStreamBackendResult(item.outcome, finishedCount: all.count, backendCount: backends.count) {
                         await onBackendFinished(item.browserName, item.outcome.tabs)
                     }
-                    all.append(item)
                 }
                 return all
             }

@@ -211,7 +211,6 @@ import agentbar_presence  # noqa: E402  (is AgentBar connected? gates the hook b
 import persona_start  # noqa: E402  (POST /api/persona/start, P3)
 import persona_remote  # noqa: E402  (persona list/start on the remote listener)
 import message_gate  # noqa: E402  (non-Claude panes are never typed into)
-import mdly_webhook  # noqa: E402
 import tui_message  # noqa: E402  (Phase 4: message an OpenCode / Codex row)
 import image_attachments  # noqa: E402  (image uploads -> path notes in Send message)
 import audio_attachments  # noqa: E402  (voice-note uploads from the phone)
@@ -2243,21 +2242,6 @@ def _session_action_status(result):
     return 409 if isinstance(result, dict) and result.get("code") == COMPACT_RUNNING else 200
 
 
-def _mdly_resolve_target(payload):
-    """mdly webhook -> (row_id, reason): the one live row on its herdr pane."""
-    agents = get_full_state().get("computed", {}).get("agents") or []
-    return mdly_webhook.match_row(
-        agents, mdly_webhook.pane_keys(payload, MACHINES), resolve_agent_row_id)
-
-
-def _mdly_send(row_id, text):
-    """Normal Send-message path (message_gate, compact lock, verify); a busy
-    pane gets it queued (confirm)."""
-    return _send_message_unless_compacting(
-        {"rowId": row_id, "actor": session_actions.PO_ACTOR, "text": text,
-         "confirm": True}, row_id, session_actions.PO_ACTOR)
-
-
 def _send_message_unless_compacting(body, row_id, actor):
     """POST /api/session/message: refused (409 compact-running) while the row
     has an active compact job. The send holds the row's send lock, which a
@@ -3541,13 +3525,6 @@ class Handler(BaseHTTPRequestHandler):
             (getattr(self, "client_address", None) or ("",))[0])
         if hook_event_reply is not None:
             self._send_json(*hook_event_reply)
-            return
-        mdly_reply = mdly_webhook.handle_post(
-            path, self._read_request_body, self._is_remote_listener(),
-            (getattr(self, "client_address", None) or ("",))[0],
-            self.headers.get("Authorization"), _mdly_resolve_target, _mdly_send)
-        if mdly_reply is not None:
-            self._send_json(*mdly_reply)
             return
         tui_reply = tui_status_events.handle_post(
             path, self._read_json_body, self._is_remote_listener())

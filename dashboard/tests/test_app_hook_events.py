@@ -78,9 +78,38 @@ def log_lines(root):
     return [json.loads(l) for l in open(path)] if os.path.exists(path) else []
 
 
+print("== mdly document events (inline) ==")
+DOC = {
+    "event": "item.property.changed", "v": 1, "app": "mdly", "eventId": "c3d40000-0000-4000-8000-000000000003",
+    "occurredAt": "2026-12-01T10:00:00.000Z", "item": {"id": "plan-1a2b3c4d5e6f7a8b", "tags": []},
+    "change": {"field": "review", "from": "needs-review", "to": "changes-requested"},
+    "paths": {"document": "/Users/me/notes/plan.md", "events": "/Users/me/notes/.mdly/agent-hook/plan.events.jsonl"},
+    "agent": {"herdrPane": "w2:p1", "host": "oracle"},
+}
+SENT = dict(DOC, event="doc.sent", change=None)
+del SENT["change"]
+SENT["sent"] = {"changes": 3, "comments": 0, "eventIds": ["6f0c1a2b-0000-4000-8000-000000000001"]}
+check("mdly property change accepted", accepted(DOC), True)
+check("mdly doc.sent accepted", accepted(SENT), True)
+check("no agent pointer ok", accepted({k: v for k, v in DOC.items() if k != "agent"}), True)
+check("null from ok", accepted(dict(DOC, change=dict(DOC["change"], **{"from": None}))), True)
+check("free-text value refused", accepted(dict(DOC, change=dict(DOC["change"], to="$(echo INJECTED)"))), False)
+check("bad field refused", accepted(dict(DOC, change=dict(DOC["change"], field="a b"))), False)
+check("library paths refused for doc events", accepted(dict(DOC, paths={"library": "/x"})), False)
+check("doc paths refused for parklet events", accepted(dict(BASE, paths=DOC["paths"])), False)
+check("path newline refused", accepted(dict(DOC, paths=dict(DOC["paths"], document="/a\nb.md"))), False)
+check("hostile ssh host refused", accepted(dict(DOC, agent={"herdrPane": "w2:p1", "host": "-oProxyCommand=x"})), False)
+check("agent unknown key refused", accepted(dict(DOC, agent={"herdrPane": "w2:p1", "cmd": "x"})), False)
+check("bool count refused", accepted(dict(SENT, sent=dict(SENT["sent"], changes=True))), False)
+check("empty eventIds refused", accepted(dict(SENT, sent=dict(SENT["sent"], eventIds=[]))), False)
+check("doc.sent 202 over http", post(SENT, root=tempfile.mkdtemp())[1], 202)
+
 print("== shared spec fixtures ==")
 if os.path.isdir(os.path.join(SPEC, "fixtures/sink/reject")):
-    for name in ["entry.created", "entry.updated", "comment.added", "reminder.due", "item.tags.added.parklet"]:
+    names = ["entry.created", "entry.updated", "comment.added", "reminder.due", "item.tags.added.parklet"]
+    names += [n for n in ("doc.sent", "item.property.changed")
+              if os.path.exists(os.path.join(SPEC, "fixtures/events", f"{n}.v1.json"))]
+    for name in names:
         check(f"accepts fixture {name}", accepted(json.load(open(os.path.join(SPEC, "fixtures/events", f"{name}.v1.json")))), True)
     reject = os.path.join(SPEC, "fixtures/sink/reject")
     for f in sorted(os.listdir(reject)):

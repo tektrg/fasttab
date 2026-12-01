@@ -1,4 +1,4 @@
-"""App plugin events from sandboxed apps (Parklet for Mac): POST /api/hooks/event.
+"""App plugin events from apps (Parklet for Mac, mdly): POST /api/hooks/event.
 
 A sandboxed app can't run the person's commands (no ~/.config/theindie, no node, no herdr), so it
 POSTs each plugin event here (IndieLibKit spec/plugins/README.md, "HTTP event sink"). This server
@@ -43,6 +43,9 @@ KINDS = {"note", "checklist", "link", "photo", "voice", "file"}
 ORIGINS = {"local", "sync", "shared"}
 CHANGES = {"content", "checklist", "attachments"}
 TAG_SOURCES = {"processing", "ai", "frontmatter", "user", "sync"}
+FIELD = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+SSH_HOST = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+MAX_COUNT = 999999
 LOOPBACK = {"127.0.0.1", "::1", "::ffff:127.0.0.1"}
 
 # Per event: (required item keys, optional item keys, required extra top keys, optional extra top keys)
@@ -54,7 +57,11 @@ _EVENTS = {
     "reminder.due": ({"id", "kind", "tags"}, set(), {"reminder"}, {"paths"}),
     # ids-only shape (Parklet): paths may hold the library only; SpeechToDo's file paths are refused.
     "item.tags.added": ({"id", "tags"}, {"kind", "origin"}, {"added", "paths"}, {"source"}),
+    # Document events (mdly): paths {document, events}; optional agent pointer for agent-relay.
+    "doc.sent": ({"id", "tags"}, set(), {"sent", "paths"}, {"agent"}),
+    "item.property.changed": ({"id", "tags"}, set(), {"change", "paths"}, {"agent"}),
 }
+_DOC_EVENTS = {"doc.sent", "item.property.changed"}
 
 
 class Invalid(ValueError):
@@ -108,10 +115,20 @@ def validate(event):
         _need(type(item["hasSecrets"]) is bool, "item.hasSecrets must be a boolean")
     if "paths" in event:
         paths = event["paths"]
-        _keys(paths, {"library"}, set(), "paths")
-        lib = paths["library"]
-        _need(isinstance(lib, str) and lib.startswith("/") and len(lib) <= MAX_PATH_LEN
-              and not any(ord(c) < 32 or ord(c) == 127 for c in lib), "paths.library: bad value")
+        keys = {"document", "events"} if name in _DOC_EVENTS else {"library"}
+        _keys(paths, keys, set(), "paths")
+        for key in sorted(keys):
+            p = paths[key]
+            _need(isinstance(p, str) and p.startswith("/") and len(p) <= MAX_PATH_LEN
+                  and not any(ord(c) < 32 or ord(c) == 127 for c in p), f"paths.{key}: bad value")
+    if "agent" in event:
+        agent = event["agent"]
+        _keys(agent, {"herdrPane"}, {"terminalId", "host"}, "agent")
+        _str(agent["herdrPane"], SAFE_ID, "agent.herdrPane")
+        if "terminalId" in agent:
+            _str(agent["terminalId"], SAFE_ID, "agent.terminalId")
+        if "host" in agent:
+            _str(agent["host"], SSH_HOST, "agent.host")
     if name == "entry.updated":
         changed = event["changed"]
         _need(isinstance(changed, list) and changed and all(c in CHANGES for c in changed), "changed: bad value")
@@ -128,6 +145,22 @@ def validate(event):
         _tags(event["added"], "added", min_items=1)
         if "source" in event:
             _need(event["source"] in TAG_SOURCES, "source: bad value")
+    elif name == "doc.sent":
+        sent = event["sent"]
+        _keys(sent, {"changes", "comments", "eventIds"}, set(), "sent")
+        for key in ("changes", "comments"):
+            _need(type(sent[key]) is int and 0 <= sent[key] <= MAX_COUNT, f"sent.{key}: bad value")
+        ids = sent["eventIds"]
+        _need(isinstance(ids, list) and 1 <= len(ids) <= MAX_TAGS, "sent.eventIds: bad list")
+        for i in ids:
+            _str(i, SAFE_ID, "sent.eventIds")
+    elif name == "item.property.changed":
+        change = event["change"]
+        _keys(change, {"field", "from", "to"}, set(), "change")
+        _str(change["field"], FIELD, "change.field")
+        for key in ("from", "to"):
+            if change[key] is not None:
+                _str(change[key], SAFE_ID, f"change.{key}")
     return event
 
 

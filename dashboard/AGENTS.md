@@ -804,14 +804,12 @@ agent-relay (installed plugin) then types the line into the watching agent's her
   background thread. `THEINDIE_CONFIG_DIR` overrides the config root (tests).
 - Tests: `python3 tests/test_app_hook_events.py` (uses IndieLibKit's shared fixtures when the sibling
   checkout exists; `$(echo INJECTED)` sentinel). Agent Bar does not show watcher matches yet.
-
-## mdly webhook (`POST /api/mdly/webhook`) — mdly wakes the doc's agent (2026-12-01)
-
-- `server/lib/mdly_webhook.py`; mdly's contract: mdly repo `packages/cli/README.md`. mdly reads `~/Library/Application Support/mdly/agent-hook/webhook.json` `{url, token?}` per send.
-- Types: `agent.send` -> `[mdly] human sent N edits / M comments on <path>; events: <eventsFile>`; `agent.property_changed` -> `[mdly] review of <path> changed a -> b. Read comments via mdly MCP (list_threads path=<path>); events: <eventsFile>`. Payload = untrusted: control chars stripped, values capped, counts must be ints.
-- Target: `agent.meta.herdrPaneId` (from `mdly watch` inside herdr) == a live row's `paneId` (bare = local, or `<machine>:<id>` for `agent.machine`/`meta.sshHost` in machines config). Exactly one row, then the normal Send-message path (message_gate, compact lock, picker refusals; busy -> queued).
-- Replies: 200 `delivered:true`; 202 `delivered:false, reason` when no/ambiguous target or the send was refused (logged to stderr only, no feed); 400 bad payload; 401 token mismatch; 403 not loopback.
-- Optional token: `~/.config/agent-dashboard/mdly-webhook-token` (file exists = `Authorization: Bearer` required). Tests: `tests/test_mdly_webhook.py`.
+- **mdly** (2026-12-01, replaced the bespoke `/api/mdly/webhook`) posts here too, `app: "mdly"`:
+  `doc.sent` (human "Send to agent") and `item.property.changed` (human review-status change), with
+  `paths {document, events}` and an optional `agent {herdrPane, terminalId?, host?}` = the doc's
+  remembered agent. agent-relay types the line into that pane (over `ssh <host>` when set); the
+  dashboard core has no mdly code. mdly config: `~/Library/Application Support/mdly/agent-hook/webhook.json`
+  `{"url": "http://127.0.0.1:4711/api/hooks/event"}`; contract in mdly `packages/cli/README.md`.
 
 ## Running it
 ```

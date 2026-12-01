@@ -26,8 +26,8 @@ actor DashboardStatusSource: AgentStatusSource, AgentTreeEditing, PersonaDirecto
 
     nonisolated let updates: AsyncStream<StatusSnapshot>
     private let updatesContinuation: AsyncStream<StatusSnapshot>.Continuation
-    private let endpoint: DashboardEndpoint
-    private let transport: DashboardTransport
+    let endpoint: DashboardEndpoint
+    let transport: DashboardTransport
     private let timings: Timings
     private let now: @Sendable () -> Date
 

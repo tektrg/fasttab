@@ -161,6 +161,16 @@ public final class LocalCache: ObservableObject {
         scheduleSave()
     }
 
+    /// Another CloudKit environment/container: every cached copy of a server record
+    /// (Macs, tabs, bookmarks, history, stats) came from the old database and would show
+    /// forever, since the new one never deletes it. Sent commands stay (the phone's own outbox).
+    public func clearServerMirror() {
+        let commands = state.sentCommands
+        let deliveries = state.commandDeliveries
+        state = CachedSyncState(sentCommands: commands, commandDeliveries: deliveries)
+        saveToDisk()
+    }
+
     public func removeDevice(id: String) {
         state.devices.removeAll { $0.id == id }
         state.tabs.removeAll { $0.deviceID == id }

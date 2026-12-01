@@ -62,3 +62,8 @@ The agent-supervision dashboard: a stdlib-only Python HTTP server that polls her
 ### Misc
 38. **SpeechToDo CLI ignores audio it didn't create** ("unowned"): each voice job writes `<file>.speechtodo-owner-pending.json` beside the copy (`voice_transcription.py`).
 39. **Mermaid in the SPA**: real mermaid renders empty under happy-dom and its `WheelEvent` drops `ctrlKey`/`clientX` — check diagrams and zoom by hand. The phone vaul sheet is a modal Radix Dialog; the portalled zoom overlay must stop focus/Esc/pointerdown from reaching Radix and force `pointer-events: auto` (`MermaidZoomOverlay.tsx`).
+
+### Parklet → chief
+40. **The plugin (`plugins/parklet-to-chief/forward.py`) only forwards to the server**: dedupe and wake need server state, so never move logic into it.
+41. **Re-run `scripts/install-parklet-to-chief.py --enable` after any `plugin.json` change**: Parklet approves the plugin by the file's sha256, and a stale hash silently disables it.
+42. **Nothing arrives unless Parklet has "Send events to Agent Bar" and AI Access on** (Parklet Settings; the owner flips them, never an agent). No wake between 00:00 and 07:00 local (delivery still happens).

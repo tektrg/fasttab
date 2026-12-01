@@ -228,6 +228,7 @@ import account_rotation  # noqa: E402  (limit wall -> resume on next login accou
 import account_login  # noqa: E402  (POST /api/accounts/login: `claude /login` in a herdr tab)
 import app_hook_events  # noqa: E402  (POST /api/hooks/event: sandboxed apps' plugin events)
 import account_edit  # noqa: E402  (POST /api/accounts/add-subscription|add-api|remove|reorder)
+import parklet_chief  # noqa: E402  (/api/parklet-chiefs: Parklet project/* notes -> chief inbox)
 
 ACCOUNT_EDIT_ROUTES = {
     "/api/accounts/add-subscription": lambda body: account_edit.add_subscription(body),
@@ -3358,6 +3359,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.end_headers()
                 return
         self._note_agentbar_seen()
+        if self._parklet_chiefs_reply("GET", path):
+            return
         feedback_reply = (feedback_seen.handle_get(path)
                           or feedback_push_proxy.handle_get(path)
                           or feedback_admin_proxy.handle_get(path, parse_qs(parsed.query)))
@@ -3515,6 +3518,16 @@ class Handler(BaseHTTPRequestHandler):
         self._note_remote_audit_row(persona_name if isinstance(persona_name, str) else None)
         self._send_json(handle_body(body))
 
+    def _parklet_chiefs_reply(self, method, path):
+        """/api/parklet-chiefs* (loopback main listener only); True when answered."""
+        reply = PARKLET_CHIEFS.handle(
+            method, path, self._read_request_body, self._is_remote_listener(),
+            (getattr(self, "client_address", None) or ("",))[0], self.headers.get("Content-Type") or "")
+        if reply is None:
+            return False
+        self._send_json(*reply)
+        return True
+
     def do_POST(self):
         if self._reject_foreign_write():
             return
@@ -3525,6 +3538,8 @@ class Handler(BaseHTTPRequestHandler):
             (getattr(self, "client_address", None) or ("",))[0])
         if hook_event_reply is not None:
             self._send_json(*hook_event_reply)
+            return
+        if self._parklet_chiefs_reply("POST", path):
             return
         tui_reply = tui_status_events.handle_post(
             path, self._read_json_body, self._is_remote_listener())
@@ -3756,6 +3771,8 @@ class Handler(BaseHTTPRequestHandler):
         if self._reject_foreign_write():
             return
         path = urlparse(self.path).path
+        if self._parklet_chiefs_reply("PUT", path):
+            return
         if path != "/api/values":
             self._send_json({"error": "not found"}, status=404)
             return
@@ -3877,6 +3894,41 @@ CHIEF_TIMER = chief_timer.ChiefTimer(
     os.path.join(dashboard_config.STATE_HOME, chief_timer.STATE_FILE_NAME),
     chief_dashboard_views.chief_timer_chiefs, _chief_timer_send)
 chief_dashboard_views.CHIEF_TIMER = CHIEF_TIMER
+
+
+# ── Parklet -> chief delivery (parklet_chief.py, 2026-12-01) ──
+
+def _parklet_roster_chiefs():
+    """[{name, repo}] of every chief folder (the mapping picker; a chief is "gone" when absent)."""
+    return [{"name": d["name"], "repo": d["projectRoot"]} for d in chief_dashboard_views.CHIEF_FOLDERS.read()]
+
+
+def _parklet_live_chief(name, repo):
+    return next((c for c in chief_dashboard_views.chief_timer_chiefs()
+                 if c.get("name") == name and c.get("projectRoot") == repo), None)
+
+
+def _parklet_chief_state(name, repo):
+    """busy|waiting|idle|sleeping from the same live view the check-in timer defers on; None when
+    the chief names no Desktop session we can see (then no wake: the inbox alone is safe)."""
+    chief = _parklet_live_chief(name, repo)
+    if not chief or not chief.get("session") or not chief.get("rowId"):
+        return None
+    return chief.get("activity")
+
+
+def _parklet_wake(name, repo, text):
+    """The timer's wake path: inbox for a live Desktop row, wake-and-resend for a sleeping one."""
+    chief = _parklet_live_chief(name, repo)
+    if not chief or not chief.get("rowId"):
+        return {"ok": False, "reason": "chief session not found"}
+    return _handle_reach_action("message", {"text": text, "confirm": True}, chief["rowId"], "parklet-to-chief")
+
+
+PARKLET_CHIEFS = parklet_chief.Service(dashboard_config.CONFIG_HOME, _parklet_roster_chiefs,
+                                       _parklet_chief_state, _parklet_wake)
+# The plugin (a child of this server via app_hook_events) finds us through this.
+os.environ.setdefault("CHIEF_DASHBOARD_PORT", str(PORT))
 
 
 def chief_pass_reply(query):

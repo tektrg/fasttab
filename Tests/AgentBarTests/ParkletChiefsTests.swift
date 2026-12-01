@@ -1,0 +1,204 @@
+import Foundation
+import Testing
+@testable import AgentBar
+
+/// A scripted Parklet → chief source: each call answers with what the test set.
+private final class FakeParkletChiefsSource: ParkletChiefsSource, @unchecked Sendable {
+    var load: Result<ParkletChiefsState, ParkletChiefsFailure> = .failure(.unreachable)
+    var saveReply: (([ParkletChiefMapping]) -> Result<[ParkletChiefMapping], ParkletChiefsFailure>) = { .success($0) }
+    var testReply: Result<Void, ParkletChiefsFailure> = .success(())
+    private(set) var savedBodies: [[ParkletChiefMapping]] = []
+    private(set) var testedTags: [String] = []
+
+    func parkletChiefs() async -> Result<ParkletChiefsState, ParkletChiefsFailure> { load }
+    func saveParkletChiefs(_ mappings: [ParkletChiefMapping]) async -> Result<[ParkletChiefMapping], ParkletChiefsFailure> {
+        savedBodies.append(mappings)
+        return saveReply(mappings)
+    }
+    func testParkletChief(tag: String) async -> Result<Void, ParkletChiefsFailure> {
+        testedTags.append(tag)
+        return testReply
+    }
+}
+
+private let side = ParkletChiefMapping(tag: "project/sideapp", chief: "side-chief", repo: "/r/SideApp", enabled: true)
+private let fastTab = ParkletChiefMapping(tag: "project/fasttab", chief: "fasttab-chief", repo: "/r/command-bar-macos", enabled: false)
+private let loadedState = ParkletChiefsState(
+    mappings: [side], suggestions: [fastTab],
+    chiefs: [.init(name: "side-chief", repo: "/r/SideApp"), .init(name: "fasttab-chief", repo: "/r/command-bar-macos")],
+    recent: [], parkletReady: true, parkletProblem: nil)
+
+@MainActor
+@Suite struct ParkletChiefsModelTests {
+    private func loadedModel(_ source: FakeParkletChiefsSource = FakeParkletChiefsSource()) async -> (ParkletChiefsModel, FakeParkletChiefsSource) {
+        source.load = .success(loadedState)
+        let model = ParkletChiefsModel(source: source)
+        await model.reload()
+        return (model, source)
+    }
+
+    @Test func unreachableDashboardShowsNotRunning() async {
+        let model = ParkletChiefsModel(source: FakeParkletChiefsSource())
+        await model.reload()
+        #expect(model.phase == .unreachable)
+    }
+
+    @Test func defaultSourceIsUnreachable() async {
+        struct Bare: ParkletChiefsSource {}
+        let model = ParkletChiefsModel(source: Bare())
+        await model.reload()
+        #expect(model.phase == .unreachable)
+    }
+
+    @Test func loadFillsRowsAndSuggestions() async {
+        let (model, _) = await loadedModel()
+        #expect(model.phase == .loaded)
+        #expect(model.rows.map(\.mapping) == [side])
+        #expect(model.suggestions == [fastTab])
+        #expect(!model.isDirty)
+    }
+
+    @Test func tagValidation() {
+        func error(_ tag: String, chief: String = "c", among extra: [ParkletChiefMapping] = []) -> String? {
+            let m = ParkletChiefMapping(tag: tag, chief: chief, repo: "", enabled: true)
+            return ParkletChiefsModel.validationError(for: m, among: [m] + extra)
+        }
+        #expect(error("project/side") == nil)
+        #expect(error("side") != nil)
+        #expect(error("project/") != nil)
+        #expect(error("project/a b") != nil)
+        #expect(error("project/side", chief: "") != nil)
+        #expect(error("project/side", among: [ParkletChiefMapping(tag: "project/side", chief: "x", repo: "", enabled: true)]) != nil)
+    }
+
+    @Test func addMappingStartsInvalidUntilFilledIn() async {
+        let (model, _) = await loadedModel()
+        model.addMapping()
+        #expect(model.isDirty)
+        #expect(!model.canSave)
+        let id = model.rows[1].id
+        model.rows[1].mapping.tag = "project/new"
+        model.setChief("fasttab-chief", for: id)
+        #expect(model.rows[1].mapping.repo == "/r/command-bar-macos")
+        #expect(model.canSave)
+    }
+
+    @Test func addFromSuggestionEnablesItAndHidesTheSuggestion() async {
+        let (model, _) = await loadedModel()
+        model.add(suggestion: fastTab)
+        var expected = fastTab
+        expected.enabled = true
+        #expect(model.rows.map(\.mapping) == [side, expected])
+        #expect(model.suggestions.isEmpty)
+        #expect(model.canSave)
+    }
+
+    @Test func saveSuccessSendsWholeListAndClearsDirty() async {
+        let (model, source) = await loadedModel()
+        model.add(suggestion: fastTab)
+        await model.save()
+        #expect(source.savedBodies.count == 1)
+        #expect(source.savedBodies[0].count == 2)
+        #expect(model.saveStatus == .saved)
+        #expect(!model.isDirty)
+    }
+
+    @Test func save400ShowsDashboardErrorAndKeepsDraft() async {
+        let source = FakeParkletChiefsSource()
+        source.saveReply = { _ in .failure(.message("unknown chief: ghost")) }
+        let (model, _) = await loadedModel(source)
+        model.add(suggestion: fastTab)
+        await model.save()
+        #expect(model.saveStatus == .failed("unknown chief: ghost"))
+        #expect(model.isDirty)
+        #expect(model.rows.count == 2)
+        model.rows[1].mapping.enabled = false
+        #expect(model.saveStatus == .idle)
+    }
+
+    @Test func testButtonShowsResultInline() async {
+        let source = FakeParkletChiefsSource()
+        let (model, _) = await loadedModel(source)
+        #expect(model.canTest(model.rows[0]))
+        await model.test(tag: side.tag)
+        #expect(model.testResults[side.tag] == .passed)
+        source.testReply = .failure(.message("chief inbox missing"))
+        await model.test(tag: side.tag)
+        #expect(model.testResults[side.tag] == .failed("chief inbox missing"))
+        #expect(source.testedTags == [side.tag, side.tag])
+    }
+
+    @Test func unsavedRowCannotBeTested() async {
+        let (model, _) = await loadedModel()
+        model.add(suggestion: fastTab)
+        #expect(!model.canTest(model.rows[1]))
+    }
+}
+
+@Suite struct ParkletChiefsDashboardTests {
+    private func source(_ transport: ScriptedDashboardTransport) -> DashboardStatusSource {
+        DashboardStatusSource(endpoint: DashboardEndpoint(baseURL: URL(string: "http://127.0.0.1:4711")!), transport: transport)
+    }
+
+    @Test func decodesTheGetReply() async throws {
+        let json = """
+        {"ok": true,
+         "mappings": [{"tag": "project/sideapp", "chief": "side-chief", "repo": "/r/SideApp", "enabled": true}],
+         "suggestions": [{"tag": "project/fasttab", "chief": "fasttab-chief", "repo": "/r/cbm", "enabled": false}],
+         "chiefs": [{"name": "side-chief", "repo": "/r/SideApp"}],
+         "recent": [{"itemId": "i1", "tag": "project/sideapp", "chief": "side-chief", "state": "failed",
+                     "at": 1764547200.5, "error": "inbox missing", "woke": false}],
+         "parkletReady": false, "parkletProblem": "AI access is off"}
+        """
+        let transport = ScriptedDashboardTransport { _ in .body(Data(json.utf8)) }
+        let state = try await source(transport).parkletChiefs().get()
+        #expect(state.mappings == [side])
+        #expect(state.suggestions.first?.enabled == false)
+        #expect(state.chiefs == [.init(name: "side-chief", repo: "/r/SideApp")])
+        #expect(state.recent.first?.state == .failed)
+        #expect(state.recent.first?.error == "inbox missing")
+        #expect(state.recent.first?.date == Date(timeIntervalSince1970: 1764547200.5))
+        #expect(state.parkletReady == false)
+        #expect(state.parkletProblem == "AI access is off")
+        #expect(transport.requests.first?.url?.path == "/api/parklet-chiefs")
+        #expect(transport.requests.first?.value(forHTTPHeaderField: "X-AgentBar") == "1")
+    }
+
+    @Test func putSendsMappingsAndReads400Error() async throws {
+        let transport = ScriptedDashboardTransport { _ in
+            .body(Data(#"{"ok": false, "error": "tag must start with project/"}"#.utf8), statusCode: 400)
+        }
+        let result = await source(transport).saveParkletChiefs([side])
+        #expect(result == .failure(.message("tag must start with project/")))
+        let request = try #require(transport.requests.first)
+        #expect(request.httpMethod == "PUT")
+        let body = try JSONDecoder().decode([String: [ParkletChiefMapping]].self, from: try #require(request.httpBody))
+        #expect(body["mappings"] == [side])
+    }
+
+    @Test func putSuccessReturnsSavedMappings() async {
+        let transport = ScriptedDashboardTransport { _ in
+            .body(Data(#"{"ok": true, "mappings": [{"tag": "project/sideapp", "chief": "side-chief", "repo": "/r/SideApp", "enabled": true}]}"#.utf8))
+        }
+        #expect(await source(transport).saveParkletChiefs([side]) == .success([side]))
+    }
+
+    @Test func testPostsTagAndReadsResult() async throws {
+        let transport = ScriptedDashboardTransport { _ in .body(Data(#"{"ok": false, "error": "no chief"}"#.utf8)) }
+        let result = await source(transport).testParkletChief(tag: "project/sideapp")
+        guard case .failure(.message("no chief")) = result else { Issue.record("got \(result)"); return }
+        let request = try #require(transport.requests.first)
+        #expect(request.url?.path == "/api/parklet-chiefs/test")
+        #expect(request.httpMethod == "POST")
+        let body = try JSONDecoder().decode([String: String].self, from: try #require(request.httpBody))
+        #expect(body["tag"] == "project/sideapp")
+
+        let ok = ScriptedDashboardTransport { _ in .body(Data(#"{"ok": true, "error": null}"#.utf8)) }
+        guard case .success = await source(ok).testParkletChief(tag: "project/sideapp") else { Issue.record("expected ok"); return }
+    }
+
+    @Test func connectionFailureIsUnreachable() async {
+        let transport = ScriptedDashboardTransport { _ in .fail }
+        guard case .failure(.unreachable) = await source(transport).parkletChiefs() else { Issue.record("expected unreachable"); return }
+    }
+}

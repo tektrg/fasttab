@@ -14,7 +14,7 @@ import IndieCommandBar
 struct SearchFieldView: View {
     /// Posted only on a genuine mouse click into the field — never on the auto-focus in `.onAppear`
     /// or the keyboard-reclaim in `.onChange(of: model.focusRequest)`, both of which are passive and
-    /// must not activate AgentBar (`TextInputActivation`, `AGENTS.md` gotcha 12: a plain ⌥Tab cycle,
+    /// must not activate AgentBar (`TextInputActivation`, `AGENTS.md` gotcha 26: a plain ⌥Tab cycle,
     /// or a card closing, must never steal the front from the app the user is switching away from).
     /// A deliberate click is a different signal: the user is about to dictate into search, so it's
     /// safe to also activate here.
@@ -28,7 +28,7 @@ struct SearchFieldView: View {
     /// 1 for a plain search, more once a longer message to route is typed or pasted in.
     private var lineCount: Int { AgentPanelMetrics.searchFieldLineCount(for: model.query) }
 
-    /// The real root cause of AGENTS.md gotcha 18 (Tab-tagging dropped keyboard focus): this used to
+    /// The real root cause of AGENTS.md gotcha 30 (Tab-tagging dropped keyboard focus): this used to
     /// be `if tagged { ...; field } else { HStack { icon; field } }` — TWO textually different call
     /// sites for `field`, one per branch. SwiftUI identifies a view by its position in the body's
     /// static structure, not by comparing values, so switching branches was a guaranteed identity

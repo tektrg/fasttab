@@ -6,7 +6,7 @@ import Testing
 /// compose, Clear) — `sendDirectMessage`'s doc comment. A `.failed` reply (nothing reached
 /// the agent) gets a few quick automatic retries before the footer notice shows; an `.uncertain`
 /// reply (may already be sitting typed in the agent's input box) never does, same reason the
-/// Message card's own manual "Send again" stays manual (AGENTS.md gotcha 11). Driven through the
+/// Message card's own manual "Send again" stays manual (AGENTS.md gotcha 5). Driven through the
 /// Clear quick command (`.press(.clear, on:)`; Compact is the dashboard's compact job now, gotcha
 /// 31), the simplest headless-send entry point, plus
 /// Tab-tag compose for the cross-path duplicate guard. Against `MessageFakeSource`, so each attempt

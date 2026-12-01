@@ -26,7 +26,7 @@ export function feedbackOption(options: PermissionOption[]): PermissionOption | 
 
 /** Plan card: the plan file rendered as markdown, plus the box's own rows
  *  verbatim (no allow/deny by wording — a plan box offers none, see
- *  Sources/AgentBar/AGENTS.md gotcha 13). A privilege-change row (auto
+ *  Sources/AgentBar/AGENTS.md gotcha 4). A privilege-change row (auto
  *  mode / bypass permissions) needs a second press; the feedback row opens
  *  a text field instead of sending immediately. */
 export function PlanCard({

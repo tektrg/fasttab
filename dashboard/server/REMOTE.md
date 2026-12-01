@@ -101,8 +101,7 @@ unconditionally, regardless of whatever `Host` or other headers it carries.
   the verb (2026-09-28; before that it logged the action name).
 - `POST /api/session/message` from the phone also reaches Claude Desktop /
   plain-CLI rows (no pane) through the session's own peer inbox
-  (`server/lib/session_inbox.py`, dashboard `AGENTS.md` "Message via
-  inbox") — same login, same-origin rule and audit line as a pane send; the
+  (`server/lib/session_inbox.py`, dashboard `AGENTS.md` gotchas 20-21) — same login, same-origin rule and audit line as a pane send; the
   session's peer token never appears in a response or the audit log.
 - **Personas from the phone** (2026-09-28): `GET /api/personas` lists every
   offered persona WITHOUT folder paths (name, description, idleStart,
@@ -184,7 +183,7 @@ Sent by theindie-api (not this Mac), so it arrives with AgentBar closed and the 
 - Push notifications (phase 3).
 - Answering Claude Desktop / CLI prompts works from the phone since
   2026-09-27 (`POST /api/hook/permission/<id>/answer` is the one hook route
-  on this listener; see dashboard/AGENTS.md "Hook answer bridge").
+  on this listener; see dashboard/AGENTS.md gotchas 14-16).
 - Revoking one single issued session without rotating the shared token
   (rotation revokes every session at once — see above;
   since 2026-09-27 a restart no longer does, sessions persist; deleting

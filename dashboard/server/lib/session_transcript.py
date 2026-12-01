@@ -3,7 +3,7 @@
 (Swift, `Sources/AgentBar/Answer/Transcript/`) read straight off local disk —
 a session's `~/.claude/projects/*/<sessionId>.jsonl` — so the dashboard can
 answer the same question for a session that lives on a REMOTE machine (the
-Air) or has no local disk at all (a phone). AgentBar gotcha 9/13 in
+Air) or has no local disk at all (a phone). AgentBar gotcha 20 in
 `Sources/AgentBar/AGENTS.md` is the reason this module exists: those Swift
 readers only ever see this Mac's own `~/.claude/projects`.
 

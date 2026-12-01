@@ -220,7 +220,7 @@ enum RowButtons {
         agent.hasHookData && messageRoute(for: agent)?.allowsQuickCommands == true
     }
 
-    /// Whether the dashboard's compact job (`POST /api/session/compact`, gotcha 31) can serve `agent`:
+    /// Whether the dashboard's compact job (`POST /api/session/compact`, gotcha 9) can serve `agent`:
     /// a message-eligible Claude pane (`MessageRoute.pane`; never an inbox, OpenCode/Codex pane or
     /// blocked row). Unlike `takesQuickCommands` it does NOT need hook data: the job reads the pane
     /// itself before every step and reaches a remote pane (`air-m1:…`) over ssh like a message, so

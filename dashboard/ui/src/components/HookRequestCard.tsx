@@ -10,7 +10,7 @@ import { WEB_DENY } from "../quickAnswer";
 /** A pane-less (Claude Desktop / CLI outside herdr) Needs You row's prompt:
  *  - `hookRequest` — the PermissionRequest hook holds it: answerable here,
  *    one POST /api/hook/permission/<id>/answer (same contract AgentBar uses,
- *    Sources/AgentBar/AGENTS.md "Hook answer bridge");
+ *    dashboard/AGENTS.md gotcha 14);
  *  - else `transcriptQuestion` — read from the transcript: display only;
  *  - else `wrapUpQuestion` — Claude Desktop's end-of-turn question: each
  *    button sends its message to the session inbox (WrapUpCard).

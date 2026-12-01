@@ -188,7 +188,7 @@ struct InboxMessageCardTests {
     }
 }
 
-/// Park compacts a terminal session (the dashboard's compact job, gotcha 31), but only a row the job
+/// Park compacts a terminal session (the dashboard's compact job, gotcha 9), but only a row the job
 /// can serve (`RowButtons.takesCompactJob`): an inbox, a blocked pane or a non-Claude pane must still
 /// park, just without the compact — else it would end in a "Couldn't compact …" footer.
 @MainActor

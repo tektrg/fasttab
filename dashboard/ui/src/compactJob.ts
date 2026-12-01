@@ -1,7 +1,7 @@
 import { LOGGED_OUT_ERROR } from "./api";
 
 /** "/compact with a temporary Sonnet switch" — the web side of the shared
- *  contract (dashboard/AGENTS.md "Compact on Sonnet"; Swift AgentBar reads
+ *  contract (.claude/compact-api-contract.md, dashboard/AGENTS.md gotcha 13; Swift AgentBar reads
  *  the same rules). The server runs the job; this file only parses the
  *  draft, calls the three endpoints and words the progress line. */
 

@@ -505,7 +505,7 @@ final class AgentPanelModel: ObservableObject {
         return true
     }
 
-    // MARK: - Compact with no card (gotcha 31)
+    // MARK: - Compact with no card (gotcha 9)
 
     static func compactRunningNotice(_ label: String) -> String {
         "\(label) is compacting — wait for it to finish before sending another."

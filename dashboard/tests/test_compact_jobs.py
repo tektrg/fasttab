@@ -3,7 +3,7 @@
 (server/lib/compact_jobs.py + the routes in chief-dashboard-server.py).
 
 A FakeTUI plays Claude Code 2.1.330 as measured by the live probe
-(dashboard/AGENTS.md "Compact on Sonnet"): the /model picker (cursor ❯, ✔ on
+(traps: dashboard/AGENTS.md gotchas 9-12): the /model picker (cursor ❯, ✔ on
 the live model, `s` = session only, Enter/digit = SAVE the global default),
 the cache-warm `Switch model?` dialog, the `Compacting conversation…` spinner
 and the transcript's `system/compact_boundary` line. Every keystroke is

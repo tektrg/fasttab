@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """/compact with a temporary Sonnet switch: one background job per row.
 
-Endpoints (contract: `.claude/compact-api-contract.md`, copied into
-dashboard/AGENTS.md "Compact on Sonnet"):
+Endpoints (contract: `.claude/compact-api-contract.md`; traps in
+dashboard/AGENTS.md gotchas 9-13):
   POST /api/session/compact {rowId, actor, instructions?, followUp?}
        202 {ok, job} | 409 {ok:false, error:"job-active", job} | 400/404
   GET  /api/session/compact?rowId=   -> {ok, job | null}

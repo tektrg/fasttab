@@ -11,12 +11,11 @@ which is a straight behavioural copy — the P0 move only changed how
 (derived from `dashboard_config` instead of a literal SideApp path) and
 some log wording that referenced `chief-tick-gate.py` (SideApp's own
 chief-supervision-loop escalation, not part of this move — see
-`dashboard/AGENTS.md`'s P0 move note in the watchdog module docstring). None
+the watchdog module docstring). None
 of that changes what these functions compute, so every case below is a
 same-logic port, not an adaptation.
 
-DROPPED from the SideApp original, entirely and on purpose (see this
-checkout's `dashboard/AGENTS.md` "Not done in P0" — `chief-tick-gate.py` was
+DROPPED from the SideApp original, entirely and on purpose (`chief-tick-gate.py` was
 never moved here, it is SideApp's own chief-supervision-loop code):
 - The whole `== gate: ... ==` section (`chief-tick-gate.py`'s
   `dashboard_down_reason`/`dashboard_flapping_reason`/

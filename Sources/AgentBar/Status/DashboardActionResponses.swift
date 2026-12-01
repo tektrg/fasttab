@@ -171,8 +171,7 @@ struct DashboardPermissionResponse: Decodable {
     }
 }
 
-/// The dashboard's 409 while its compact job runs on a row (`dashboard/AGENTS.md` "No other typing while a
-/// job runs"): `{"ok": false, "code": "compact-running", "typed": false, "error": "compact-running: …", "job": …}`.
+/// The dashboard's 409 while its compact job runs on a row (`dashboard/AGENTS.md` gotcha 13): `{"ok": false, "code": "compact-running", "typed": false, "error": "compact-running: …", "job": …}`.
 /// The contract file names it in `error`, the server in `code`: either counts. Nothing was typed.
 /// Plain messages get it for the whole job; answers and permission decisions only while the job may
 /// have the `/model` picker open.

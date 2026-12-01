@@ -53,7 +53,7 @@ final class ReaderRingsTests: XCTestCase {
         let c = vm.ring.objectWillChange.sink { _ in count += 1 }
         for i in 1...100 { vm.updateScrollProgress(Double(i) * 0.005) }
         XCTAssertEqual(count, 0, "no ring change per scroll tick")
-        try await Task.sleep(for: .milliseconds(350))
+        await vm.waitForPendingPersist()
         XCTAssertEqual(count, 1)
         XCTAssertEqual(vm.ring.model.article, 0.5, accuracy: 0.001)
         c.cancel()

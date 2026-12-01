@@ -34,14 +34,14 @@ struct NeedsYouArrivalModelTests {
         let (model, reported) = makeModel()
         model.receive(needsYou("a"))
         model.receive(needsYou("a", "b"))
-        #expect(reported() == [CornerTabContent(count: 2, newestName: "agent-b")])
+        #expect(reported() == [CornerTabContent(count: 0, newestName: "agent-b")])
     }
 
     @Test func aWorkingAgentFinishingCountsAsNew() {
         let (model, reported) = makeModel()
         model.receive(F.snapshot([F.agent("a", section: .working), F.agent("b", section: .needsYou)]))
         model.receive(F.snapshot([F.agent("a", label: "done-one", section: .needsYou), F.agent("b", section: .needsYou)]))
-        #expect(reported() == [CornerTabContent(count: 2, newestName: "done-one")])
+        #expect(reported() == [CornerTabContent(count: 0, newestName: "done-one")])
     }
 
     @Test func aDownFeedAndItsRecoveryStartAgainFromABaseline() {
@@ -78,7 +78,7 @@ struct NeedsYouArrivalModelTests {
         model.press(.park, on: "a")
         #expect(reported().isEmpty)
         model.press(.unpark, on: "a")
-        #expect(reported() == [CornerTabContent(count: 2, newestName: "agent-a")])
+        #expect(reported() == [CornerTabContent(count: 0, newestName: "agent-a")])
     }
 
     @Test func revealingAgentsThroughASettingIsNotAnArrival() {

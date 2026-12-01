@@ -805,6 +805,38 @@ agent-relay (installed plugin) then types the line into the watching agent's her
 - Tests: `python3 tests/test_app_hook_events.py` (uses IndieLibKit's shared fixtures when the sibling
   checkout exists; `$(echo INJECTED)` sentinel). Agent Bar does not show watcher matches yet.
 
+## Parklet -> chief delivery (`/api/parklet-chiefs`, plugin `parklet-to-chief`) — 2026-12-01
+A Parklet note tagged `project/<name>` lands, full text, in that project's chief inbox
+(`<repo>/.claude/chief-inbox/pending/`, chief-inbox-post.sh format, `from=parklet`). Logic:
+`server/lib/parklet_chief.py` (one owner: `Deliverer.handle_event`); contract shared with the Fast Tab
+settings pane: `command-bar-macos/.claude/parklet-chief-contract.md` (gitignored).
+```
+Parklet --entry.created / item.tags.added--> POST /api/hooks/event --> plugin parklet-to-chief (forward.py)
+  --> POST /api/parklet-chiefs/deliver --> parklet-mcp get_item --> chief inbox file
+  --> wake chief (idle/asleep, not 00:00-07:00) --> parklet-mcp add_comment "🤖 sent to <chief>"
+```
+- **Why the plugin only forwards:** a plugin is a short-lived child process; dedupe needs one lock and
+  the wake needs the live chief view, both in this server. Source lives here (`plugins/parklet-to-chief/`),
+  not IndieLibKit, because it only works with this dashboard.
+- **Files** (`~/.config/agent-dashboard`, 0600): `parklet-chiefs.json` (mappings `{tag, chief, repo,
+  enabled}`), `parklet-deliveries.json` (dedupe on itemId+tag; `queued` before any side effect,
+  `delivered`/`failed`, kept 90 days). Only a `failed` whose inbox file was never written retries; a failed
+  receipt comment never re-delivers.
+- **Wake:** chief state = `chief_dashboard_views.chief_timer_chiefs()` `activity` (the timer's own view:
+  busy|waiting|idle|sleeping); woken through `_handle_reach_action` (same path as the check-in timer,
+  actor `parklet-to-chief`). No visible Desktop session = unknown = no wake (inbox only).
+- **parkletReady:** `Parklet.app/Contents/MacOS/parklet-mcp` found (`/Applications`, `~/Applications`, or
+  `$PARKLET_MCP_PATH`), `tools/list` has get_item + add_comment, and `list_tags` isn't refused (AI access on).
+  Cached 30 s.
+- **Enable (once per Mac):** `python3 dashboard/scripts/install-parklet-to-chief.py --enable` copies the
+  plugin to `~/.config/theindie/plugins/parklet-to-chief/` and records its `plugin.json` sha256 in
+  `plugins-enabled.json` (without `--enable` it only prints the hash). Re-run after any manifest change.
+  Then in Parklet for Mac: Settings > Plugins, turn on **"Send events to Agent Bar"** (the HTTP event sink).
+  Parklet AI access must be on for the note read and receipt.
+- Endpoints (loopback main listener only, JSON writes): `GET/PUT /api/parklet-chiefs`,
+  `POST /api/parklet-chiefs/test {tag}`, `POST /api/parklet-chiefs/deliver` (the plugin's; body = event).
+- Tests: `python3 tests/test_parklet_chief.py` (fake MCP). Not verified live (needs a Mac with Parklet).
+
 ## Running it
 ```
 cd dashboard

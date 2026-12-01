@@ -1,0 +1,1 @@
+{"id":"parklet-to-chief","version":1,"hooks":{"entry.created":{"run":"./forward.py","timeoutSec":90},"item.tags.added":{"run":"./forward.py","timeoutSec":90}}}

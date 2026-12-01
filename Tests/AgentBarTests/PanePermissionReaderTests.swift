@@ -102,7 +102,7 @@ struct PanePermissionReaderTests {
     /// row is 90 characters. Neither this reader nor the dashboard's joins option rows, so both read the same
     /// truncated label (a send still matches) but "for this session" falls onto the unread row and Allow always
     /// is not offered. Fixing that here alone would make the echoed label differ from the dashboard's and be
-    /// refused: change both parsers together (AGENTS.md gotcha 13).
+    /// refused: change both parsers together (AGENTS.md gotcha 2).
     @Test func anOptionRowWrappedAtPaneWidthLosesItsTailOnBothSidesSoAllowAlwaysIsNotOffered() throws {
         let wrapped = [
             "⏺ Update(.claude/chief-mode)", "", String(repeating: "─", count: 72),

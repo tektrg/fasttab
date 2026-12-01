@@ -1,6 +1,6 @@
 import Foundation
 
-/// ⌘K in the agent list: the selected row's ⋯ menu as a keyboard menu (gotcha 17: a native `Menu`
+/// ⌘K in the agent list: the selected row's ⋯ menu as a keyboard menu (gotcha 32: a native `Menu`
 /// cannot be opened from code, so this is the keyboard path to the SAME items, `AgentActionList.menuItems`).
 /// When the agent waits on a question, its answers come FIRST (`answerEntries`), then the actions;
 /// numbering runs on through both. 1…9 quick-select (10+ arrows only), ↑/↓ move (a disabled item just

@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 /// One image attached to a message draft, already sized for upload. The dashboard stores it and
 /// the agent gets its file path in the text (the Claude peer socket drops image blocks — see
-/// AGENTS.md "Image attachments").
+/// AGENTS.md gotcha 22).
 struct MessageImage: Equatable, Sendable, Identifiable {
     /// Same limits as the dashboard (`image_attachments.py`).
     static let maxCount = 4

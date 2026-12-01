@@ -8,7 +8,7 @@ import IndieCommandBar
 /// behind the SwiftUI dim) + black 45%/60% dim + the centred card. Fades in over 180ms (card
 /// 0.98→1; Reduce Motion: crossfade only). Non-activating like the AgentBar panel, but becomes KEY
 /// so the keys below work; a text box appearing activates the app through the shared
-/// `TextInputActivation` (gotcha 12), same as the panel and the corner card.
+/// `TextInputActivation` (gotcha 26), same as the panel and the corner card.
 ///
 /// Keys (a local monitor): ↑/↓ options · 1–9 pick · ↩ answer · ⌘←/⌘→ agents · ⌘↩ go to agent (pauses) ·
 /// Esc exit. Esc, ⌘←/⌘→ and ⌘↩ work even while a text box has the keyboard; everything else

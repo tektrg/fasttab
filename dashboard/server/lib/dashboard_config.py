@@ -26,7 +26,7 @@ anywhere below — every call site this replaces (herdr cwd, the machines-
 config fallback file, the pane-tick-cache.json read) was single-project
 before this move and stays single-project now. A real multi-project
 dashboard needs those call sites taught to loop PROJECT_ROOTS and merge;
-deferred to P1. See dashboard/AGENTS.md.
+deferred to P1 (dashboard/AGENTS.md gotcha 33).
 """
 import json
 import os

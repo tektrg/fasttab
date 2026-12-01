@@ -49,7 +49,7 @@ struct RemotePaneMessageTests {
         #expect(agent.activitySeconds == nil)
     }
 
-    /// Compact runs as the dashboard's compact job (gotcha 31), which reaches a remote pane over ssh:
+    /// Compact runs as the dashboard's compact job (gotcha 9), which reaches a remote pane over ssh:
     /// offered. Clear is still typed and keeps needing hook data (the web's `takesQuickCommands`).
     @Test func anAirPaneRowTakesTheCompactJobButNotClear() throws {
         let agent = try row(airRow())

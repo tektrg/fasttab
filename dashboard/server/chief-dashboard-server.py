@@ -251,7 +251,7 @@ chief_dashboard_pass.load_toolbox_map()
 # chief_dashboard_worker.py) is RETIRED here — an AptusFit chief/worktree-
 # spin-up-only concern, AgentBar never calls it (confirmed in
 # p0-dependency-audit.md), and it is not in the coordinator's required-
-# endpoints list. See dashboard/AGENTS.md.
+# endpoints list.
 
 
 def _activate_terminal_app():
@@ -2043,7 +2043,7 @@ def handle_session_history(qs):
 # (Sources/AgentBar/Answer/Transcript/, Sources/AgentBar/Permission/Plan/)
 # read straight off THIS Mac's local disk — they cannot see a session
 # running on a configured remote machine (the Air), and a phone has no
-# local disk at all (AGENTS.md gotchas 9 and 13). These two endpoints port
+# local disk at all (Sources/AgentBar/AGENTS.md gotcha 20). These two endpoints port
 # the same read logic (session_transcript.py) and route it through
 # chief_dashboard_herdr's one ssh door for a remote row, so the web/phone
 # UI (and eventually Mac AgentBar) can ask the dashboard instead of reading
@@ -2312,7 +2312,7 @@ def _answer_unless_picker(pane_id, answer):
 
 def handle_compact_post(body):
     """POST /api/session/compact -> (payload, status). Contract:
-    .claude/compact-api-contract.md (summary in dashboard/AGENTS.md)."""
+    .claude/compact-api-contract.md (traps in dashboard/AGENTS.md gotchas 9-13)."""
     fields, error = compact_jobs.validate_request(body)
     if error:
         return {"ok": False, "error": error}, 400
@@ -2383,7 +2383,7 @@ def handle_session_plan(qs):
     — ports PlanFileReader (Sources/AgentBar/Permission/Plan/PlanFileReader.swift)
     for a row currently blocked on a plan-approval box, reading the plan
     file from whichever machine the row's pane actually lives on instead of
-    only this Mac's disk (AGENTS.md gotcha 13's deferred item). `plan.status`
+    only this Mac's disk (Sources/AgentBar/AGENTS.md gotcha 20). `plan.status`
     is one of "noPath" (box names no file), "unreadable" (reason given,
     never blocks approval), or "text" (plan.text, plan.truncated at 200KB —
     same cap as the Swift reader).

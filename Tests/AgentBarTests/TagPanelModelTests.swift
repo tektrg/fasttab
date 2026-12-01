@@ -43,7 +43,7 @@ struct TagPanelModelTests {
     }
 
     /// Tagging used to swap `SearchFieldView` between two structurally different branches (AGENTS.md
-    /// gotcha 18), which could drop the field's real keyboard focus even though `@FocusState` still
+    /// gotcha 30), which could drop the field's real keyboard focus even though `@FocusState` still
     /// read true. That's now fixed at the view level (`field` has one call site, never torn down);
     /// `focusRequest` still gets bumped here as cheap defense-in-depth, no longer load-bearing for
     /// that bug — pin that Tab still bumps it so a future edit can't silently drop it.

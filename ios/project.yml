@@ -246,6 +246,9 @@ targets:
         buildPhase: resources
     dependencies:
       - target: FastTabMobile
+      # Self-deleting UserDefaults suites for tests (Foundation-only, no deps, so linking is safe).
+      - package: IndieLibKit
+        product: IndieTestSupport
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: app.theindie.FastTabMobileTests
       GENERATE_INFOPLIST_FILE: YES

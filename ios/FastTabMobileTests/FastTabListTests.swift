@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 import FastTabSync
 @testable import FastTabMobile
 
@@ -10,11 +11,10 @@ final class FastTabListTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func makeFileStore() -> FastTabListFileStore {
-        let suiteName = "FastTabListTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
+        let defaults = TestDefaults.make("FastTabListTests")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         addTeardownBlock {
-            defaults.removePersistentDomain(forName: suiteName)
+            _ = defaults // the store holds it too; deleted when both let go
             try? FileManager.default.removeItem(at: dir)
         }
         return FastTabListFileStore(fileURL: dir.appendingPathComponent("list.json"), defaults: defaults)

@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 import FastTabSync
 @testable import FastTabMobile
 
@@ -11,11 +12,10 @@ final class ReadAgainTests: XCTestCase {
     private let day: TimeInterval = 86_400
 
     private func makeStore() -> SavedOnIPhoneStore {
-        let suiteName = "ReadAgainTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
+        let defaults = TestDefaults.make("ReadAgainTests")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         addTeardownBlock {
-            defaults.removePersistentDomain(forName: suiteName)
+            _ = defaults // keep the suite alive for the whole test
             try? FileManager.default.removeItem(at: dir)
         }
         let fileStore = FastTabListFileStore(fileURL: dir.appendingPathComponent("list.json"), defaults: defaults)
@@ -23,9 +23,8 @@ final class ReadAgainTests: XCTestCase {
     }
 
     private func makeCounts() -> ReaderReadCounts {
-        let suiteName = "ReadAgainCounts.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("ReadAgainCounts")
+        addTeardownBlock { _ = defaults } // keep the suite alive for the whole test
         return ReaderReadCounts(defaults: defaults)
     }
 

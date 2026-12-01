@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 import FastTabSync
 @testable import FastTabMobile
 
@@ -38,9 +39,7 @@ final class TabStatsCacheTests: XCTestCase {
         let cacheURL = temporaryCacheURL()
         defer { try? FileManager.default.removeItem(at: cacheURL) }
         let cache = LocalCache(customFileURL: cacheURL)
-        let suite = "StatsViewModelTabsTests"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+        let defaults = TestDefaults.make("StatsViewModelTabsTests")
         let viewModel = StatsViewModel(
             recorder: ReadingStatsRecorder(log: InMemoryMetricEventLog(), defaults: defaults),
             topicResolver: ReadingTopicResolver(defaults: defaults),

@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 @testable import FastTabMobile
 
 // MARK: - Sentence split
@@ -395,9 +396,8 @@ final class NaturalVoiceEngineTests: XCTestCase {
     }
 
     func testControllerIgnoresAnOldRunAfterRestartWithTheNaturalEngine() async throws {
-        let suite = "NaturalVoiceEngineTests.\(UUID().uuidString)"
-        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let store = ReaderReadingSettingsStore(local: UserDefaults(suiteName: suite)!, cloud: nil, isCloudSyncEnabled: false)
+        let defaults = TestDefaults.make("NaturalVoiceEngineTests")
+        let store = ReaderReadingSettingsStore(local: defaults, cloud: nil, isCloudSyncEnabled: false)
         store.setNaturalVoiceEnabled(true)
         server.holdText = "One."
         let controller = ReadAloudController(engine: device, naturalEngine: { _ in self.engine },
@@ -417,9 +417,8 @@ final class NaturalVoiceEngineTests: XCTestCase {
     }
 
     func testWithoutSubscriptionTheSwitchStillReadsWithTheDeviceVoice() async throws {
-        let suite = "NaturalVoiceEngineTests.\(UUID().uuidString)"
-        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
-        let store = ReaderReadingSettingsStore(local: UserDefaults(suiteName: suite)!, cloud: nil, isCloudSyncEnabled: false)
+        let defaults = TestDefaults.make("NaturalVoiceEngineTests")
+        let store = ReaderReadingSettingsStore(local: defaults, cloud: nil, isCloudSyncEnabled: false)
         store.setNaturalVoiceEnabled(true)
         let controller = ReadAloudController(engine: device, naturalEngine: { _ in self.engine },
                                              settingsStore: store, integratesWithSystem: false,

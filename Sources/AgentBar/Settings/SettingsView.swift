@@ -4,7 +4,7 @@ import SwiftUI
 /// One entry in the Settings sidebar. Each case's content lives in its own
 /// `*SettingsView` file; this file only owns the sidebar and routing.
 enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
-    case general, appearance, shortcuts, statusSource, routing, personas, accounts, list, about
+    case general, appearance, shortcuts, statusSource, routing, personas, parkletChiefs, accounts, list, about
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
         case .statusSource: "Status source"
         case .routing: "Routing"
         case .personas: "Personas"
+        case .parkletChiefs: "Parklet → Chiefs"
         case .accounts: "Accounts"
         case .list: "List"
         case .about: "About"
@@ -30,6 +31,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
         case .statusSource: "antenna.radiowaves.left.and.right"
         case .routing: "arrow.triangle.branch"
         case .personas: "person.2"
+        case .parkletChiefs: "tray.and.arrow.down"
         case .accounts: "person.badge.key"
         case .list: "list.bullet.rectangle"
         case .about: "info.circle"
@@ -81,6 +83,7 @@ struct SettingsView: View {
         case .statusSource: StatusSourceSettingsView(settings: settings, connectionTester: connectionTester)
         case .routing: RoutingSettingsView(settings: settings)
         case .personas: PersonasSettingsView(settings: settings)
+        case .parkletChiefs: ParkletChiefsSettingsView(settings: settings)
         case .accounts: AccountsSettingsView(settings: settings)
         case .list: ListSettingsView(settings: settings)
         case .about: AboutSettingsView()

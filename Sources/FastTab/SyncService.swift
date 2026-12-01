@@ -241,7 +241,37 @@ final class SyncService: NSObject, ObservableObject {
 
     // MARK: - CKSyncEngine Setup
 
+    /// Saved sync progress from another CloudKit environment/container is dropped here.
+    /// The fresh engine then reports a sign-in, which runs the new-account reset below.
+    private func resetSyncStateIfScopeChanged() {
+        let stampURL = fastTabSupportDirectory.appendingPathComponent(CloudKitScope.stampFileName)
+        let current = CloudKitScope(containerID: SyncConstants.containerIdentifier,
+                                    environment: Self.currentCloudKitEnvironment())
+        let stored = CloudKitScope.load(from: stampURL)
+        if CloudKitScope.requiresReset(stored: stored, current: current,
+                                       hasSavedState: FileManager.default.fileExists(atPath: stateFileURL.path)) {
+            logger.notice("CloudKit scope changed (\(stored?.environment.rawValue ?? "unstamped", privacy: .public) -> \(current.environment.rawValue, privacy: .public)): starting sync fresh")
+            try? FileManager.default.removeItem(at: stateFileURL)
+            forgetReadingActivityOfPreviousAccount()
+            resetPublishState()
+        }
+        current.save(to: stampURL)
+    }
+
+    nonisolated static func currentCloudKitEnvironment() -> CloudKitScope.Environment {
+        let task = SecTaskCreateFromSelf(nil)
+        func value(_ key: String) -> CFTypeRef? {
+            guard let task else { return nil }
+            return SecTaskCopyValueForEntitlement(task, key as CFString, nil)
+        }
+        return CloudKitScope.Environment(
+            entitlementValue: value("com.apple.developer.icloud-container-environment") as? String,
+            developmentSigned: (value("com.apple.security.get-task-allow") as? Bool) ?? false
+        )
+    }
+
     private func setupSyncEngine() {
+        resetSyncStateIfScopeChanged()
         var lastStateSerialization: CKSyncEngine.State.Serialization?
         if FileManager.default.fileExists(atPath: stateFileURL.path) {
             if let data = try? Data(contentsOf: stateFileURL) {

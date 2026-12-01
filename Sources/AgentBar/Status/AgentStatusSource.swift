@@ -23,7 +23,7 @@ enum PaneScreenResult: Equatable, Sendable {
 /// the answer the user picked to an agent's open question. Today that is
 /// the AptusFit chief dashboard (`DashboardStatusSource`); a standalone status
 /// service can replace it without touching the UI.
-protocol AgentStatusSource: Sendable {
+protocol AgentStatusSource: ParkletChiefsSource {
     /// Every refresh, in order. Includes `.down` snapshots when the backend is
     /// unreachable or unhealthy. Single consumer.
     var updates: AsyncStream<StatusSnapshot> { get }

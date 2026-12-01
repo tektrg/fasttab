@@ -10,6 +10,7 @@ final class SentLinkInbox: ObservableObject {
 
     private let logger = Logger(subsystem: "app.theindie.FastTab", category: "SentLinkInbox")
     private let fileURL: URL
+    private var lastLoadedModDate: Date?
 
     init(fileURL: URL? = nil) {
         if let fileURL {
@@ -33,7 +34,16 @@ final class SentLinkInbox: ObservableObject {
 
     private func loadFromDisk() {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            pendingCommands = []
+            lastLoadedModDate = nil
+            if !pendingCommands.isEmpty {
+                pendingCommands = []
+            }
+            return
+        }
+
+        let modDate = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.modificationDate] as? Date
+        if let modDate, modDate == lastLoadedModDate {
+            pruneExpired()
             return
         }
 
@@ -42,13 +52,22 @@ final class SentLinkInbox: ObservableObject {
             let commands = try JSONDecoder().decode([SyncCommand].self, from: data)
             // Filter out expired or non-pending commands
             let now = Date()
-            self.pendingCommands = commands.filter { cmd in
+            let filtered = commands.filter { cmd in
                 cmd.status == .pending && cmd.expiresAt > now
+            }
+            lastLoadedModDate = modDate
+            // Only publish when the list actually changed; unconditional assignment
+            // fires `objectWillChange` on every bar open and triggers a redundant fetch.
+            if filtered != self.pendingCommands {
+                self.pendingCommands = filtered
             }
             logger.info("Loaded \(self.pendingCommands.count) pending sent links from inbox.json")
         } catch {
             logger.error("Failed to load inbox.json: \(error.localizedDescription, privacy: .public)")
-            self.pendingCommands = []
+            lastLoadedModDate = nil
+            if !self.pendingCommands.isEmpty {
+                self.pendingCommands = []
+            }
         }
     }
 
@@ -56,6 +75,7 @@ final class SentLinkInbox: ObservableObject {
         do {
             let data = try JSONEncoder().encode(pendingCommands)
             try data.write(to: fileURL, options: .atomic)
+            lastLoadedModDate = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.modificationDate] as? Date
             logger.info("Saved \(self.pendingCommands.count) pending sent links to inbox.json")
         } catch {
             logger.error("Failed to save inbox.json: \(error.localizedDescription, privacy: .public)")

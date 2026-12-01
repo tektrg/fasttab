@@ -104,6 +104,51 @@ struct FocusQueueTests {
         let order = FocusQueue.listOrder(needsYou: ["x", "a", "b"], displayOrder: ["b", "w", "a"])
         #expect(order == ["b", "a", "x"])
     }
+
+    @Test func groupByFolderKeepsFirstAppearanceOrderAndRelativeOrder() {
+        let items: [(id: String, cwd: String?)] = [
+            ("a1", "/work/alpha"),
+            ("b1", "/work/beta"),
+            ("a2", "/work/alpha"),
+            ("g1", "/work/gamma"),
+            ("b2", "/work/beta"),
+            ("a3", "/work/alpha"),
+        ]
+        let grouped = FocusQueue.groupByFolder(items) { FocusQueue.folderKey(cwd: $0.cwd, projectName: nil) }
+        #expect(grouped.map(\.id) == ["a1", "a2", "a3", "b1", "b2", "g1"])
+    }
+
+    @Test func groupByFolderNormalizesTrailingSlashAndWorktrees() {
+        let items: [(id: String, cwd: String?)] = [
+            ("main", "/Users/me/repo/"),
+            ("other", "/Users/me/other"),
+            ("wt1", "/Users/me/repo/.claude/worktrees/feat-a"),
+            ("wt2", "/Users/me/repo/.claude/worktrees/feat-b/sub"),
+        ]
+        let grouped = FocusQueue.groupByFolder(items) { FocusQueue.folderKey(cwd: $0.cwd, projectName: nil) }
+        #expect(grouped.map(\.id) == ["main", "wt1", "wt2", "other"])
+    }
+
+    @Test func groupByFolderKeepsDistinctPathsWithSameBasenameSeparate() {
+        let items: [(id: String, cwd: String?)] = [
+            ("w1", "/work/app"),
+            ("p1", "/personal/app"),
+            ("w2", "/work/app"),
+        ]
+        let grouped = FocusQueue.groupByFolder(items) { FocusQueue.folderKey(cwd: $0.cwd, projectName: "app") }
+        #expect(grouped.map(\.id) == ["w1", "w2", "p1"])
+    }
+
+    @Test func groupByFolderFallsBackToProjectAndKeepsUnknownInPlace() {
+        let items: [(id: String, cwd: String?, project: String?)] = [
+            ("u1", nil, nil),
+            ("p1", nil, "AgentBar"),
+            ("u2", nil, nil),
+            ("p2", "", "AgentBar"),
+        ]
+        let grouped = FocusQueue.groupByFolder(items) { FocusQueue.folderKey(cwd: $0.cwd, projectName: $0.project) }
+        #expect(grouped.map(\.id) == ["u1", "p1", "p2", "u2"])
+    }
 }
 
 struct FocusTextFitTests {

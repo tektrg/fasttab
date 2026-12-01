@@ -146,7 +146,7 @@ struct MessageCardView: View {
         let compact = message.compactProgress
         if card.phase == .sending {
             ProgressView().controlSize(.small)
-            Text("Checking the terminal, then sending…")
+            Text(card.sendingText)
                 .font(.avenir(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
         } else if compact.isBusy {
@@ -159,7 +159,7 @@ struct MessageCardView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
         } else if card.isConfirming {
-            Text(MessageCard.midTurnConfirmText)
+            Text(card.confirmText)
                 .font(.avenir(size: 11, weight: .medium))
                 .foregroundStyle(WarningTextColor.color)
                 .fixedSize(horizontal: false, vertical: true)

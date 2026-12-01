@@ -112,6 +112,7 @@ cat > "${APP}/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>Agent Bar sends session links to the matching Claude Desktop window when multiple Claude instances are running.</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
@@ -123,13 +124,24 @@ cat > "${APP}/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+ENTITLEMENTS=".build/AgentBar.entitlements"
+cat > "${ENTITLEMENTS}" <<ENT
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.automation.apple-events</key><true/>
+</dict>
+</plist>
+ENT
+
 # Developer ID / development identity if it is in the keychain, else ad-hoc.
 if security find-identity -v -p codesigning | grep -q "${SIGN_IDENTITY}"; then
   echo "==> Signing with ${SIGN_IDENTITY}"
-  codesign --force --options runtime --sign "${SIGN_IDENTITY}" "${APP}"
+  codesign --force --options runtime --entitlements "${ENTITLEMENTS}" --sign "${SIGN_IDENTITY}" "${APP}"
 else
   echo "==> Identity ${SIGN_IDENTITY} not in keychain; signing ad-hoc"
-  codesign --force --sign - "${APP}"
+  codesign --force --entitlements "${ENTITLEMENTS}" --sign - "${APP}"
 fi
 
 echo "==> Verifying signature"

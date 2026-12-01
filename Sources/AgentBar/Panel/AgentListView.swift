@@ -10,12 +10,18 @@ struct AgentListView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(rows) { row in
-                        rowView(row)
+                // Eager VStack (not LazyVStack): macOS SwiftUI's LazyVStack can enter an infinite
+                // AllItemsPhaseMutation / LazySubviewPlacements 100% CPU loop with variable-height
+                // rows even when every row id is unique (2026-11-25 hang). A single TimelineView
+                // here drives all rows' age labels without per-row timers.
+                TimelineView(.periodic(from: .now, by: 15)) { timeline in
+                    VStack(spacing: 0) {
+                        ForEach(rows) { row in
+                            rowView(row, now: timeline.date)
+                        }
                     }
+                    .padding(.vertical, AgentPanelMetrics.listVerticalPadding)
                 }
-                .padding(.vertical, AgentPanelMetrics.listVerticalPadding)
             }
             .onChange(of: model.selectedAgentID) {
                 guard let id = model.selectedAgentID, id != model.hoverSelectedAgentID,
@@ -27,14 +33,14 @@ struct AgentListView: View {
     }
 
     @ViewBuilder
-    private func rowView(_ row: AgentListRow) -> some View {
+    private func rowView(_ row: AgentListRow, now: Date) -> some View {
         switch row {
         case .header(let section):
             SectionHeaderView(title: section.title)
         case .groupHeader(_, let title):
             SectionHeaderView(title: title)
         case .chiefPlaceholder(let node, _, let needsYouHint, _):
-            ChiefPlaceholderRowView(node: node, needsYouHint: needsYouHint) { pace, sleep in
+            ChiefPlaceholderRowView(node: node, needsYouHint: needsYouHint, now: now) { pace, sleep in
                 guard let key = node.checkIn?.chiefKey else { return }
                 model.treeModel.updateChiefCheckIn(chiefKey: key, pace: pace, sleepCheckins: sleep)
             }
@@ -46,6 +52,7 @@ struct AgentListView: View {
                 nesting: nesting,
                 isSelected: isSelected,
                 fetchedAt: fetchedAt,
+                now: now,
                 actionState: model.rowActionStates[agent.id],
                 sendingLabel: model.sendingLabel(for: agent),
                 sentLabel: model.sentLabel(for: agent),

@@ -1,16 +1,15 @@
 import SwiftUI
 
-/// "4m" / "2h" time-in-status, re-evaluated every few seconds between refreshes.
+/// "4m" / "2h" time-in-status, driven by the list's single periodic `TimelineView`.
 struct AgentAgeView: View {
     let agent: AgentSnapshot
     let fetchedAt: Date
+    let now: Date
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 15)) { context in
-            Text(ageText(now: context.date))
-                .font(.avenir(size: 11).monospacedDigit())
-                .foregroundStyle(.tertiary)
-        }
+        Text(ageText(now: now))
+            .font(.avenir(size: 11).monospacedDigit())
+            .foregroundStyle(.tertiary)
     }
 
     private func ageText(now: Date) -> String {

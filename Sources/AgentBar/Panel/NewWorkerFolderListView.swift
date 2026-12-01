@@ -37,7 +37,7 @@ struct NewWorkerFolderListView: View {
         let selectedName = model.newWorkerSelectedFolderName
         return ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 0) {
+                VStack(spacing: 0) {
                     ForEach(folders, id: \.name) { folder in
                         NewWorkerFolderRow(folder: folder, isSelected: folder.name == selectedName)
                             .id(folder.name)

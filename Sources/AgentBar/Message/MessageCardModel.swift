@@ -345,9 +345,9 @@ final class MessageCardModel: ObservableObject {
     private static func deliver(_ request: Request, via source: any AgentStatusSource) async -> MessageSendOutcome {
         let paneId: String
         switch request.route {
-        case .inbox:
+        case .inbox, .wake:
             if MessageDraftValidator.check(request.text, allowsQuickCommands: false) == .slashCommand {
-                return .failed(MessageRoute.inboxSlashCommandHint)
+                return .failed(request.route.commandHint)
             }
             return await sendWithImages(request, via: source)
         case .pane(let id):

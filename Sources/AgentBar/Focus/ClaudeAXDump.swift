@@ -13,20 +13,24 @@ enum ClaudeAXDump {
         let start = Date()
         let titles = AXWindowControl().webPageTitles(bundleID: "com.anthropic.claudefordesktop", budget: 0.15)
         out += "matcher read: \(Int(Date().timeIntervalSince(start) * 1000)) ms -> \(titles.map { "\($0)" } ?? "nil (over budget)")\n"
-        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.anthropic.claudefordesktop").first else { return write("no Claude running") }
-        let root = AXUIElementCreateApplication(app.processIdentifier)
-        AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-        AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
-        Thread.sleep(forTimeInterval: 0.5)
-        var value: CFTypeRef?
-        let err = AXUIElementCopyAttributeValue(root, kAXWindowsAttribute as CFString, &value)
-        let windows = (value as? [AXUIElement]) ?? []
-        out += "trusted=\(AXIsProcessTrusted()) pid=\(app.processIdentifier) err=\(err.rawValue) windows=\(windows.count) cgWindows=\(cgWindowCount(app.processIdentifier))\n"
-        if windows.isEmpty { var c = 0; walk(root, depth: 0, out: &out, count: &c) }
-        for (i, w) in windows.enumerated() {
-            out += "=== window \(i)\n"
-            var count = 0
-            walk(w, depth: 0, out: &out, count: &count)
+        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.anthropic.claudefordesktop")
+        guard !apps.isEmpty else { return write("no Claude running") }
+        out += "trusted=\(AXIsProcessTrusted()) instances=\(apps.count)\n"
+        for app in apps {
+            let root = AXUIElementCreateApplication(app.processIdentifier)
+            AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+            AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+            Thread.sleep(forTimeInterval: 0.5)
+            var value: CFTypeRef?
+            let err = AXUIElementCopyAttributeValue(root, kAXWindowsAttribute as CFString, &value)
+            let windows = (value as? [AXUIElement]) ?? []
+            out += "--- pid=\(app.processIdentifier) err=\(err.rawValue) windows=\(windows.count) cgWindows=\(cgWindowCount(app.processIdentifier))\n"
+            if windows.isEmpty { var c = 0; walk(root, depth: 0, out: &out, count: &c) }
+            for (i, w) in windows.enumerated() {
+                out += "=== pid \(app.processIdentifier) window \(i)\n"
+                var count = 0
+                walk(w, depth: 0, out: &out, count: &count)
+            }
         }
         write(out)
     }

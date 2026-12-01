@@ -202,14 +202,7 @@ struct ContentView: View {
     }
 
     var shouldShowProfileName: Bool {
-        var seen = Set<String>()
-        for result in displayedResults {
-            guard let name = result.profileName, !name.isEmpty else { continue }
-            let key = result.browserName + "|" + name
-            seen.insert(key)
-            if seen.count > 1 { return true }
-        }
-        return false
+        appState.browserService.hasMultipleProfiles
     }
 
     /// Row count the panel sizes itself around: always the full row budget
@@ -381,7 +374,7 @@ struct ContentView: View {
             if wasOpenedByHover {
                 viewStore.resetForHoverOpen()
             }
-            triggerFetch()
+            triggerFetch(deferTail: true)
             syncCustomViewPage()
             DispatchQueue.main.async {
                 isSearchFocused = true
@@ -829,7 +822,7 @@ struct ContentView: View {
                 localMonitor = nil
             }
         }
-        .onChange(of: appState.browserService.results.map(\.id)) {
+        .onChange(of: appState.browserService.resultsVersion) {
             clampSelectionToDisplayedItems()
             scheduleFaviconPrefetch(for: displayedResults)
         }

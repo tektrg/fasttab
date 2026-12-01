@@ -841,7 +841,9 @@ final class AgentPanelModel: ObservableObject {
     private let peekLoader = LatestResultLoader<PaneScreenResult>()
     /// Peek on a status-only row (no pane): reads the session transcript's latest message.
     private let peekMessageLoader = LatestResultLoader<SessionContext>()
+    private let peekFormLoader = LatestResultLoader<PendingQuestionForm?>()
     private let loadPeekMessage: AnswerCardModel.SessionContextLoad
+    private let loadPeekForm: AnswerCardModel.PendingFormLoad
     private var arrivalDetector = NeedsYouArrivalDetector()
     private var blockerMemory = BlockerMemory()
     private let blockerProbe: BlockerProbe
@@ -874,9 +876,11 @@ final class AgentPanelModel: ObservableObject {
         treeModel: AgentTreeModel = AgentTreeModel(),
         pages: AgentPagesModel = AgentPagesModel(),
         loadPeekMessage: @escaping AnswerCardModel.SessionContextLoad = AnswerCardModel.readTranscript,
+        loadPeekForm: @escaping AnswerCardModel.PendingFormLoad = AnswerCardModel.readPendingForm,
         now: @escaping () -> Date = { Date() }
     ) {
         self.loadPeekMessage = loadPeekMessage
+        self.loadPeekForm = loadPeekForm
         self.answer = answer
         self.permission = permission
         self.message = message
@@ -1145,6 +1149,7 @@ final class AgentPanelModel: ObservableObject {
     func closePeek() {
         peekLoader.cancel()
         peekMessageLoader.cancel()
+        peekFormLoader.cancel()
         preview.close()
     }
 
@@ -1153,14 +1158,24 @@ final class AgentPanelModel: ObservableObject {
               let agent = presentation.agents.first(where: { $0.id == selectedAgentID })
         else { return }
         var opened = PanePeek(agentID: agent.id, label: agent.label, projectName: agent.projectName, content: .loading)
+        let shouldLoadForm: Bool = {
+            guard agent.hookRequest == nil else { return false }
+            switch agent.blockedOnYou {
+            case .question, .questionLoading: return true
+            default: return false
+            }
+        }()
+        let messageSource = LatestMessageSource.choose(paneId: agent.paneId, rowId: agent.rowId)
         if !agent.host.isHerdr, agent.section != .ended, let sessionId = agent.sessionId {
             openLatestMessagePeek(opened, sessionId: sessionId)
+            if shouldLoadForm { loadPeekPendingForm(for: opened.agentID, sessionId: sessionId, source: messageSource) }
             return
         }
         if agent.section == .ended || agent.sessionId == nil { opened.message = .unavailable(PanePeek.noTranscriptMessage) }
         guard let paneId = agent.paneId, !paneId.isEmpty else {
             opened.content = .unavailable(PanePeek.endedAgentMessage)
             preview.open(rowID: opened.agentID, content: opened)
+            if shouldLoadForm { loadPeekPendingForm(for: opened.agentID, sessionId: agent.sessionId, source: messageSource) }
             return
         }
         guard let statusSource else {
@@ -1172,7 +1187,17 @@ final class AgentPanelModel: ObservableObject {
         peekLoader.load({ await statusSource.paneScreen(paneId: paneId) }) { [weak self] result in
             self?.preview.updateContent(for: opened.agentID) { $0.content = PanePeek.content(from: result) }
         }
-        if let sessionId = agent.sessionId, opened.message == .loadingLatestMessage { loadPeekLastMessage(for: opened.agentID, sessionId: sessionId, source: LatestMessageSource.choose(paneId: agent.paneId, rowId: agent.rowId)) }
+        if let sessionId = agent.sessionId, opened.message == .loadingLatestMessage { loadPeekLastMessage(for: opened.agentID, sessionId: sessionId, source: messageSource) }
+        if shouldLoadForm { loadPeekPendingForm(for: opened.agentID, sessionId: agent.sessionId, source: messageSource) }
+    }
+
+    /// Reads the transcript (or dashboard for a remote row) for a multi-question form while peeking.
+    private func loadPeekPendingForm(for agentID: String, sessionId: String?, source: LatestMessageSource) {
+        let load = loadPeekForm
+        let status = statusSource
+        peekFormLoader.load({ await LatestMessageSource.readPendingForm(source, sessionId: sessionId, readLocal: load, status: status) }) { [weak self] form in
+            self?.preview.updateContent(for: agentID) { $0.form = form }
+        }
     }
 
     /// The Last message tab of a herdr row: the session transcript's latest message.
@@ -1832,7 +1857,8 @@ final class AgentPanelModel: ObservableObject {
             snapshot: snapshot, query: "", frecency: frecency, now: now(), settings: listSettings, triage: triage
         ).agents.map(\.id)
         let byID = Dictionary(needsYou.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return FocusQueue.listOrder(needsYou: needsYou.map(\.id), displayOrder: display).compactMap { byID[$0] }
+        let ordered = FocusQueue.listOrder(needsYou: needsYou.map(\.id), displayOrder: display).compactMap { byID[$0] }
+        return FocusQueue.groupByFolder(ordered) { FocusQueue.folderKey(cwd: $0.cwd, projectName: $0.projectName) }
     }
 
     /// The Focus button's badge: agents in Needs you as the list shows them.

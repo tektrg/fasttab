@@ -79,4 +79,42 @@ struct FocusQueue: Equatable {
         let shownSet = Set(shown)
         return shown + needsYou.filter { !shownSet.contains($0) }
     }
+
+    /// Groups items by working folder to reduce context switching while preserving the
+    /// first-appearance order of each folder and the relative order of items within each folder.
+    /// Items with no known folder (`folder == nil`) keep their own slot at their first-appearance rank.
+    static func groupByFolder<T>(_ items: [T], folder: (T) -> String?) -> [T] {
+        var groupOrder: [String] = []
+        var buckets: [String: [T]] = [:]
+        for (index, item) in items.enumerated() {
+            let key = folder(item).map { "f:\($0)" } ?? "u:\(index)"
+            if buckets[key] == nil { groupOrder.append(key) }
+            buckets[key, default: []].append(item)
+        }
+        return groupOrder.flatMap { buckets[$0] ?? [] }
+    }
+
+    /// Canonical working-folder key for grouping Focus-mode agents: normalizes trailing slashes,
+    /// collapses Claude worktrees (`<repo>/.claude/worktrees/...`) to `<repo>`, and falls back to
+    /// `projectName` when `cwd` is absent.
+    static func folderKey(cwd: String?, projectName: String?) -> String? {
+        if let raw = cwd?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
+            let trimmed = raw == "/" ? "/" : raw.replacingOccurrences(of: "/+$", with: "", options: .regularExpression)
+            if !trimmed.isEmpty {
+                return repoRootIfWorktree(trimmed)
+            }
+        }
+        if let project = projectName?.trimmingCharacters(in: .whitespacesAndNewlines), !project.isEmpty {
+            return "project:\(project)"
+        }
+        return nil
+    }
+
+    private static func repoRootIfWorktree(_ path: String) -> String {
+        let marker = "/.claude/worktrees"
+        guard let range = path.range(of: marker), range.lowerBound > path.startIndex else { return path }
+        let after = range.upperBound
+        guard after == path.endIndex || path[after] == "/" else { return path }
+        return String(path[..<range.lowerBound])
+    }
 }

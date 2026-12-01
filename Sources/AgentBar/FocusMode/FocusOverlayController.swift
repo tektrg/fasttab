@@ -23,6 +23,8 @@ final class FocusOverlayController {
     private var panel: CommandBarPanel?
     private var session: FocusSession?
     private var keyMonitor: Any?
+    private var scrollMonitor: Any?
+    private var swipe = FocusSwipe()
     private var observers: [NSObjectProtocol] = []
 
     /// Called with true when Focus mode opens and false when it closes (the corner tab steps aside).
@@ -90,6 +92,7 @@ final class FocusOverlayController {
         }
         self.panel = panel
         startKeyMonitor()
+        startScrollMonitor()
         startObservers()
         activation.panelDidShow()
         onVisibilityChange(true)
@@ -100,6 +103,7 @@ final class FocusOverlayController {
         pauseExpiry?.cancel()
         self.panel = nil
         stopKeyMonitor()
+        stopScrollMonitor()
         stopObservers()
         session?.end()
         session = nil
@@ -118,6 +122,7 @@ final class FocusOverlayController {
         guard let panel else { return }
         self.panel = nil
         stopKeyMonitor()
+        stopScrollMonitor()
         stopObservers()
         panel.orderOut(nil)   // at once: the agent's app must not come up under the overlay
         activation.panelDidHide(restoringFocus: false, handingOffToAgentSwitch: true)
@@ -147,6 +152,53 @@ final class FocusOverlayController {
     private func stopKeyMonitor() {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
+    }
+
+    // MARK: - Swipe (two-finger left/right moves between agents)
+
+    private func startScrollMonitor() {
+        guard scrollMonitor == nil else { return }
+        swipe.reset()
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            nonisolated(unsafe) let scrollEvent = event
+            let consumed = MainActor.assumeIsolated { () -> Bool in
+                guard let self, let panel = self.panel, scrollEvent.window === panel else { return false }
+                return self.handleScroll(scrollEvent)
+            }
+            return consumed ? nil : event
+        }
+    }
+
+    private func stopScrollMonitor() {
+        if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
+        scrollMonitor = nil
+        swipe.reset()
+    }
+
+    private func handleScroll(_ event: NSEvent) -> Bool {
+        guard let session, session.phase == .showing else {
+            swipe.reset()
+            return false
+        }
+        let deltaX = FocusSwipe.normalizedDeltaX(
+            scrollingDeltaX: event.scrollingDeltaX,
+            isDirectionInvertedFromDevice: event.isDirectionInvertedFromDevice
+        )
+        let result = swipe.handleEvent(
+            deltaX: deltaX,
+            deltaY: event.scrollingDeltaY,
+            began: event.phase.contains(.began),
+            touchEnded: event.phase.contains(.ended),
+            momentumEnded: event.momentumPhase.contains(.ended),
+            cancelled: event.phase.contains(.cancelled) || event.momentumPhase.contains(.cancelled),
+            isMomentum: !event.momentumPhase.isEmpty
+        )
+        switch result.direction {
+        case .previous: session.moveBack()
+        case .next: session.moveForward()
+        case nil: break
+        }
+        return result.consumed
     }
 
     /// True when the key was Focus mode's.
@@ -290,5 +342,54 @@ struct FocusKey: Equatable {
             if key.modifiers.isEmpty, let number = Int(key.characters), (1...9).contains(number) { return .pick(number) }
             return nil
         }
+    }
+}
+
+/// Focus mode's two-finger horizontal swipe detector (pure, unit-tested): wraps the shared
+/// `CommandBarViewFlick` so one horizontal gesture steps one agent (or bumps at either end),
+/// vertical scrolling passes through untouched, and post-switch momentum is swallowed.
+struct FocusSwipe: Sendable {
+    enum Direction: Equatable, Sendable {
+        case previous
+        case next
+    }
+
+    private var flick = CommandBarViewFlick()
+
+    mutating func reset() { flick.reset() }
+
+    mutating func handleEvent(
+        deltaX: CGFloat,
+        deltaY: CGFloat,
+        began: Bool,
+        touchEnded: Bool,
+        momentumEnded: Bool,
+        cancelled: Bool,
+        isMomentum: Bool
+    ) -> (direction: Direction?, consumed: Bool) {
+        let result = flick.handleEvent(
+            deltaX: deltaX,
+            deltaY: deltaY,
+            began: began,
+            touchEnded: touchEnded,
+            momentumEnded: momentumEnded,
+            cancelled: cancelled,
+            isMomentum: isMomentum,
+            current: 0,
+            ordered: [-1, 0, 1]
+        )
+        let direction: Direction? = switch result.target {
+        case -1: .previous
+        case 1: .next
+        default: nil
+        }
+        return (direction, result.consumed)
+    }
+
+    /// Physical swipe direction independent of the user's macOS natural-scrolling setting:
+    /// fingers moving left → negative (next agent), fingers moving right → positive (previous agent).
+    static func normalizedDeltaX(scrollingDeltaX: CGFloat, isDirectionInvertedFromDevice: Bool) -> CGFloat {
+        let multiplier: CGFloat = isDirectionInvertedFromDevice ? -1 : 1
+        return -scrollingDeltaX * multiplier
     }
 }

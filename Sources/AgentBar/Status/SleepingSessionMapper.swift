@@ -14,8 +14,10 @@ struct DashboardSleepingSession: Decodable {
     let lastActiveTs: Double?
     /// `claude://code/continue?session=local_…`.
     let openUrl: String?
+    /// End-of-turn `wrap_up` question still pending in this sleeping session's transcript, if any.
+    let wrapUpQuestion: DashboardWrapUpQuestion?
 
-    private enum CodingKeys: String, CodingKey { case desktopSessionId, cliSessionId, label, cwd, lastActiveTs, openUrl }
+    private enum CodingKeys: String, CodingKey { case desktopSessionId, cliSessionId, label, cwd, lastActiveTs, openUrl, wrapUpQuestion }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -25,6 +27,7 @@ struct DashboardSleepingSession: Decodable {
         cwd = container.lenient(.cwd)
         lastActiveTs = container.lenient(.lastActiveTs)
         openUrl = container.lenient(.openUrl)
+        wrapUpQuestion = container.lenient(.wrapUpQuestion)
     }
 }
 
@@ -59,22 +62,34 @@ enum SleepingSessionMapper {
         else { return nil }
         let secondsSinceActive = max(0, serverNow - lastActiveTs)
         let label = StatusTextCleaner.singleLine(session.label, maxLength: LiveAgentMapper.statusTextMaxLength)
+        let wrapUpQuestion = WrapUpQuestion(session.wrapUpQuestion)
+        let askStatus = wrapUpQuestion.flatMap {
+            StatusTextCleaner.singleLine($0.ask, maxLength: LiveAgentMapper.statusTextMaxLength)
+        }
+        let askExcerpt = wrapUpQuestion.flatMap {
+            StatusTextCleaner.singleLine($0.ask, maxLength: LiveAgentMapper.promptExcerptMaxLength)
+        }
         return AgentSnapshot(
             id: id,
             label: label ?? ProjectNameResolver.projectName(fromCwd: session.cwd) ?? id,
             projectName: ProjectNameResolver.projectName(fromCwd: session.cwd),
             cwd: session.cwd,
             paneId: nil,
-            section: .sleeping,
-            statusText: statusText(secondsSinceActive: secondsSinceActive),
+            section: wrapUpQuestion != nil ? .needsYou : .sleeping,
+            statusText: askStatus ?? statusText(secondsSinceActive: secondsSinceActive),
             secondsInStatus: secondsSinceActive,
             hasUnpushedCommits: false,
             unpushedText: nil,
-            promptExcerpt: nil,
+            promptExcerpt: askExcerpt,
             canFocus: true,
             hasHookData: true,
+            rowId: wrapUpQuestion != nil ? cliSessionId : nil,
             sessionId: cliSessionId,
-            host: .claudeDesktop(openURL: openURL)
+            host: .claudeDesktop(openURL: openURL),
+            messagesViaWake: wrapUpQuestion != nil && cliSessionId != nil,
+            isSleepingSession: true,
+            awaitsPrompt: wrapUpQuestion != nil,
+            wrapUpQuestion: wrapUpQuestion
         )
     }
 

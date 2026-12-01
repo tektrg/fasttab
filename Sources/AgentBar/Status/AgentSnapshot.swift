@@ -55,6 +55,12 @@ struct AgentSnapshot: Identifiable, Equatable, Sendable {
     /// A status-only session that takes a message through its peer inbox right now (dashboard
     /// `messageVia: "inbox"`, and not waiting on a prompt). See `MessageRoute`.
     var messagesViaInbox: Bool = false
+    /// A sleeping Claude Desktop session whose reply wakes it in Claude.app before delivering via
+    /// its inbox (`desktop_wake.py`). See `MessageRoute.wake`.
+    var messagesViaWake: Bool = false
+    /// True for rows mapped from `computed.sleepingSessions`, even when promoted to `.needsYou`
+    /// by a pending `wrapUpQuestion`, so `AgentListSettings`'s sleeping window still bounds them.
+    var isSleepingSession: Bool = false
     /// A herdr row the dashboard says it types messages into (`messageVia: "pane"`). Lets a pane row
     /// with no hook data (a Claude agent on another machine, e.g. the Air) take a message; the
     /// dashboard's `messageRefusal` still has the last word. See `RowButtons.messageRoute`.

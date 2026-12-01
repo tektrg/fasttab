@@ -71,7 +71,7 @@ struct AnswerCardView: View {
                     if let form = card.form {
                         AnswerFormView(answer: answer, form: form)
                     } else {
-                        questionHeading(card.state.question)
+                        QuestionHeadingView(title: card.state.question.title, question: card.state.question.displayQuestion)
                         options(card)
                     }
                 }
@@ -84,22 +84,6 @@ struct AnswerCardView: View {
                 proxy.scrollTo(card.state.highlightedOption.index)
             }
         }
-    }
-
-    private func questionHeading(_ question: AnswerableQuestion) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(question.title.uppercased())
-                .font(.avenir(size: 10, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(question.displayQuestion)
-                .font(.avenir(size: 15, weight: .semibold))
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func options(_ card: AnswerCard) -> some View {

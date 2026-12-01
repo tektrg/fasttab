@@ -170,6 +170,15 @@ struct FocusSessionTests {
         await waitUntil { session.queue.currentID == other }
         #expect(session.toast == FocusSession.answeredElsewhereToast)
     }
+
+    @Test func queueGroupsAgentsByWorkingFolder() {
+        let a1 = F.agent("a1", project: "alpha", cwd: "/work/alpha", section: .needsYou, secondsInStatus: 10)
+        let b1 = F.agent("b1", project: "beta", cwd: "/work/beta", section: .needsYou, secondsInStatus: 20)
+        let a2 = F.agent("a2", project: "alpha", cwd: "/work/alpha/.claude/worktrees/wt", section: .needsYou, secondsInStatus: 30)
+        let b2 = F.agent("b2", project: "beta", cwd: "/work/beta/", section: .needsYou, secondsInStatus: 40)
+        let (_, session) = makeRig([a1, b1, a2, b2])
+        #expect(session.queue.agentIDs == ["a1", "a2", "b1", "b2"])
+    }
 }
 
 struct FocusKeyTests {
@@ -204,5 +213,40 @@ struct FocusKeyTests {
         #expect(FocusKey.action(for: key(FocusKey.leftKeyCode), isTyping: true) == nil)
         #expect(FocusKey.action(for: key(FocusKey.upKeyCode), isTyping: true) == nil)
         #expect(FocusKey.action(for: key(18, "1"), isTyping: true) == nil)
+    }
+}
+
+struct FocusSwipeTests {
+    @Test func swipeLeftMovesNextOnceAndSwallowsMomentum() {
+        var swipe = FocusSwipe()
+        let r1 = swipe.handleEvent(deltaX: -35, deltaY: 0, began: true, touchEnded: false, momentumEnded: false, cancelled: false, isMomentum: false)
+        #expect(r1.direction == nil && !r1.consumed)
+        let r2 = swipe.handleEvent(deltaX: -35, deltaY: 0, began: false, touchEnded: false, momentumEnded: false, cancelled: false, isMomentum: false)
+        #expect(r2.direction == .next && r2.consumed)
+        // Further movement + momentum in the same gesture is swallowed, never double-steps.
+        let r3 = swipe.handleEvent(deltaX: -80, deltaY: 0, began: false, touchEnded: true, momentumEnded: false, cancelled: false, isMomentum: false)
+        #expect(r3.direction == nil && r3.consumed)
+        let r4 = swipe.handleEvent(deltaX: -80, deltaY: 0, began: false, touchEnded: false, momentumEnded: false, cancelled: false, isMomentum: true)
+        #expect(r4.direction == nil && r4.consumed)
+        let r5 = swipe.handleEvent(deltaX: 0, deltaY: 0, began: false, touchEnded: false, momentumEnded: true, cancelled: false, isMomentum: true)
+        #expect(r5.direction == nil && r5.consumed)
+        // Next gesture can trigger again.
+        let r6 = swipe.handleEvent(deltaX: 70, deltaY: 0, began: true, touchEnded: false, momentumEnded: false, cancelled: false, isMomentum: false)
+        #expect(r6.direction == .previous && r6.consumed)
+    }
+
+    @Test func verticalScrollPassesThroughUntouched() {
+        var swipe = FocusSwipe()
+        let r1 = swipe.handleEvent(deltaX: -10, deltaY: -40, began: true, touchEnded: false, momentumEnded: false, cancelled: false, isMomentum: false)
+        let r2 = swipe.handleEvent(deltaX: -10, deltaY: -40, began: false, touchEnded: false, momentumEnded: false, cancelled: false, isMomentum: false)
+        #expect(r1.direction == nil && !r1.consumed)
+        #expect(r2.direction == nil && !r2.consumed)
+    }
+
+    @Test func normalizedDeltaXMatchesPhysicalFingerDirection() {
+        // Natural scrolling ON: fingers left → scrollingDeltaX < 0 → normalized < 0 (next).
+        #expect(FocusSwipe.normalizedDeltaX(scrollingDeltaX: -20, isDirectionInvertedFromDevice: true) == -20)
+        // Natural scrolling OFF: fingers left → scrollingDeltaX > 0 → normalized < 0 (next).
+        #expect(FocusSwipe.normalizedDeltaX(scrollingDeltaX: 20, isDirectionInvertedFromDevice: false) == -20)
     }
 }

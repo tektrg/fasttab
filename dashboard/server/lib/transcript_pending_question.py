@@ -105,6 +105,31 @@ class PendingQuestionReader:
         self._forget_all_but(read_ids)
         return sessions
 
+    def annotate_sleeping(self, sessions):
+        """Returns shallow copies of sleeping Desktop session dicts with
+        WRAP_UP_FIELD attached when their transcript ends on a pending wrap_up
+        question (omitted otherwise). Never mutates the scanner's cached dicts."""
+        read_ids = set()
+        out = []
+        for entry in sessions or []:
+            if not isinstance(entry, dict):
+                continue
+            cli_id = entry.get("cliSessionId")
+            wrap_up = None
+            if cli_id:
+                read_ids.add(cli_id)
+                wrap_up = self.wrap_up_for(cli_id)
+            if wrap_up:
+                out.append(dict(entry, **{WRAP_UP_FIELD: wrap_up}))
+            elif WRAP_UP_FIELD in entry:
+                cleaned = dict(entry)
+                cleaned.pop(WRAP_UP_FIELD, None)
+                out.append(cleaned)
+            else:
+                out.append(entry)
+        self._forget_all_but(read_ids)
+        return out
+
     def _transcript_path(self, session_id):
         path = self._path_by_session.get(session_id)
         if path is None:

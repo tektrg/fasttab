@@ -27,6 +27,14 @@ struct PanePeek: Equatable {
         var title: String { self == .lastMessage ? "Last message" : "Terminal" }
     }
 
+    /// What the Last message tab shows when the peeked agent is waiting on a question
+    /// (mirrors `AnswerCardView`: multi-question form, single question, or loading preview).
+    enum Question: Equatable {
+        case single(AnswerableQuestion)
+        case form(PendingQuestionForm)
+        case loading(QuestionIdentity?)
+    }
+
     static let noTranscriptMessage = "No Claude session transcript for this agent on this Mac."
     static let noTerminalMessage = "No terminal: this session runs outside herdr."
 
@@ -37,7 +45,44 @@ struct PanePeek: Equatable {
     var content: Content
     /// The Last message tab: `.loadingLatestMessage` / `.latestMessage` / `.unavailable`.
     var message: Content = .loadingLatestMessage
+    /// Multi-question form loaded from the transcript (or dashboard) while peeking a blocked agent.
+    var form: PendingQuestionForm? = nil
     var tab: Tab = .lastMessage
+
+    var lastMessageForSection: AnswerCard.Message {
+        switch message {
+        case .latestMessage(let text): .text(text)
+        case .unavailable: .none
+        default: .loading
+        }
+    }
+
+    static func question(for agent: AgentSnapshot?, form: PendingQuestionForm?) -> Question? {
+        guard let agent else { return nil }
+        if let request = agent.hookRequest,
+           request.questions.count >= PendingQuestionForm.minimumQuestionCount,
+           case .question? = agent.blockedOnYou {
+            return .form(PendingQuestionForm(toolUseId: "hook:\(request.requestId)", questions: request.questions))
+        }
+        switch agent.blockedOnYou {
+        case .question(let question):
+            if let form,
+               form.questions.count >= PendingQuestionForm.minimumQuestionCount,
+               form.indexOfQuestion(matching: question.question) != nil {
+                return .form(form)
+            }
+            return .single(question)
+        case .questionLoading(let identity):
+            if let form,
+               form.questions.count >= PendingQuestionForm.minimumQuestionCount,
+               identity == nil || form.indexOfQuestion(matching: identity!.question) != nil {
+                return .form(form)
+            }
+            return .loading(identity)
+        case .questionNotAnswerable, .permission, .permissionReview, nil:
+            return nil
+        }
+    }
 
     /// The dashboard's answer, cleaned for display.
     static func content(from result: PaneScreenResult) -> Content {

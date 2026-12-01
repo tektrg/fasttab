@@ -1,6 +1,7 @@
 import FastTabReader
 import FastTabSync
 import Foundation
+import IndieTestSupport
 @testable import ReadingConnector
 
 /// A throwaway FastTab support folder with a List, phone reading activity and highlights, as
@@ -21,7 +22,7 @@ struct ReadingConnectorFixture {
     }
 
     func writeList(_ items: [SavedOnIPhoneLink]) throws {
-        try FastTabListFileStore(fileURL: sources.listFile, defaults: UserDefaults(suiteName: "rc-\(UUID().uuidString)")!)
+        try FastTabListFileStore(fileURL: sources.listFile, defaults: TestDefaults.make("rc"))
             .write(items)
     }
 

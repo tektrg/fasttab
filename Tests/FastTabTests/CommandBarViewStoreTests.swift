@@ -1,13 +1,12 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 
 struct CommandBarViewStoreTests {
     @MainActor
     @Test func existingUserDefaultsToRecentsWithoutWritingToDefaults() {
-        let suiteName = "test.fasttab.viewstore.existing.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.viewstore.existing")
 
         // Mark onboarding completed
         defaults.set(true, forKey: "onboarding.v1.completed")
@@ -22,9 +21,7 @@ struct CommandBarViewStoreTests {
 
     @MainActor
     @Test func freshInstallDefaultsToStackWithoutWritingToDefaults() {
-        let suiteName = "test.fasttab.viewstore.fresh.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.viewstore.fresh")
 
         let store = CommandBarViewStore(defaults: defaults)
         #expect(store.defaultView == .stack)
@@ -36,9 +33,7 @@ struct CommandBarViewStoreTests {
 
     @MainActor
     @Test func explicitSavedDefaultIsPreserved() {
-        let suiteName = "test.fasttab.viewstore.explicit.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.viewstore.explicit")
 
         defaults.set(CommandBarView.stack.rawValue, forKey: CommandBarViewStore.defaultViewKey)
 
@@ -49,9 +44,7 @@ struct CommandBarViewStoreTests {
 
     @MainActor
     @Test func legacyMyOrderDefaultMigratesToStack() {
-        let suiteName = "test.fasttab.viewstore.migrate.myorder.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.viewstore.migrate.myorder")
 
         defaults.set("myOrder", forKey: CommandBarViewStore.defaultViewKey)
 
@@ -62,9 +55,7 @@ struct CommandBarViewStoreTests {
 
     @MainActor
     @Test func legacyBookmarksDefaultFallsBackToRecents() {
-        let suiteName = "test.fasttab.viewstore.migrate.bookmarks.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.viewstore.migrate.bookmarks")
 
         defaults.set("bookmarks", forKey: CommandBarViewStore.defaultViewKey)
 
@@ -75,9 +66,7 @@ struct CommandBarViewStoreTests {
 
     @MainActor
     @Test func selectViewChangesActiveViewWithoutAlteringDefaultView() {
-        let suiteName = "test.fasttab.viewstore.select.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.viewstore.select")
 
         let store = CommandBarViewStore(defaults: defaults)
         store.setDefaultView(.recents, defaults: defaults)
@@ -92,9 +81,7 @@ struct CommandBarViewStoreTests {
 
     @MainActor
     @Test func hoverDefaultViewDefaultsToRecentsWithoutWritingToDefaults() {
-        let suiteName = "test.fasttab.viewstore.hover.default.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.viewstore.hover.default")
 
         let store = CommandBarViewStore(defaults: defaults)
         #expect(store.hoverDefaultView == .recents)
@@ -110,9 +97,7 @@ struct CommandBarViewStoreTests {
 
     @MainActor
     @Test func explicitSavedHoverDefaultIsPreserved() {
-        let suiteName = "test.fasttab.viewstore.hover.explicit.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.viewstore.hover.explicit")
 
         defaults.set(CommandBarView.stack.rawValue, forKey: CommandBarViewStore.hoverDefaultViewKey)
 

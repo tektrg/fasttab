@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import IndieTestSupport
 import Testing
 import IndieCommandBar
 import IndieEdgeReveal
@@ -10,8 +11,7 @@ import IndieEdgeReveal
 @MainActor
 struct CornerPanelLeaveTests {
     private func makeModel() -> AgentPanelModel {
-        let suite = "CornerPanelLeaveTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
+        let defaults = TestDefaults.make("CornerPanelLeaveTests")
         let pages = AgentPagesModel(store: AgentSavedViewStore(defaults: defaults))
         return AgentPanelModel(store: FrecencyStore(defaults: defaults), pages: pages, now: { AgentListFixtures.now })
     }

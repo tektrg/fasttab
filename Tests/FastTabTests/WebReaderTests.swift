@@ -1,5 +1,6 @@
 import CloudKit
 import Foundation
+import IndieTestSupport
 import Testing
 import FastTabReader
 import FastTabSync
@@ -302,8 +303,7 @@ struct WebReaderTests {
     // MARK: Toggle-off cleanup
 
     static func freshDefaults() -> UserDefaults {
-        let name = "webreader-test-\(UUID().uuidString)"
-        return UserDefaults(suiteName: name)!
+        TestDefaults.make("webreader-test")
     }
 
     @Test("cleanup: final poll + ack, then unpair web devices, then delete snapshot; flag cleared")

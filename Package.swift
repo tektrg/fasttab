@@ -29,6 +29,8 @@ let indieUpdate: Target.Dependency = .product(name: "IndieUpdate", package: "ind
 // The shared setup wizard: window, step runner, permission step, "has onboarded" flag.
 let indieOnboarding: Target.Dependency = .product(name: "IndieOnboarding", package: "indielibkit")
 // Anonymous funnel events (Onboard, Activate, Upgrade).
+// Test-only: per-test UserDefaults suites removed from disk (no leaked plists in ~/Library/Preferences).
+let indieTestSupport: Target.Dependency = .product(name: "IndieTestSupport", package: "indielibkit")
 let indieTelemetry: Target.Dependency = .product(name: "IndieTelemetry", package: "indielibkit")
 
 let package = Package(
@@ -134,12 +136,12 @@ let package = Package(
         ),
         .testTarget(
             name: "FastTabTests",
-            dependencies: ["FastTab", "FastTabSync", "FastTabReader", "FastTabWebReader", "FastTabMCP", "ReadingConnector", indieSharing, indieBrowserTabs, indieCommandBar, indieSearch, indieSavedViews, indieMetrics, indieMotion, indieEdgeReveal, indieComments, indieTable, indieMCP, indieUpdate,
+            dependencies: ["FastTab", "FastTabSync", "FastTabReader", "FastTabWebReader", "FastTabMCP", "ReadingConnector", indieSharing, indieBrowserTabs, indieCommandBar, indieSearch, indieSavedViews, indieMetrics, indieMotion, indieEdgeReveal, indieComments, indieTable, indieMCP, indieUpdate, indieTestSupport,
                            .product(name: "GRDB", package: "GRDB.swift")]
         ),
         .testTarget(
             name: "AgentBarTests",
-            dependencies: ["AgentBar", indieCommandBar, indieSearch, indieSavedViews, indieAgentSessions, indieEdgeReveal, indieSettings],
+            dependencies: ["AgentBar", indieCommandBar, indieSearch, indieSavedViews, indieAgentSessions, indieEdgeReveal, indieSettings, indieTestSupport],
             resources: [.copy("Fixtures")]
         )
     ]

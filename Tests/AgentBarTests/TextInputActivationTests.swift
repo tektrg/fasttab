@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import AgentBar
 
@@ -180,7 +181,7 @@ struct TextInputActivationTests {
     }
 
     @Test func enabledByDefaultAndSwitchableOff() {
-        let defaults = UserDefaults(suiteName: "TextInputActivationTests-\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("TextInputActivationTests")
         #expect(TextInputActivation.isEnabled(in: defaults))
         defaults.set(false, forKey: TextInputActivation.enabledDefaultsKey)
         #expect(!TextInputActivation.isEnabled(in: defaults))

@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import SwiftUI
 import Testing
 import IndieCommandBar
@@ -11,12 +12,12 @@ struct AgentShellCharacterizationTests {
     typealias F = AgentListFixtures
 
     private func makeModel() -> AgentPanelModel {
-        let store = FrecencyStore(defaults: UserDefaults(suiteName: "AgentShellChar.\(UUID().uuidString)")!)
+        let store = FrecencyStore(defaults: TestDefaults.make("AgentShellChar"))
         return AgentPanelModel(store: store, now: { F.now })
     }
 
     private func pagesModel() -> AgentPagesModel {
-        AgentPagesModel(store: AgentSavedViewStore(defaults: UserDefaults(suiteName: "AgentShellCharPages.\(UUID().uuidString)")!))
+        AgentPagesModel(store: AgentSavedViewStore(defaults: TestDefaults.make("AgentShellCharPages")))
     }
 
     // MARK: Keys

@@ -1,13 +1,12 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 
 struct RowSwipeGestureStoreTests {
     @MainActor
     @Test func freshInstallDefaultsToFalseWithoutWritingToDefaults() {
-        let suiteName = "test.fasttab.rowswipe.fresh.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.rowswipe.fresh")
 
         let store = RowSwipeGestureStore(defaults: defaults)
         #expect(store.isEnabled == false)
@@ -16,9 +15,7 @@ struct RowSwipeGestureStoreTests {
 
     @MainActor
     @Test func existingUserDefaultsToFalseWithoutWritingToDefaults() {
-        let suiteName = "test.fasttab.rowswipe.existing.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.rowswipe.existing")
 
         defaults.set(true, forKey: "onboarding.v1.completed")
 
@@ -29,9 +26,7 @@ struct RowSwipeGestureStoreTests {
 
     @MainActor
     @Test func explicitSettingPreserved() {
-        let suiteName = "test.fasttab.rowswipe.explicit.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.rowswipe.explicit")
 
         defaults.set(true, forKey: RowSwipeGestureStore.swipeGestureEnabledKey)
         let store1 = RowSwipeGestureStore(defaults: defaults)

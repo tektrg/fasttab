@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import IndieTelemetry
 import Testing
 @testable import FastTab
@@ -59,9 +60,7 @@ struct FastTabTelemetryTests {
     // MARK: Helpers
 
     private func freshDefaults() -> UserDefaults {
-        let suite = "FastTabTelemetryTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+        let defaults = TestDefaults.make("FastTabTelemetryTests")
         return defaults
     }
 

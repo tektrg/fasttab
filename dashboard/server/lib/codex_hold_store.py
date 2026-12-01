@@ -62,7 +62,7 @@ class CodexHoldStore(base.HookPermissionStore):
             return "unreadable tool input"
         return None
 
-    def _resolve_reason(self, request, sessions_by_id, now):
+    def _resolve_reason(self, request, sessions, now):
         if now - request.created_tick > base.MAX_AGE_SEC:
             return "expired"
         if self._moved_on(request):

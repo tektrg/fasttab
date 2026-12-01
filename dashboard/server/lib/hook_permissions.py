@@ -159,10 +159,12 @@ def _is_presentable(payload):
         return False
 
 
-def _session_moved_on(request, sessions_by_id):
+def _session_moved_on(request, sessions, pid_alive=_pid_alive):
     """The session's status changed after this prompt started: it is gone
     (answered in Claude, or the NEXT prompt is up)."""
-    return prompt_state.session_moved_on(sessions_by_id.get(request.session_id), request.created_at)
+    entry = prompt_state.pick_session_entry(sessions, request.session_id,
+                                            request.claude_pid, pid_alive)
+    return prompt_state.session_moved_on(entry, request.created_at)
 
 
 def ignore_reason(payload, session_entry):
@@ -303,7 +305,7 @@ class HookPermissionStore:
     def sweep(self, sessions):
         """Mark pending requests answered-elsewhere/abandoned; prune old ones.
         `sessions` = the claudeSessions feed's list of session-file dicts."""
-        sessions_by_id = {s.get("sessionId"): s for s in sessions or [] if isinstance(s, dict)}
+        sessions = [s for s in sessions or [] if isinstance(s, dict)]
         now = self._ticks()
         with self._cond:
             changed = False
@@ -312,7 +314,7 @@ class HookPermissionStore:
                     if now - request.finished_at > FINISHED_KEEP_SEC:
                         del self._requests[request_id]
                     continue
-                reason = self._resolve_reason(request, sessions_by_id, now)
+                reason = self._resolve_reason(request, sessions, now)
                 if reason:
                     state = STATE_EXPIRED if reason == "expired" else STATE_RESOLVED
                     request.finish(state, now, reason=reason)
@@ -320,10 +322,10 @@ class HookPermissionStore:
             if changed:
                 self._cond.notify_all()
 
-    def _resolve_reason(self, request, sessions_by_id, now):
+    def _resolve_reason(self, request, sessions, now):
         if now - request.created_tick > MAX_AGE_SEC:
             return "expired"
-        if _session_moved_on(request, sessions_by_id):
+        if _session_moved_on(request, sessions, self._pid_alive):
             return "answered elsewhere"
         if not self._pid_alive(request.claude_pid):
             return "claude exited"

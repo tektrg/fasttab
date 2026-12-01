@@ -26,6 +26,27 @@ def shows_own_prompt(session_entry, session_id):
             and session_entry.get("entrypoint") in PROMPT_SHOWING_ENTRYPOINTS)
 
 
+def pick_session_entry(entries, session_id, claude_pid=None, pid_alive=None):
+    """The ONE session file for `session_id` among `entries`. A session id can
+    have 2 live claude processes (a resume/fork in a second pane), each with
+    its own <pid>.json; "last one wins" can land on the stale idle copy and
+    keep an answered prompt pending. Rule: drop entries whose pid is dead
+    (`pid_alive(pid)` -> bool), prefer the pid that raised the prompt
+    (`claude_pid`), else the newest statusUpdatedAt."""
+    matches = [e for e in entries or [] if isinstance(e, dict) and e.get("sessionId") == session_id]
+    if pid_alive is not None:
+        matches = [e for e in matches if pid_alive(e.get("pid"))]
+    if not matches:
+        return None
+    for entry in matches:
+        if claude_pid is not None and entry.get("pid") == claude_pid:
+            return entry
+    def newest(e):
+        ms = e.get("statusUpdatedAt")
+        return ms if isinstance(ms, (int, float)) and not isinstance(ms, bool) else float("-inf")
+    return max(matches, key=newest)
+
+
 def session_moved_on(session_entry, prompt_started_at):
     """The session's status changed after the prompt started (wall-clock
     seconds): that prompt is gone. `waiting` again counts too once past the

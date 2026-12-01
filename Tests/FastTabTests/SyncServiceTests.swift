@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import IndieTestSupport
 import CloudKit
 @testable import FastTab
 import FastTabSync
@@ -608,9 +609,7 @@ struct SyncServiceTests {
 
     @Test("SyncService restores published tab IDs and deletes stale records after relaunch")
     func restoredPublishedTabIDsReconcileFreshState() throws {
-        let suiteName = "SyncServiceTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("SyncServiceTests")
 
         let tabA = CKRecord.ID(recordName: "tab_A", zoneID: SyncConstants.stateZoneID)
         let tabB = CKRecord.ID(recordName: "tab_B", zoneID: SyncConstants.stateZoneID)
@@ -636,9 +635,7 @@ struct SyncServiceTests {
 
     @Test("SyncService retains delete candidates in durable ledger until CloudKit acknowledgment")
     func publishedTabLedgerWaitsForDeleteAcknowledgment() throws {
-        let suiteName = "SyncServiceLedgerTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("SyncServiceLedgerTests")
 
         let tabA = CKRecord.ID(recordName: "tab_A", zoneID: SyncConstants.stateZoneID)
         let tabB = CKRecord.ID(recordName: "tab_B", zoneID: SyncConstants.stateZoneID)

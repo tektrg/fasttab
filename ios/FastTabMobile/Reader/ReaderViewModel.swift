@@ -330,6 +330,12 @@ public final class ReaderViewModel: ObservableObject {
         }
     }
 
+    /// Waits for the pending throttled write, if any, to run. Lets tests check the throttle
+    /// without racing a wall-clock sleep against a busy main actor.
+    func waitForPendingPersist() async {
+        await pendingPersistTask?.value
+    }
+
     /// Flushes any pending progress persistence immediately (e.g. on view dismiss/disappear)
     public func flushPendingProgress() {
         cancelFitsOnScreenDwell()

@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 @testable import FastTabMobile
 
 /// Tests for Tier-A reading settings: fonts, backgrounds, contrast derivation,
@@ -6,17 +7,15 @@ import XCTest
 @MainActor
 final class ReaderSettingsTests: XCTestCase {
 
-    private var suite: UserDefaults!
-    private var suiteName: String!
+    private var suite: TestDefaults!
 
     override func setUp() {
         super.setUp()
-        suiteName = "ReaderSettingsTests.\(UUID().uuidString)"
-        suite = UserDefaults(suiteName: suiteName)!
+        suite = TestDefaults.make("ReaderSettingsTests")
     }
 
     override func tearDown() {
-        suite.removePersistentDomain(forName: suiteName)
+        suite = nil // frees the suite: TestDefaults deletes it
         super.tearDown()
     }
 

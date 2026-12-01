@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import AgentBar
 
@@ -46,8 +47,7 @@ struct PanePeekTests {
     ])
 
     private func makeRig() -> (model: AgentPanelModel, source: ScreenFakeSource) {
-        let suite = "AgentBarTests.\(UUID().uuidString)"
-        let model = AgentPanelModel(store: FrecencyStore(defaults: UserDefaults(suiteName: suite)!), now: { F.now })
+        let model = AgentPanelModel(store: FrecencyStore(defaults: TestDefaults.make("AgentBarTests")), now: { F.now })
         let source = ScreenFakeSource()
         model.statusSource = source
         model.receive(snapshot)
@@ -99,8 +99,7 @@ struct PanePeekTests {
     }
 
     @Test func anAgentWithoutAPaneShowsTheEndedMessageAndReadsNothing() async {
-        let suite = "AgentBarTests.\(UUID().uuidString)"
-        let model = AgentPanelModel(store: FrecencyStore(defaults: UserDefaults(suiteName: suite)!), now: { F.now })
+        let model = AgentPanelModel(store: FrecencyStore(defaults: TestDefaults.make("AgentBarTests")), now: { F.now })
         let source = ScreenFakeSource()
         model.statusSource = source
         var paneless = F.agent("ghost", label: "ghost", section: .working)
@@ -117,9 +116,8 @@ struct PanePeekTests {
     }
 
     @Test func aStatusOnlyRowPeeksAtItsLatestMessageNotAPane() async {
-        let suite = "AgentBarTests.\(UUID().uuidString)"
         let model = AgentPanelModel(
-            store: FrecencyStore(defaults: UserDefaults(suiteName: suite)!),
+            store: FrecencyStore(defaults: TestDefaults.make("AgentBarTests")),
             loadPeekMessage: { sessionId in SessionContext(latestMessage: "done with \(sessionId)", planFile: nil) },
             now: { F.now }
         )
@@ -134,9 +132,8 @@ struct PanePeekTests {
     }
 
     @Test func aStatusOnlyRowWithNoMessageSaysSo() async {
-        let suite = "AgentBarTests.\(UUID().uuidString)"
         let model = AgentPanelModel(
-            store: FrecencyStore(defaults: UserDefaults(suiteName: suite)!),
+            store: FrecencyStore(defaults: TestDefaults.make("AgentBarTests")),
             loadPeekMessage: { _ in .empty },
             now: { F.now }
         )

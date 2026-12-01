@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 import IndieMetrics
 import FastTabSync
 @testable import FastTabMobile
@@ -19,8 +20,6 @@ actor InMemoryMetricEventLog: MetricEventStoring {
 }
 
 extension ReadingStatsRecorder {
-    private static let testDefaultsSuite = "FastTabMobileTests.readingStats"
-
     /// A recorder on an in-memory log and throwaway defaults. Pass it to every `ReaderViewModel`
     /// a test builds: the default is the app's real reading log (tests run inside the host app).
     @MainActor
@@ -28,8 +27,7 @@ extension ReadingStatsRecorder {
         log: InMemoryMetricEventLog = InMemoryMetricEventLog(),
         isTrackable: @escaping @MainActor (URL) -> Bool = { _ in false }
     ) -> ReadingStatsRecorder {
-        let defaults = UserDefaults(suiteName: testDefaultsSuite)!
-        defaults.removePersistentDomain(forName: testDefaultsSuite)
+        let defaults = TestDefaults.make("FastTabMobileTests.readingStats") // the recorder keeps it alive
         return ReadingStatsRecorder(log: log, defaults: defaults, isTrackable: isTrackable)
     }
 }
@@ -69,13 +67,12 @@ final class ReadingProgressLedgerTests: XCTestCase {
 
 @MainActor
 final class ReadingStatsRecorderTests: XCTestCase {
-    private var defaults: UserDefaults!
+    private var defaults: TestDefaults!
     private let articleURL = URL(string: "https://www.example.com/posts/swift?utm_source=x")!
 
     override func setUp() {
         super.setUp()
-        defaults = UserDefaults(suiteName: "ReadingStatsRecorderTests")
-        defaults.removePersistentDomain(forName: "ReadingStatsRecorderTests")
+        defaults = TestDefaults.make("ReadingStatsRecorderTests")
     }
 
     private func makeRecorder(log: InMemoryMetricEventLog, isTrackable: @escaping (URL) -> Bool = { _ in true }) -> ReadingStatsRecorder {
@@ -194,9 +191,7 @@ final class ReadingTopicResolverTests: XCTestCase {
     }
 
     func testEventsWithoutBookmarkOrInferenceFallBackToHost() {
-        let suite = "ReadingTopicResolverTests"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+        let defaults = TestDefaults.make("ReadingTopicResolverTests")
         let resolver = ReadingTopicResolver(defaults: defaults)
         let event = MetricEvent(timestamp: Date(), subject: "https://a.com/x", metric: ReadingMetric.words, labels: [ReadingMetric.hostLabel: "a.com"])
         XCTAssertEqual(resolver.topicsByArticle(for: [event], bookmarkBlobs: []), ["https://a.com/x": "a.com"])

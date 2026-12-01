@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 import IndieCommandBar
 import IndieSavedViews
@@ -10,7 +11,7 @@ struct AgentSavedViewTests {
     typealias F = AgentListFixtures
 
     private func defaults() -> UserDefaults {
-        UserDefaults(suiteName: "AgentBarSavedViewTests.\(UUID().uuidString)")!
+        TestDefaults.make("AgentBarSavedViewTests")
     }
 
     private let snapshot = F.snapshot([

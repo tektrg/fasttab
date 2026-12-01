@@ -1,5 +1,6 @@
 import AppKit
 import IndieOnboarding
+import IndieTestSupport
 import IndieCommandBar
 import IndieEdgeReveal
 import SwiftUI
@@ -21,7 +22,9 @@ enum FastTabStepFit {
     /// Stores backed by a throwaway defaults suite, so tests never read or
     /// write the real app's settings.
     static func scratchDefaults(_ values: [String: Any] = [:]) -> UserDefaults {
-        IndieOnboarding.OnboardingStepFit.scratchDefaults(values)
+        let defaults = TestDefaults.make("FastTabStepFit")
+        values.forEach { defaults.set($0.value, forKey: $0.key) }
+        return defaults
     }
 
     static func sourceStore(enabled: [SearchSource]) -> SourceSelectionStore {

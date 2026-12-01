@@ -1,6 +1,7 @@
 import CloudKit
 import FastTabSync
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 
@@ -243,7 +244,7 @@ import Testing
     }
 
     @MainActor @Test func storeFindsAndRemovesNestedFolder() {
-        let defaults = UserDefaults(suiteName: "bmfolder-\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("bmfolder")
         let store = BookmarkTreeStore(defaults: defaults)
         let inner = folder("7", children: [item("8")])
         store.setRootFolders([folder("1", isRoot: true, children: [.folder(folder("4", children: [.folder(inner), item("5")]))])])

@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import CoreGraphics
 import Testing
 @testable import FastTab
@@ -138,9 +139,7 @@ struct ShortcutOpenShowsAllTabsTests {
     }
 
     static func scratch() -> UserDefaults {
-        let name = "ShortcutOpenShowsAllTabsTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
+        let defaults = TestDefaults.make("ShortcutOpenShowsAllTabsTests")
         return defaults
     }
 }

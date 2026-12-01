@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 import IndieCommandBar
 @testable import FastTab
@@ -7,9 +8,7 @@ import IndieCommandBar
 /// builds (same keys) must still load unchanged.
 struct AppearanceSettingsMigrationTests {
     private func scratch() -> UserDefaults {
-        let name = "AppearanceSettingsMigrationTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
+        let defaults = TestDefaults.make("AppearanceSettingsMigrationTests")
         return defaults
     }
 

@@ -1,18 +1,17 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 
 /// Settings toggles and runtime readers share one key + default per
 /// preference; these pin the defaults so the UI can't drift from runtime again.
 struct OnboardingDefaultsTests {
-    private func freshDefaults() -> (UserDefaults, String) {
-        let suiteName = "test.fasttab.onboarding.defaults.\(UUID().uuidString)"
-        return (UserDefaults(suiteName: suiteName)!, suiteName)
+    private func freshDefaults() -> TestDefaults {
+        TestDefaults.make("OnboardingDefaultsTests")
     }
 
     @Test func extensionIsOnWhenUnset() {
-        let (defaults, suiteName) = freshDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = freshDefaults()
 
         #expect(ExtensionBetaPreference.defaultValue == true)
         #expect(ExtensionBetaPreference.isEnabled(in: defaults))
@@ -22,8 +21,7 @@ struct OnboardingDefaultsTests {
     }
 
     @Test func safariFDADataIsOffWhenUnset() {
-        let (defaults, suiteName) = freshDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = freshDefaults()
 
         #expect(SafariBackend.includeFDADataDefaultValue == false)
         #expect(!SafariBackend.isFDADataIncluded(in: defaults))

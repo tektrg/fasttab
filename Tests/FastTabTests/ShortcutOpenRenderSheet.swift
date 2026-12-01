@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import IndieTestSupport
 import SwiftUI
 import Testing
 import IndieCommandBar
@@ -266,7 +267,7 @@ struct ShortcutOpenRenderSheet {
     func sheet() throws {
         let out = URL(fileURLWithPath: try #require(Self.outDir))
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-        let defaults = try #require(UserDefaults(suiteName: "test.fasttab.shortcutopen.\(UUID().uuidString)"))
+        let defaults = TestDefaults.make("test.fasttab.shortcutopen")
         let shortcut = ShortcutStore(defaults: defaults)
         shortcut.update(keyCode: 48, modifiers: .control, keyName: "Tab")
 

@@ -65,7 +65,7 @@ struct CornerTabContentTests {
         let old = F.agent("a", label: "old", secondsInStatus: 300)
         let fresh = F.agent("b", label: "fresh", secondsInStatus: 5)
         let content = CornerTabContent.forArrivals([old, fresh], among: [old, fresh, F.agent("c")])
-        #expect(content == CornerTabContent(count: 3, newestName: "fresh"))
+        #expect(content == CornerTabContent(count: 0, newestName: "fresh"))
     }
 
     @Test func unknownAgeRanksLastAndTiesKeepOrder() {
@@ -98,7 +98,31 @@ struct CornerTabSummaryTests {
         let older = F.agent("a", label: "older", secondsInStatus: 500)
         let newer = F.agent("b", label: "newer", secondsInStatus: 20)
         let summary = CornerTabContent.summary(of: [older, newer])
-        #expect(summary == CornerTabContent(count: 2, newestName: "newer"))
+        #expect(summary == CornerTabContent(count: 0, newestName: "newer"))
         #expect(summary.detail == "newer")
+    }
+
+    /// The chip counts only blocked / needs-answer rows (owner 2026-11-30).
+    @Test func theChipCountsOnlyBlockedOrNeedsAnswerRows() {
+        var question = F.agent("q", secondsInStatus: 10)
+        question.blocker = .questionLoading(nil)
+        var permission = F.agent("p", secondsInStatus: 20)
+        permission.blocker = .permission
+        let idle = F.agent("i", secondsInStatus: 5)
+        let summary = CornerTabContent.summary(of: [question, permission, idle])
+        #expect(summary.count == 2)
+        #expect(summary.blockedCount == 2)
+        #expect(summary.headline == "2 need you")
+    }
+
+    @Test func workingParkedEndedAndSleepingRowsAreNeverCounted() {
+        let rows = [AgentSection.working, .parked, .ended, .sleeping].enumerated().map { F.agent("r\($0.offset)", section: $0.element) }
+        #expect(CornerTabContent.summary(of: rows).count == 0)
+    }
+
+    @Test func idleOnlyNeedsYouCountsZeroAndSaysNothingNeedsYou() {
+        let summary = CornerTabContent.summary(of: [F.agent("a"), F.agent("b")])
+        #expect(summary.count == 0)
+        #expect(summary.headline == "Nothing needs you")
     }
 }

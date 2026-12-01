@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 import IndieAgentSessions
 @testable import AgentBar
@@ -9,8 +10,7 @@ struct SessionLinkTests {
     typealias F = AgentListFixtures
 
     private func makeModel() -> AgentPanelModel {
-        let suite = "AgentBarTests.\(UUID().uuidString)"
-        return AgentPanelModel(store: FrecencyStore(defaults: UserDefaults(suiteName: suite)!), now: { F.now })
+        return AgentPanelModel(store: FrecencyStore(defaults: TestDefaults.make("AgentBarTests")), now: { F.now })
     }
 
     private func agent(_ id: String, rowId: String, section: AgentSection) -> AgentSnapshot {

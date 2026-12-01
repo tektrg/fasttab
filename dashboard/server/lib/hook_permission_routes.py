@@ -20,6 +20,7 @@ import apns_permission_push
 import claude_sessions
 import codex_hold_store
 import hook_permissions
+import session_prompt_state as prompt_state
 import tui_answers
 from chief_dashboard_feeds import FEEDS
 
@@ -50,10 +51,8 @@ def _session_entry(payload):
     fresh = claude_sessions.read_session_for_pid(payload.get("claudePid"))
     if fresh and fresh.get("sessionId") == session_id:
         return fresh
-    for entry in _live_sessions():
-        if isinstance(entry, dict) and entry.get("sessionId") == session_id:
-            return entry
-    return None
+    return prompt_state.pick_session_entry(_live_sessions(), session_id, payload.get("claudePid"),
+                                           hook_permissions._pid_alive)
 
 
 def _request_route(path):

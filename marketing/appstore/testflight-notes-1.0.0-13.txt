@@ -1,0 +1,7 @@
+What's new
+- Fixed: Connected Macs could show your Mac as offline with an old "last seen" time, even while the Mac was running. The app now starts its sync fresh once after this update, then shows your Mac's current status.
+
+What to test
+- Open the app and wait up to a minute: More > Connected Macs should say "Active now" for your Mac, with its current tabs.
+- Close a tab on the Mac: it should disappear from the phone within about a minute.
+- Everyday use: reading, highlighting, closing Mac tabs from the phone.

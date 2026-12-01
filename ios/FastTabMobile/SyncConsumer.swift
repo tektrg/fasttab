@@ -182,7 +182,48 @@ public final class SyncConsumer: NSObject, ObservableObject {
         Task { await refreshNow() }
     }
 
+    /// Saved sync progress and cached records from another CloudKit environment/container
+    /// (an Xcode build installed over TestFlight, or back) are dropped here. The fresh engine
+    /// then reports a sign-in, which resets ledgers, sweep tokens and the Mac directory.
+    private func resetSyncStateIfScopeChanged() {
+        let stampURL = AppGroupContainer.fileURL(forFileNamed: CloudKitScope.stampFileName)
+        let current = CloudKitScope(containerID: SyncConstants.containerIdentifier,
+                                    environment: Self.currentCloudKitEnvironment())
+        let stored = CloudKitScope.load(from: stampURL)
+        if CloudKitScope.requiresReset(stored: stored, current: current,
+                                       hasSavedState: FileManager.default.fileExists(atPath: stateFileURL.path)) {
+            Self.syncTrace("CloudKit scope changed (\(stored?.environment.rawValue ?? "unstamped") -> \(current.environment.rawValue)): starting sync fresh")
+            try? FileManager.default.removeItem(at: stateFileURL)
+            resetZoneSweepTokens()
+            resetMacDirectorySnapshot()
+            LocalCache.shared.clearServerMirror()
+        }
+        current.save(to: stampURL)
+    }
+
+    /// iOS cannot read its own entitlements; the embedded profile tells. Xcode and
+    /// development builds carry one allowing a debugger (CloudKit Development);
+    /// TestFlight / App Store builds carry none or a distribution one (Production).
+    nonisolated static func currentCloudKitEnvironment() -> CloudKitScope.Environment {
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+              let plist = try? PropertyListSerialization.propertyList(
+                  from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any] else {
+            return .production
+        }
+        // Profiles usually list both environments (an array), which says nothing: then
+        // the signing kind decides, as CloudKit does.
+        return CloudKitScope.Environment(
+            entitlementValue: entitlements["com.apple.developer.icloud-container-environment"] as? String,
+            developmentSigned: entitlements["get-task-allow"] as? Bool ?? false
+        )
+    }
+
     private func setupSyncEngine() {
+        resetSyncStateIfScopeChanged()
         var lastStateSerialization: CKSyncEngine.State.Serialization?
         if FileManager.default.fileExists(atPath: stateFileURL.path) {
             if let data = try? Data(contentsOf: stateFileURL) {

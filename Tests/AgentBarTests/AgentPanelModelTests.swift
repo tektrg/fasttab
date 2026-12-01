@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 import IndieCommandBar
 @testable import AgentBar
@@ -8,8 +9,7 @@ struct AgentPanelModelTests {
     typealias F = AgentListFixtures
 
     private func makeModel() -> AgentPanelModel {
-        let suite = "AgentBarTests.\(UUID().uuidString)"
-        let store = FrecencyStore(defaults: UserDefaults(suiteName: suite)!)
+        let store = FrecencyStore(defaults: TestDefaults.make("AgentBarTests"))
         return AgentPanelModel(store: store, now: { F.now })
     }
 

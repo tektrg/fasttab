@@ -1,5 +1,6 @@
 import CryptoKit
 import XCTest
+import IndieTestSupport
 @testable import FastTabMobile
 
 // MARK: - Normalising what the person typed
@@ -120,7 +121,7 @@ final class ReaderSummaryPromptStoreTests: XCTestCase {
     private var defaults: UserDefaults!
     private var clock = Date(timeIntervalSince1970: 1_000)
 
-    override func setUp() { defaults = UserDefaults(suiteName: "ReaderSummaryPromptStoreTests-\(UUID())")! }
+    override func setUp() { defaults = TestDefaults.make("ReaderSummaryPromptStoreTests") }
 
     private func store(cloud: PromptCloudStorage? = nil, defaults: UserDefaults? = nil) -> ReaderSummaryPromptStore {
         ReaderSummaryPromptStore(local: defaults ?? self.defaults, cloud: cloud, now: { [unowned self] in
@@ -177,7 +178,7 @@ final class ReaderSummaryPromptStoreTests: XCTestCase {
         a.save(instruction: "From device A")
 
         // Device B: its own defaults, same cloud; launches with A's newer value.
-        let otherDefaults = UserDefaults(suiteName: "ReaderSummaryPromptStoreTests-B-\(UUID())")!
+        let otherDefaults = TestDefaults.make("ReaderSummaryPromptStoreTests-B")
         let b = store(cloud: cloud, defaults: otherDefaults)
         XCTAssertEqual(b.customInstruction, "From device A")
 
@@ -205,7 +206,8 @@ final class ReaderSummaryPromptStoreTests: XCTestCase {
         let cloud = FakeCloud()
         let a = store(cloud: cloud)
         a.save(instruction: "Custom")
-        let b = store(cloud: cloud, defaults: UserDefaults(suiteName: "ReaderSummaryPromptStoreTests-B-\(UUID())")!)
+        let otherDefaults = TestDefaults.make("ReaderSummaryPromptStoreTests-B")
+        let b = store(cloud: cloud, defaults: otherDefaults)
         XCTAssertEqual(b.customInstruction, "Custom")
         a.reset()
         b.mergeFromCloud()
@@ -217,7 +219,8 @@ final class ReaderSummaryPromptStoreTests: XCTestCase {
         let a = store(cloud: cloud)
         a.save(instruction: "From A")
         // Device B's clock is far behind everything A wrote.
-        let b = ReaderSummaryPromptStore(local: UserDefaults(suiteName: "ReaderSummaryPromptStoreTests-skew-\(UUID())")!,
+        let skewDefaults = TestDefaults.make("ReaderSummaryPromptStoreTests-skew")
+        let b = ReaderSummaryPromptStore(local: skewDefaults,
                                          cloud: cloud, now: { Date(timeIntervalSince1970: 1) })
         XCTAssertEqual(b.customInstruction, "From A")
         b.save(instruction: "From B")

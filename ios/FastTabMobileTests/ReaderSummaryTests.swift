@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 @testable import FastTabMobile
 
 /// Test double for the HTTP seam: scripted answers, counts the calls, keeps the last request.
@@ -251,7 +252,8 @@ final class SummaryTextStyleTests: XCTestCase {
     @MainActor
     func testTheSummaryReadsTheReadersLiveSettings() {
         // The sheet observes this store, so a size change in Reading Settings reaches it at once.
-        let store = ReaderReadingSettingsStore(local: UserDefaults(suiteName: "SummaryTextStyleTests-\(UUID())")!,
+        let defaults = TestDefaults.make("SummaryTextStyleTests")
+        let store = ReaderReadingSettingsStore(local: defaults,
                                                cloud: nil, isCloudSyncEnabled: false)
         store.setFontSize(22)
         XCTAssertEqual(SummaryTextStyle.sizes(readerFontSize: store.settings.fontSize).body, 22)
@@ -299,7 +301,7 @@ final class ReaderSummaryModelTests: XCTestCase {
 
     override func setUp() {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("ReaderSummaryModel-\(UUID())")
-        defaults = UserDefaults(suiteName: "ReaderSummaryModelTests-\(UUID())")!
+        defaults = TestDefaults.make("ReaderSummaryModelTests")
     }
 
     override func tearDown() { try? FileManager.default.removeItem(at: directory) }

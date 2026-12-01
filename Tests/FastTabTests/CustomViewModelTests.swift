@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 
@@ -87,7 +88,7 @@ struct CustomViewModelTests {
     // MARK: Store
 
     private func scratchDefaults() -> UserDefaults {
-        UserDefaults(suiteName: "test.fasttab.customViews.\(UUID().uuidString)")!
+        TestDefaults.make("test.fasttab.customViews")
     }
 
     @Test func storePersistsAcrossInstances() {

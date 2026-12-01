@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 import WebKit
 import UIKit
 @testable import FastTabMobile
@@ -9,17 +10,15 @@ import UIKit
 @MainActor
 final class ReaderHeadingFontTests: XCTestCase {
 
-    private var suite: UserDefaults!
-    private var suiteName: String!
+    private var suite: TestDefaults!
 
     override func setUp() {
         super.setUp()
-        suiteName = "ReaderHeadingFontTests.\(UUID().uuidString)"
-        suite = UserDefaults(suiteName: suiteName)!
+        suite = TestDefaults.make("ReaderHeadingFontTests")
     }
 
     override func tearDown() {
-        suite.removePersistentDomain(forName: suiteName)
+        suite = nil // frees the suite: TestDefaults deletes it
         super.tearDown()
     }
 

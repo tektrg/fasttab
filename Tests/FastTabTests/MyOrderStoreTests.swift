@@ -1,13 +1,12 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 
 struct MyOrderStoreTests {
     @MainActor
     @Test func persistenceAndReloadPreservesOrder() {
-        let suiteName = "test.fasttab.myorder.persist.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.persist")
 
         let store1 = MyOrderStore(defaults: defaults)
         let tabA = BrowserSearchResult(title: "A", url: "https://a.com", browserName: "Google Chrome", type: .tab, timestamp: Date())
@@ -27,9 +26,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func secondClosePermanentlyDeletesSlot() {
-        let suiteName = "test.fasttab.myorder.close.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.close")
 
         let store = MyOrderStore(defaults: defaults)
         let tabA = BrowserSearchResult(title: "A", url: "https://a.com", browserName: "Google Chrome", type: .tab, timestamp: Date(), isPinned: true)
@@ -49,9 +46,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func closeSlotOnUnpinnedTabDeletesImmediately() {
-        let suiteName = "test.fasttab.myorder.closeunpinned.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.closeunpinned")
 
         let store = MyOrderStore(defaults: defaults)
         let tabA = BrowserSearchResult(title: "A", url: "https://a.com", browserName: "Google Chrome", type: .tab, timestamp: Date(), isPinned: false)
@@ -66,9 +61,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func togglePinSlotPromotesToTopAndUnpinGhostDeletes() {
-        let suiteName = "test.fasttab.myorder.togglepin.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.togglepin")
 
         let store = MyOrderStore(defaults: defaults)
         var pinCalls: [(BrowserSearchResult, Bool)] = []
@@ -111,9 +104,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func dragGuardPreventsReconcileMutation() {
-        let suiteName = "test.fasttab.myorder.drag.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.drag")
 
         let store = MyOrderStore(defaults: defaults)
         let tabA = BrowserSearchResult(title: "A", url: "https://a.com", browserName: "Google Chrome", type: .tab, timestamp: Date())
@@ -132,9 +123,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func reopenGhostSlotInvokesTabReopenerAndClearsTombstone() {
-        let suiteName = "test.fasttab.myorder.reopen.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.reopen")
 
         let store = MyOrderStore(defaults: defaults)
         var cancelledBrowser: String?
@@ -169,9 +158,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func reorderSlotWithinPinnedSectionPreservesPinnedState() {
-        let suiteName = "test.fasttab.myorder.reorder.pinned.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.reorder.pinned")
 
         let store = MyOrderStore(defaults: defaults)
         var pinCalls: [(BrowserSearchResult, Bool)] = []
@@ -207,9 +194,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func reorderSlotAcrossBoundaryUpdatesPinnedState() {
-        let suiteName = "test.fasttab.myorder.reorder.boundary.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.reorder.boundary")
 
         let store = MyOrderStore(defaults: defaults)
         var pinCalls: [(BrowserSearchResult, Bool)] = []
@@ -255,9 +240,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func ghostRevivalPreservesPinnedStateInStore() {
-        let suiteName = "test.fasttab.myorder.ghost.pin.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.ghost.pin")
 
         let store = MyOrderStore(defaults: defaults)
         var pinCalls: [(BrowserSearchResult, Bool)] = []
@@ -296,9 +279,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func nonExtensionBrowserDoesNotTriggerErroneousTabPinnerOnReconcile() {
-        let suiteName = "test.fasttab.myorder.nonextension.pin.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.nonextension.pin")
 
         let store = MyOrderStore(defaults: defaults)
         var pinCalls: [(BrowserSearchResult, Bool)] = []
@@ -335,9 +316,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func urlsMatchSupportsTrailingSlashAndRedirectsInStore() {
-        let suiteName = "test.fasttab.myorder.urlsmatch.store.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.urlsmatch.store")
 
         let store = MyOrderStore(defaults: defaults)
         let tab = BrowserSearchResult(title: "Root", url: "https://example.com/", browserName: "Google Chrome", type: .tab, timestamp: Date(), tabID: 501, isPinned: true)
@@ -361,9 +340,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func pinningTabAbsentFromSlotsCreatesPinnedSlot() {
-        let suiteName = "test.fasttab.myorder.absentpin.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.absentpin")
 
         let store = MyOrderStore(defaults: defaults)
         #expect(store.slots.isEmpty)
@@ -378,9 +355,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func safariTabPinnedInternallyPersistsAcrossReconciliation() {
-        let suiteName = "test.fasttab.myorder.safari.persist.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.safari.persist")
 
         let store = MyOrderStore(defaults: defaults)
         let safariTab = BrowserSearchResult(title: "Hacker News", url: "https://news.ycombinator.com", browserName: "Safari", type: .tab, timestamp: Date(), tabID: nil, isPinned: false)
@@ -405,9 +380,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func unconfirmedChromiumTabPinnedInternallyPersistsAcrossReconciliation() {
-        let suiteName = "test.fasttab.myorder.chrome.unconfirmed.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.chrome.unconfirmed")
 
         let store = MyOrderStore(defaults: defaults)
         let chromeTab = BrowserSearchResult(title: "Docs", url: "https://docs.google.com", browserName: "Google Chrome", type: .tab, timestamp: Date(), tabID: 101, isPinned: false)
@@ -427,9 +400,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func tabPinnedInFastTabPersistsEvenIfBrowserReportsUnpinnedAndOnlyUnpinsViaFastTab() {
-        let suiteName = "test.fasttab.myorder.chrome.appowned.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.chrome.appowned")
 
         let store = MyOrderStore(defaults: defaults)
         // Tab starts natively pinned in browser
@@ -452,9 +423,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func duplicateURLsWithDistinctTabIDsDoNotCrossContaminatePinStatus() {
-        let suiteName = "test.fasttab.myorder.chrome.duplicates.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.chrome.duplicates")
 
         let store = MyOrderStore(defaults: defaults)
         let tab1 = BrowserSearchResult(title: "Docs 1", url: "https://docs.google.com", browserName: "Google Chrome", type: .tab, timestamp: Date(), tabID: 101, isPinned: false)
@@ -475,9 +444,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func confirmedChromiumTabReconciledWithAppleScriptPollPreservesPin() {
-        let suiteName = "test.fasttab.myorder.chrome.applescript.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.chrome.applescript")
 
         let store = MyOrderStore(defaults: defaults)
         let chromeTab = BrowserSearchResult(title: "Docs", url: "https://docs.google.com", browserName: "Google Chrome", type: .tab, timestamp: Date(), tabID: 101, isPinned: true)
@@ -511,9 +478,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func ghostRevivalUnderAppleScriptPollPreservesConfirmedInBrowserAndPins() {
-        let suiteName = "test.fasttab.myorder.ghost.applescript.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.ghost.applescript")
 
         let store = MyOrderStore(defaults: defaults)
         let chromeTab = BrowserSearchResult(title: "Work", url: "https://work.com", browserName: "Google Chrome", type: .tab, timestamp: Date(), tabID: 55, isPinned: true)
@@ -544,9 +509,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func setSlotPinnedUpdatesExistingSlotWhenTabIDChanged() {
-        let suiteName = "test.fasttab.myorder.tabidswap.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.tabidswap")
 
         let store = MyOrderStore(defaults: defaults)
         let notionURL = "https://app.notion.com/p/UX-Consolidated-Live-Feedback-09-April-onwards-88ddcc150a784e70bb44fa007b75a194"
@@ -579,9 +542,7 @@ struct MyOrderStoreTests {
 
     @MainActor
     @Test func loadSlotsDeduplicatesStoredDuplicateSlots() {
-        let suiteName = "test.fasttab.myorder.storeddups.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("test.fasttab.myorder.storeddups")
 
         let notionURL = "https://app.notion.com/p/UX-Consolidated-Live-Feedback-09-April-onwards-88ddcc150a784e70bb44fa007b75a194"
         let slot1 = OrderedTabSlot(

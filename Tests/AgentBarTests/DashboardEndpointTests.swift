@@ -1,12 +1,11 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import AgentBar
 
 struct DashboardEndpointTests {
     private func makeDefaults() -> UserDefaults {
-        let suiteName = "test.agentbar.endpoint.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defaults.removePersistentDomain(forName: suiteName)
+        let defaults = TestDefaults.make("test.agentbar.endpoint")
         return defaults
     }
 

@@ -81,7 +81,7 @@ final class ReaderPerfGatesTests: XCTestCase {
 
         for i in 1...100 { vm.updateScrollProgress(Double(i) * 0.005) }
         XCTAssertEqual(vm.persistCount - base, 0)
-        try await Task.sleep(for: .milliseconds(350))
+        await vm.waitForPendingPersist()
         XCTAssertEqual(vm.persistCount - base, 1)
     }
 }

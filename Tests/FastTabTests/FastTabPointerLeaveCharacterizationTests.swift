@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import IndieTestSupport
 import IndieCommandBar
 import Testing
 @testable import FastTab
@@ -24,7 +25,7 @@ struct FastTabPointerLeaveCharacterizationTests {
     /// the pointer rests outside the bar for keyboard users. A held shortcut modifier holds it,
     /// now through the shared rule's modifier hook (Fast Tab's own gate no longer knows about keys).
     @MainActor @Test func aHeldShortcutModifierHoldsTheBarThroughTheSharedHook() {
-        let defaults = UserDefaults(suiteName: "FastTabPointerLeaveHook-\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("FastTabPointerLeaveHook")
         let store = ShortcutStore(defaults: defaults)
         store.update(keyCode: 12, modifiers: .option, keyName: "Q")
         let notHeldByFastTab = FastTabPointerLeaveGates.isHeld(isFloating: false, isVisible: true, editorHoldsBar: false, hasPanel: true)
@@ -65,7 +66,7 @@ struct FastTabPointerLeaveCharacterizationTests {
 
     /// The mouse taking over mid-cycle (a real move inside the bar) drops the release-to-open.
     @MainActor @Test func pointerTakeoverCancelsTheKeyboardCycle() {
-        let defaults = UserDefaults(suiteName: "FastTabPointerTakeover-\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("FastTabPointerTakeover")
         let store = ShortcutStore(defaults: defaults)
         store.update(keyCode: 12, modifiers: .option, keyName: "Q")
         let commits = CommitCounter()
@@ -86,7 +87,7 @@ struct FastTabPointerLeaveCharacterizationTests {
 
     /// The live check reads the configured shortcut's modifiers: ⌥ for ⌥Q, ⌃ for ⌃Tab.
     @MainActor @Test func liveModifierCheckMatchesTheConfiguredShortcut() {
-        let defaults = UserDefaults(suiteName: "FastTabPointerLeaveHeld-\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("FastTabPointerLeaveHeld")
         let store = ShortcutStore(defaults: defaults)
         store.update(keyCode: 12, modifiers: .option, keyName: "Q")
         #expect(store.isAnyShortcutModifierHeld(in: [.option]))

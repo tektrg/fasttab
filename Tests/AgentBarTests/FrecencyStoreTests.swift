@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 import IndieCommandBar
 @testable import AgentBar
@@ -7,9 +8,7 @@ struct FrecencyStoreTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func freshStore() -> FrecencyStore {
-        let suite = "AgentBarTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+        let defaults = TestDefaults.make("AgentBarTests")
         return FrecencyStore(defaults: defaults)
     }
 
@@ -45,8 +44,7 @@ struct FrecencyStoreTests {
     }
 
     @Test func corruptDataLoadsAsEmpty() {
-        let suite = "AgentBarTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
+        let defaults = TestDefaults.make("AgentBarTests")
         defaults.set(Data("not json".utf8), forKey: FrecencyStore.defaultsKey)
         #expect(FrecencyStore(defaults: defaults).load(now: now).isEmpty)
     }

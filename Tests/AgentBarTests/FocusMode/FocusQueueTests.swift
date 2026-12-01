@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import AgentBar
 
@@ -165,14 +166,14 @@ struct FocusTextFitTests {
 
 struct FocusHotkeyTests {
     @Test func defaultIsOptionShiftF() {
-        let defaults = UserDefaults(suiteName: "FocusHotkeyTests-\(UUID())")!
+        let defaults = TestDefaults.make("FocusHotkeyTests")
         #expect(FocusHotkey.configured(defaults: defaults) == FocusHotkey.standard)
         #expect(FocusHotkey.standard.displayName == "⌥⇧F")
         #expect(FocusHotkey.standard != AgentHotkeyConfig.standard)
     }
 
     @Test func savesUnderItsOwnKeys() {
-        let defaults = UserDefaults(suiteName: "FocusHotkeyTests-\(UUID())")!
+        let defaults = TestDefaults.make("FocusHotkeyTests")
         let custom = AgentHotkeyConfig(keyCode: 40, modifiers: [.command, .option], keyName: "K")
         FocusHotkey.save(custom, to: defaults)
         #expect(FocusHotkey.configured(defaults: defaults) == custom)

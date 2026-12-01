@@ -4,6 +4,7 @@ import IndieLibKit
 import IndieShareSync
 import IndieSharing
 import XCTest
+import IndieTestSupport
 @testable import FastTabMobile
 
 /// The admission test of the L1 sharing move: Fast Tab adopts `IndieAccount` +
@@ -23,7 +24,7 @@ final class FastTabSharingAdoptionTests: XCTestCase {
         let session: AccountSession
         let library: FastTabLibraryWriter
         let sharing: FastTabSharing
-        let defaultsSuiteName: String
+        let defaults: TestDefaults // freed with the phone: TestDefaults deletes the suite
     }
 
     override func setUp() async throws {
@@ -32,15 +33,13 @@ final class FastTabSharingAdoptionTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        for phone in phones { UserDefaults.standard.removePersistentDomain(forName: phone.defaultsSuiteName) }
         phones = []
         stubServer = nil
     }
 
     private func signedInPhone(_ person: TwoPhoneShareServer.Person) async throws -> Phone {
         let keychain = InMemoryKeychain()
-        let suiteName = "fasttab-sharing-tests.\(person.displayName)-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        let defaults = TestDefaults.make("fasttab-sharing-tests.\(person.displayName)")
         let session = AccountSession(
             apiClient: stubServer.makeClient(sessionToken: nil, keychain: keychain), keychain: keychain,
             appSlug: IndieAccountConfiguration.fastTab.appSlug, userDefaults: defaults)
@@ -54,7 +53,7 @@ final class FastTabSharingAdoptionTests: XCTestCase {
         await sharing.accountChanged(signedInUserID: session.profile?.userID)
         await sharing.coordinator.refreshAll()
 
-        let phone = Phone(person: person, session: session, library: library, sharing: sharing, defaultsSuiteName: suiteName)
+        let phone = Phone(person: person, session: session, library: library, sharing: sharing, defaults: defaults)
         phones.append(phone)
         return phone
     }

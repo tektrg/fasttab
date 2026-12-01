@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 import AppKit
 import IndieCommandBar
@@ -9,7 +10,9 @@ import IndieCommandBar
 /// changed it and so rely on the old *registered* (never stored) ⌘⇧Space default.
 @MainActor
 struct ShortcutDefaultMigrationTests {
-    let suiteName = "test.fasttab.shortcut.default.\(UUID().uuidString)"
+    /// One suite per test (Swift Testing makes a fresh instance per test); removed when the test ends.
+    let suite = TestDefaults.make("ShortcutDefaultMigrationTests")
+    var suiteName: String { suite.suiteName }
 
     func scratch() -> UserDefaults {
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -19,10 +22,7 @@ struct ShortcutDefaultMigrationTests {
     /// A second handle on the same suite with no registration domain: only stored values show.
     func stored() -> UserDefaults { UserDefaults(suiteName: suiteName)! }
 
-    func cleanUp() { UserDefaults().removePersistentDomain(forName: suiteName) }
-
     @Test func freshInstallGetsControlTab() {
-        defer { cleanUp() }
         let store = ShortcutStore(defaults: scratch())
         #expect(store.keyCode == 48)
         #expect(store.modifiers == [.control])
@@ -34,7 +34,6 @@ struct ShortcutDefaultMigrationTests {
     }
 
     @Test func freshInstallKeepsControlTabAfterOnboardingCompletes() {
-        defer { cleanUp() }
         _ = ShortcutStore(defaults: scratch())
         stored().set(true, forKey: "onboarding.v1.completed")
         let relaunched = ShortcutStore(defaults: stored())
@@ -43,7 +42,6 @@ struct ShortcutDefaultMigrationTests {
     }
 
     @Test func existingInstallOnTheUnstoredDefaultKeepsCommandShiftSpace() {
-        defer { cleanUp() }
         let defaults = scratch()
         defaults.set(true, forKey: "onboarding.v1.completed")
         let store = ShortcutStore(defaults: defaults)
@@ -61,7 +59,6 @@ struct ShortcutDefaultMigrationTests {
     /// and a 1.4+ install whose onboarding was quit mid-way never did either — but both ran on
     /// ⌘⇧Space. Every build up to 1.3 wrote `launchAtLogin.didInitialize` on its first launch.
     @Test func preOnboardingInstallKeepsCommandShiftSpace() {
-        defer { cleanUp() }
         let defaults = scratch()
         defaults.set(true, forKey: "launchAtLogin.didInitialize")
         let store = ShortcutStore(defaults: defaults)
@@ -72,7 +69,6 @@ struct ShortcutDefaultMigrationTests {
 
     @Test(arguments: [true, false])
     func explicitlyStoredShortcutIsUntouched(onboarded: Bool) {
-        defer { cleanUp() }
         let defaults = scratch()
         defaults.set(onboarded, forKey: "onboarding.v1.completed")
         defaults.set(12, forKey: "shortcut.keyCode")
@@ -85,7 +81,6 @@ struct ShortcutDefaultMigrationTests {
     }
 
     @Test func recordingAShortcutAfterMigrationStillWins() {
-        defer { cleanUp() }
         let store = ShortcutStore(defaults: scratch())
         store.update(keyCode: 12, modifiers: [.option], keyName: "Q")
         let relaunched = ShortcutStore(defaults: stored())

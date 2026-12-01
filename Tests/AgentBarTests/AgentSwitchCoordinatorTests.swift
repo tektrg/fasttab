@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 import IndieCommandBar
 @testable import AgentBar
@@ -47,8 +48,7 @@ struct AgentSwitchCoordinatorTests {
     ])
 
     private func makeRig() -> Rig {
-        let suite = "AgentBarTests.\(UUID().uuidString)"
-        let store = FrecencyStore(defaults: UserDefaults(suiteName: suite)!)
+        let store = FrecencyStore(defaults: TestDefaults.make("AgentBarTests"))
         let model = AgentPanelModel(store: store, now: { F.now })
         model.receive(snapshot)
         let source = FakeStatusSource()

@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 import IndieCommandBar
@@ -224,7 +225,7 @@ private func keywordsRow(_ fields: String...) -> String {
 
 @MainActor
 @Test func storePersistsAndMergesUserAliases() {
-    let defaults = UserDefaults(suiteName: "FastTabTests.searchAlias.\(UUID().uuidString)")!
+    let defaults = TestDefaults.make("FastTabTests.searchAlias")
     let store = SearchAliasStore(defaults: defaults)
 
     #expect(store.upsertUserAlias(keyword: "JIRA", displayName: "Work Jira", urlTemplate: "https://msv-tech.atlassian.net/browse/%s"))
@@ -240,7 +241,7 @@ private func keywordsRow(_ fields: String...) -> String {
 
 @MainActor
 @Test func storeRejectsAliasWithNoPlaceholderOrBadScheme() {
-    let defaults = UserDefaults(suiteName: "FastTabTests.searchAlias.\(UUID().uuidString)")!
+    let defaults = TestDefaults.make("FastTabTests.searchAlias")
     let store = SearchAliasStore(defaults: defaults)
 
     #expect(store.upsertUserAlias(keyword: "x", displayName: "", urlTemplate: "https://example.com/home") == false)
@@ -250,7 +251,7 @@ private func keywordsRow(_ fields: String...) -> String {
 
 @MainActor
 @Test func triggerKeysDefaultToBothAndPersistAnEmptySelection() {
-    let defaults = UserDefaults(suiteName: "FastTabTests.searchAlias.\(UUID().uuidString)")!
+    let defaults = TestDefaults.make("FastTabTests.searchAlias")
     let store = SearchAliasStore(defaults: defaults)
     #expect(store.triggerKeys == Set(SearchAliasTriggerKey.allCases))
 

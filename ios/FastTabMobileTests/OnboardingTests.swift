@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 import FastTabSync
 @testable import FastTabMobile
 
@@ -90,9 +91,8 @@ final class OnboardingTests: XCTestCase {
     // MARK: - Completion flag
 
     private func makeDefaults() -> UserDefaults {
-        let suiteName = "OnboardingTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("OnboardingTests")
+        addTeardownBlock { _ = defaults } // keep the suite alive for the whole test
         return defaults
     }
 

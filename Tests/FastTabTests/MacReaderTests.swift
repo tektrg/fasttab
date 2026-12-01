@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 @testable import FastTabSync
@@ -14,7 +15,7 @@ struct MacReaderTests {
 
     private func makeStore() -> FastTabListStore {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let defaults = UserDefaults(suiteName: "MacReaderTests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("MacReaderTests")
         return FastTabListStore(fileStore: FastTabListFileStore(fileURL: dir.appendingPathComponent("list.json"),
                                                                  defaults: defaults),
                                 now: { self.now })

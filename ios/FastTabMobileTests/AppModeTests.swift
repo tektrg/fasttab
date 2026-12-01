@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 @testable import FastTabMobile
 
 /// Reader only vs Mac companion: stored mode, upgrade migration, one-way auto-switch,
@@ -7,9 +8,8 @@ import XCTest
 final class AppModeTests: XCTestCase {
 
     private func makeStore() -> AppModeStore {
-        let suiteName = "AppModeTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        addTeardownBlock { defaults.removePersistentDomain(forName: suiteName) }
+        let defaults = TestDefaults.make("AppModeTests")
+        addTeardownBlock { _ = defaults } // keep the suite alive for the whole test
         return AppModeStore(defaults: defaults)
     }
 

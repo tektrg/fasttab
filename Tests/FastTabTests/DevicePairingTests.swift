@@ -1,6 +1,7 @@
 import Testing
 import CloudKit
 import Foundation
+import IndieTestSupport
 @testable import FastTab
 @testable import FastTabSync
 
@@ -89,7 +90,7 @@ struct DevicePairingTests {
 
     @MainActor
     private func makeStore() -> (PairedPhoneStore, UserDefaults) {
-        let defaults = UserDefaults(suiteName: "DevicePairingTests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("DevicePairingTests")
         return (PairedPhoneStore(defaults: defaults, now: now), defaults)
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 
@@ -22,9 +23,7 @@ struct CustomViewStoredFormatTests {
     """#
 
     private func scratchDefaults() -> UserDefaults {
-        let name = "CustomViewStoredFormatTests.\(UUID().uuidString)"
-        let d = UserDefaults(suiteName: name)!
-        d.removePersistentDomain(forName: name)
+        let d = TestDefaults.make("CustomViewStoredFormatTests")
         return d
     }
 

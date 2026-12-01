@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Testing
 @testable import FastTab
 import IndieCommandBar
@@ -11,7 +12,7 @@ struct EdgeRevealPreferenceTests {
     private static let styleKey = "FastTab.edgeReveal.style"
 
     private func scratchDefaults(_ values: [String: Any]) -> UserDefaults {
-        let defaults = UserDefaults(suiteName: "test.fasttab.edgeReveal.\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("test.fasttab.edgeReveal")
         values.forEach { defaults.set($1, forKey: $0) }
         return defaults
     }

@@ -1,5 +1,6 @@
 import JavaScriptCore
 import XCTest
+import IndieTestSupport
 import IndieTextCleanup
 import IndieTranscripts
 @testable import FastTabMobile
@@ -77,7 +78,7 @@ final class TranscriptCleanupSessionTests: XCTestCase {
 
     override func setUp() async throws {
         directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        defaults = UserDefaults(suiteName: UUID().uuidString)
+        defaults = TestDefaults.make("TranscriptCleanupSessionTests")
         defaults.set(true, forKey: TranscriptCleanupPreference.defaultsKey) // opted in; off is tested below
     }
 
@@ -135,7 +136,7 @@ final class TranscriptCleanupSessionTests: XCTestCase {
     }
 
     func testOffByDefaultMeansNoWorkNoToggleAndOriginals() async throws {
-        let fresh = UserDefaults(suiteName: UUID().uuidString)!
+        let fresh = TestDefaults.make("TranscriptCleanupSessionTests")
         let model = FakeModel()
         let cleanup = TranscriptCleanupSession(videoID: "vid", originals: ["one two"], cleaner: model, canClean: true,
                                                store: TranscriptCleanupStore(directory: directory), defaults: fresh,
@@ -151,7 +152,7 @@ final class TranscriptCleanupSessionTests: XCTestCase {
     }
 
     func testOptingInMidReadStartsAndOptingOutStopsAndShowsOriginals() async throws {
-        let off = UserDefaults(suiteName: UUID().uuidString)!
+        let off = TestDefaults.make("TranscriptCleanupSessionTests")
         let cleanup = TranscriptCleanupSession(videoID: "vid", originals: ["one two"], cleaner: FakeModel(), canClean: true,
                                                store: TranscriptCleanupStore(directory: directory), defaults: off,
                                                isAppActive: { true })

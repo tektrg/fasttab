@@ -66,6 +66,9 @@ enum LiveTabReader {
         lastAudibleSeenAt: inout [String: Date],
         onBackendFinished: (@Sendable (_ browserName: String, _ tabs: [BrowserSearchResult]) async -> Void)? = nil
     ) async -> (tabs: [BrowserSearchResult], unreadableBrowsers: Set<String>) {
+        // `onBackendFinished` streams each readable browser's tabs as soon as its
+        // read completes (fast first paint). Unreadable reads are not streamed:
+        // the handler replaces that browser's cached tabs, which would blank them.
         if backends.isEmpty { return ([], []) }
 
         let liveTabs: [BrowserSearchResult]
@@ -103,10 +106,10 @@ enum LiveTabReader {
                 }
                 var all: [(browserName: String, outcome: LiveTabFetchOutcome, updates: [String: Date])] = []
                 for await item in group {
-                    all.append(item)
-                    if let onBackendFinished, case .fetched(let backendTabs) = item.outcome, !backendTabs.isEmpty, all.count < backends.count {
-                        await onBackendFinished(item.browserName, backendTabs)
+                    if item.outcome != .unreadable, let onBackendFinished {
+                        await onBackendFinished(item.browserName, item.outcome.tabs)
                     }
+                    all.append(item)
                 }
                 return all
             }

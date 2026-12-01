@@ -1,4 +1,5 @@
 import AppKit
+import IndieTestSupport
 import IndieOnboarding
 import SwiftUI
 import Testing
@@ -12,7 +13,7 @@ import FastTabSync
 @MainActor
 struct OnboardingIPhoneStepTests {
     private func fittingHeight(downloadURL: URL?, pairedPhones: [SyncedDevice] = [], in layout: OnboardingLayout) -> CGFloat {
-        let defaults = UserDefaults(suiteName: "OnboardingIPhoneStepTests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("OnboardingIPhoneStepTests")
         let store = PairedPhoneStore(defaults: defaults)
         store.record(pairedPhones)
         return FastTabStepFit.fittingHeight(of: OnboardingIPhoneStep(downloadURL: downloadURL, pairedPhoneStore: store, onContinue: {}), in: layout)

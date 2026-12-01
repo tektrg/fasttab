@@ -1,4 +1,5 @@
 import Foundation
+import IndieTestSupport
 import Combine
 import Testing
 import IndieCommandBar
@@ -11,14 +12,13 @@ extension CommandBarViewStoreTests {
         customViews: [CustomView] = [],
         configure: (UserDefaults) -> Void = { _ in }
     ) -> (CommandBarViewStore, CustomViewStore, () -> Void) {
-        let suiteName = "test.fasttab.viewstore.custom.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
+        let defaults = TestDefaults.make("test.fasttab.viewstore.custom")
         defaults.set(true, forKey: "onboarding.v1.completed")
         let customStore = CustomViewStore(defaults: defaults)
         for view in customViews { customStore.add(view) }
         configure(defaults)
         let store = CommandBarViewStore(defaults: defaults, customViewStore: customStore)
-        return (store, customStore, { defaults.removePersistentDomain(forName: suiteName) })
+        return (store, customStore, { withExtendedLifetime(defaults) {} })
     }
 }
 
@@ -259,11 +259,10 @@ struct CustomViewPageModelTests {
     }
 
     func makeStore(_ views: [CustomView]) -> (CustomViewStore, () -> Void) {
-        let suite = "test.fasttab.customviewpage.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
+        let defaults = TestDefaults.make("test.fasttab.customviewpage")
         let store = CustomViewStore(defaults: defaults)
         for v in views { store.add(v) }
-        return (store, { defaults.removePersistentDomain(forName: suite) })
+        return (store, { withExtendedLifetime(defaults) {} })
     }
 
     @Test func activationEvaluatesAndGroupsWithOffsets() async throws {

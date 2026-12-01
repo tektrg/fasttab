@@ -1,4 +1,5 @@
 import XCTest
+import IndieTestSupport
 @testable import FastTabMobile
 
 // MARK: - Fakes
@@ -448,19 +449,19 @@ final class ParadeeSpeechEngineTests: XCTestCase {
         url: URL(string: "https://e.com")!)
 
     private func controller(offered: Bool, configure: (ReaderReadingSettingsStore) -> Void = { _ in })
-        -> (ReadAloudController, String) {
-        let suite = "ParadeeSpeechEngineTests.\(UUID().uuidString)"
-        let store = ReaderReadingSettingsStore(local: UserDefaults(suiteName: suite)!, cloud: nil, isCloudSyncEnabled: false)
+        -> (ReadAloudController, TestDefaults) {
+        let defaults = TestDefaults.make("ParadeeSpeechEngineTests")
+        let store = ReaderReadingSettingsStore(local: defaults, cloud: nil, isCloudSyncEnabled: false)
         configure(store)
         let controller = ReadAloudController(engine: device, paradeeEngine: { _ in self.engine },
                                              settingsStore: store, integratesWithSystem: false,
                                              isNaturalVoiceEntitled: { false }, isParadeeOffered: { offered })
-        return (controller, suite)
+        return (controller, defaults)
     }
 
     func testEnglishArticleReadsWithTheChosenParadeeVoiceWhenOffered() async {
-        let (controller, suite) = controller(offered: true) { $0.setParadeeVoice(.puck) }
-        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        let (controller, defaults) = controller(offered: true) { $0.setParadeeVoice(.puck) }
+        defer { withExtendedLifetime(defaults) {} }
         controller.start(article: english)
         await waitUntil { !self.renderer.rendered.isEmpty }
         XCTAssertEqual(renderer.voices.first, .puck)
@@ -470,10 +471,10 @@ final class ParadeeSpeechEngineTests: XCTestCase {
 
     func testEnglishArticleUsesTheDeviceVoiceWhenSwitchedOffOrNotOffered() async {
         for (offered, setting) in [(true, false), (false, true)] {
-            let (controller, suite) = controller(offered: offered) { $0.setParadeeVoiceEnabled(setting) }
+            let (controller, defaults) = controller(offered: offered) { $0.setParadeeVoiceEnabled(setting) }
             controller.start(article: english)
             controller.stop()
-            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+            withExtendedLifetime(defaults) {}
         }
         try? await Task.sleep(for: .milliseconds(30))
         XCTAssertEqual(device.runs.count, 2)
@@ -481,8 +482,8 @@ final class ParadeeSpeechEngineTests: XCTestCase {
     }
 
     func testNonEnglishArticleIsUntouched() async {
-        let (controller, suite) = controller(offered: true)
-        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        let (controller, defaults) = controller(offered: true)
+        defer { withExtendedLifetime(defaults) {} }
         controller.start(article: vietnamese)
         XCTAssertEqual(device.runs.count, 1)
         try? await Task.sleep(for: .milliseconds(30))

@@ -258,7 +258,19 @@ final class SyncService: NSObject, ObservableObject {
         current.save(to: stampURL)
     }
 
+    /// macOS gives a development-signed app (development profile: a device list) iCloud's
+    /// Development data whatever its entitlement says (cloudd log, 2026-12-01). Only Developer
+    /// ID / App Store signing honours the entitlement.
     nonisolated static func currentCloudKitEnvironment() -> CloudKitScope.Environment {
+        if let url = Bundle.main.url(forResource: "embedded", withExtension: "provisionprofile"),
+           let data = try? Data(contentsOf: url),
+           let start = data.range(of: Data("<?xml".utf8)),
+           let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+           let profile = try? PropertyListSerialization.propertyList(
+               from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
+           profile["ProvisionedDevices"] != nil {
+            return .development
+        }
         let task = SecTaskCreateFromSelf(nil)
         func value(_ key: String) -> CFTypeRef? {
             guard let task else { return nil }

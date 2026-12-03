@@ -444,7 +444,9 @@ class Deliverer:
                  write_note=None, attempt_lock=None):
         self.mappings, self.log, self.chiefs = mappings, log, chiefs
         self.chief_state, self.wake, self.mcp_factory = chief_state, wake, mcp_factory
-        self.helper, self.inbox, self.now, self.tz = helper, inbox, now, tz
+        self.helper, self.now, self.tz = helper, now, tz
+        # The inbox file name carries the date: stamp it with the same clock as the records.
+        self.inbox = (lambda repo, message: post_inbox(repo, message, now=now)) if inbox is post_inbox else inbox
         # Session kind: `sessions()` -> [{name, cwd, machine, rowId, busy}] (live rows);
         # `send(row, text)` -> the Send path's result dict; `write_note(row, path, text)` raises on failure.
         self.sessions, self.send, self.write_note = sessions, send, write_note

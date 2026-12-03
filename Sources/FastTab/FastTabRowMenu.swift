@@ -9,6 +9,7 @@ enum FastTabRowMenu {
     static let openInOtherBrowserPrefix = "openInOtherBrowser:"
     static let listBridgeID = "listBridge"
     static let pinID = "pin"
+    static let moveToNewWindowID = "moveToNewWindow"
 
     static func openInOtherBrowserActionID(for browserName: String) -> String {
         openInOtherBrowserPrefix + browserName
@@ -70,11 +71,15 @@ enum FastTabRowMenu {
         for result: BrowserSearchResult,
         bridge: FastTabListRowBridge?,
         offersPin: Bool,
-        otherBrowsers: [String] = []
+        otherBrowsers: [String] = [],
+        offersMoveToNewWindow: Bool = false
     ) -> [CommandBarRowAction] {
         var actions = [CommandBarRowAction(id: openID, title: openTitle(for: result), symbol: "arrow.up.right")]
         if result.type == .tab, result.isPinned, let submenu = otherBrowserMenuAction(browsers: otherBrowsers) {
             actions.append(submenu)
+        }
+        if offersMoveToNewWindow, FastTabMoveToNewWindow.browser(for: result) != nil {
+            actions.append(CommandBarRowAction(id: moveToNewWindowID, title: "Move Tab to New Window", symbol: "macwindow.badge.plus"))
         }
         if let bridge {
             let key = bridge == .moveToBookmarks ? "⌘D" : "⌘S"

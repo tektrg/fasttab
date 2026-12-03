@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import IndieCommandBar
+import IndieBrowserTabs
 
 extension ContentView {
     func clearKeyboardSwipe() {
@@ -135,6 +136,24 @@ extension ContentView {
     func performCopyLink(_ result: BrowserSearchResult) {
         appState.browserService.copyLinkToClipboard(result)
         showToastAndDismiss(FastTabSwipeActions.copiedToastText)
+    }
+
+    /// ⋯ › Move Tab to New Window. Apple Events and Accessibility block, so the move runs off the main
+    /// thread; the bar stays open until it ends, then hides (moved) or says why not.
+    func performMoveToNewWindow(_ result: BrowserSearchResult) {
+        guard let browser = FastTabMoveToNewWindow.browser(for: result) else { return }
+        let profiles = FastTabMoveToNewWindow.profiles(for: result)
+        Task {
+            let outcome = await Task.detached(priority: .userInitiated) {
+                BrowserTabDetacher.detach(browser: browser, window: result.windowIndex ?? 0, tab: result.tabIndex ?? 0,
+                                          url: result.url, profiles: profiles, system: MacBrowserTabDetachSystem())
+            }.value
+            if let feedback = FastTabMoveToNewWindow.feedback(for: outcome, browserName: result.browserName) {
+                showFeedback(feedback)
+            } else {
+                dismissCommandBar()
+            }
+        }
     }
 
     /// A Stack slot's copy action (⋯ › Copy URL, ⌘C): same toast as a result row.

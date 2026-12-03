@@ -173,22 +173,38 @@ struct ParkletChiefsSettingsView: View {
                 Text("Nothing delivered yet.").foregroundStyle(.secondary)
             }
             ForEach(Array(model.recent.enumerated()), id: \.offset) { _, delivery in
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack {
-                        Text(delivery.state.rawValue.capitalized)
-                            .foregroundStyle(delivery.state == .failed ? .red : delivery.state == .queued ? .orange
-                                             : delivery.state == .skipped ? .secondary : .green)
-                        Text("\(delivery.tag) → \(delivery.chief)")
-                        Spacer()
-                        Text(delivery.date, style: .relative).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Text("Item \(delivery.itemId)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    if let error = delivery.error {
-                        Text(error).font(.caption).foregroundStyle(delivery.state == .skipped ? .secondary : .red)
-                            .lineLimit(2)
-                    }
-                }
+                deliveryRow(delivery)
             }
+        }
+    }
+
+    private func deliveryRow(_ delivery: ParkletChiefDelivery) -> some View {
+        let stateColor: Color = Self.color(for: delivery.state)
+        let muted: Bool = delivery.state == .skipped || delivery.state == .unknown
+        let errorColor: Color = muted ? Color.secondary : Color.red
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(delivery.state.rawValue.capitalized)
+                    .foregroundStyle(stateColor)
+                Text("\(delivery.tag) → \(delivery.chief)")
+                Spacer()
+                Text(delivery.date, style: .relative).font(.caption).foregroundStyle(.secondary)
+            }
+            Text("Item \(delivery.itemId)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            if let error = delivery.error {
+                Text(error).font(.caption)
+                    .foregroundStyle(errorColor)
+                    .lineLimit(2)
+            }
+        }
+    }
+
+    private static func color(for state: ParkletChiefDelivery.State) -> Color {
+        switch state {
+        case .delivered: .green
+        case .queued: .orange
+        case .failed: .red
+        case .skipped, .unknown: .secondary
         }
     }
 }

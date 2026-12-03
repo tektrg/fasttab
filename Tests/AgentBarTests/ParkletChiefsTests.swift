@@ -163,7 +163,9 @@ private let loadedState = ParkletChiefsState(
          "suggestions": [{"tag": "project/fasttab", "chief": "fasttab-chief", "repo": "/r/cbm", "enabled": false}],
          "chiefs": [{"name": "side-chief", "repo": "/r/SideApp"}],
          "recent": [{"itemId": "i1", "tag": "project/sideapp", "chief": "side-chief", "state": "failed",
-                     "at": 1764547200.5, "error": "inbox missing", "woke": false}],
+                     "at": 1764547200.5, "error": "inbox missing", "woke": false},
+                    {"itemId": "i2", "tag": "project/parklet", "chief": "-", "state": "skipped",
+                     "at": 1764547100, "error": "no mapping for project/parklet", "woke": false}],
          "parkletReady": false, "parkletProblem": "AI access is off"}
         """
         let transport = ScriptedDashboardTransport { _ in .body(Data(json.utf8)) }
@@ -173,6 +175,7 @@ private let loadedState = ParkletChiefsState(
         #expect(state.chiefs == [.init(name: "side-chief", repo: "/r/SideApp")])
         #expect(state.recent.first?.state == .failed)
         #expect(state.recent.first?.error == "inbox missing")
+        #expect(state.recent.last?.state == .skipped)
         #expect(state.recent.first?.date == Date(timeIntervalSince1970: 1764547200.5))
         #expect(state.parkletReady == false)
         #expect(state.parkletProblem == "AI access is off")

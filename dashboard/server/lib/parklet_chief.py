@@ -434,6 +434,12 @@ def probe(mcp_factory, helper):
 
 # ── delivery (one owner) ───────────────────────────────────────────────────
 
+def _redeliverable(prev):
+    """A prior record that may be replaced by a fresh attempt: a skip (no mapping then) or a
+    failure that never reached the target."""
+    return prev.get("state") == "skipped" or (prev.get("state") == "failed" and not prev.get("inboxWritten"))
+
+
 class Deliverer:
     """`chiefs()` -> [{name, repo}] (roster); `chief_state(name, repo)` -> activity str or None
     (None = unknown/gone: no wake); `wake(name, repo, text)` -> {"ok": bool, ...};
@@ -464,7 +470,8 @@ class Deliverer:
         for tag in tags:
             m = by_tag.get(tag)
             if m is None or not m.get("enabled", True):
-                out.append({"tag": tag, "result": "skipped", "reason": "no enabled mapping"})
+                reason = (f"no mapping for {tag}" if m is None else f"mapping for {tag} is disabled")
+                out.append(self._skip(item_id, tag, reason))
                 continue
             try:
                 out.append(self._deliver_session(item_id, tag, m) if "session" in m
@@ -473,10 +480,20 @@ class Deliverer:
                 out.append({"tag": tag, "result": "failed", "reason": str(e)[:300]})
         return out
 
+    def _skip(self, item_id, tag, reason):
+        """A visible `skipped` row in Recent (never a silent drop). It never blocks a later
+        delivery: `_redeliverable` lets the note through once a mapping exists."""
+        with self.log.lock:
+            prev = self.log.get(item_id, tag)
+            if not prev or _redeliverable(prev):
+                self.log.put({"itemId": item_id, "tag": tag, "chief": "-", "state": "skipped",
+                              "at": self.now(), "error": reason, "woke": False, "inboxWritten": False})
+        return {"tag": tag, "result": "skipped", "reason": reason}
+
     def _claim(self, item_id, tag, chief):
         with self.log.lock:
             prev = self.log.get(item_id, tag)
-            if prev and not (prev.get("state") == "failed" and not prev.get("inboxWritten")):
+            if prev and not _redeliverable(prev):
                 return None
             rec = {"itemId": item_id, "tag": tag, "chief": chief, "state": "queued", "at": self.now(),
                    "error": None, "woke": False, "inboxWritten": False}
@@ -494,7 +511,7 @@ class Deliverer:
     def _deliver_session(self, item_id, tag, m):
         with self.log.lock:
             prev = self.log.get(item_id, tag)
-            if prev and not (prev.get("state") == "failed" and not prev.get("inboxWritten")):
+            if prev and not _redeliverable(prev):
                 return {"tag": tag, "result": "duplicate"}
             rec = {"itemId": item_id, "tag": tag, "chief": m["session"], "project": m["project"],
                    "kind": "session", "state": "queued", "at": self.now(), "createdAt": self.now(),

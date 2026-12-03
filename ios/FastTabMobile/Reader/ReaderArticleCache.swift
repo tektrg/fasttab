@@ -1,40 +1,36 @@
 import Foundation
 import CryptoKit
+import IndieArticleCache
 import UIKit
 
-/// Persistent, two-tier cache (in-memory + disk) for extracted `ReaderArticle` objects.
-/// Ensures reopening previously extracted links renders instantly without re-processing via Readability.js.
-/// Capped at 50 most recently accessed articles with LRU disk eviction.
+/// Persistent two-tier cache (memory + disk) for extracted `ReaderArticle`s, YouTube transcripts
+/// included, so reopening a link renders instantly. The disk tier is the shared
+/// `IndieArticleCache` (also used by the Mac reader): 30 days from the last open, size cap with
+/// least-recently-opened eviction, corrupt entries dropped, kept in Application Support so the OS
+/// does not purge it and app updates keep it.
 @MainActor
 public final class ReaderArticleCache: ObservableObject {
     public static let shared = ReaderArticleCache()
 
-    private static let maxEntries = 50
-    private static let indexDefaultsKey = "FastTabMobile.readerArticleCacheIndexV1"
-    /// Set once X posts cached before captioned-Article detection have been dropped.
-    private static let xPostsPurgedDefaultsKey = "FastTabMobile.readerArticleCacheXPurgedV1"
+    /// Older than this and a reopen also refreshes the article quietly in the background.
+    static let refreshAfter: TimeInterval = ArticleCache.defaultRefreshAfter
+
+    private static let legacyIndexDefaultsKey = "FastTabMobile.readerArticleCacheIndexV1"
+    private static let legacyDirectoryName = "FastTabReaderArticles"
 
     // Tier 1: In-memory dictionary for sub-millisecond access
     private var memoryCache: [String: ReaderArticle] = [:]
 
-    // Index tracking LRU access timestamps: [canonicalURL: lastAccessedAt]
-    private var accessIndex: [String: Date] = [:]
-
-    private let cacheDirectoryURL: URL
-    private let fileManager: FileManager
+    private let disk: ArticleCache
     private var memoryWarningObserver: NSObjectProtocol?
 
-    public init(fileManager: FileManager = .default) {
-        self.fileManager = fileManager
-        if let cachesDir = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first {
-            self.cacheDirectoryURL = cachesDir.appendingPathComponent("FastTabReaderArticles", isDirectory: true)
-        } else {
-            self.cacheDirectoryURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("FastTabReaderArticles", isDirectory: true)
-        }
-
-        try? fileManager.createDirectory(at: self.cacheDirectoryURL, withIntermediateDirectories: true)
-        loadIndex()
-        purgeStaleXPostsOnce()
+    public init(directory: URL? = nil, maxBytes: Int = ArticleCache.defaultMaxBytes,
+                clock: @escaping @Sendable () -> Date = { Date() }) {
+        let dir = directory ?? Self.defaultDirectory
+        let disk = ArticleCache(directory: dir, maxBytes: maxBytes, clock: clock)
+        self.disk = disk
+        if directory == nil { Self.migrateLegacyCache(into: disk) }
+        Task.detached(priority: .utility) { disk.purgeExpired() }
 
         // Evict in-memory tier under system memory pressure (disk tier remains intact)
         memoryWarningObserver = NotificationCenter.default.addObserver(
@@ -52,6 +48,12 @@ public final class ReaderArticleCache: ObservableObject {
         }
     }
 
+    static var defaultDirectory: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        return base.appendingPathComponent("FastTabReaderArticleCache", isDirectory: true)
+    }
+
     // MARK: - Public API
 
     /// Evicts Tier 1 (RAM) cache while preserving persistent Tier 2 (disk) storage.
@@ -59,35 +61,20 @@ public final class ReaderArticleCache: ObservableObject {
         memoryCache.removeAll()
     }
 
-    /// Retrieves a cached article for the given URL, if available.
-    /// Checks in-memory cache first, then falls back to disk. Updates last access timestamp.
+    /// Retrieves a cached article for the given URL, if available (memory, then disk).
+    /// Prefer `loadArticle(for:)` on the main thread: a cached page can be megabytes.
     public func article(for url: URL) -> ReaderArticle? {
         let key = canonical(url)
-
-        // Check in-memory first
         if let cached = memoryCache[key] {
-            recordAccess(key: key)
+            disk.touch(key: key)
             return cached
         }
-
-        // Check on disk
-        let fileURL = diskFileURL(for: key)
-        guard fileManager.fileExists(atPath: fileURL.path) else {
+        guard let hit = disk.load(key: key) else { return nil }
+        guard let article = Self.decode(hit.payload) else {
+            disk.remove(key: key)   // opens fine but is not an article: treat as corrupt
             return nil
         }
-
-        guard let data = try? Data(contentsOf: fileURL),
-              let article = try? JSONDecoder().decode(ReaderArticle.self, from: data) else {
-            // Corrupted or unreadable disk cache entry — remove it and clean index
-            try? fileManager.removeItem(at: fileURL)
-            accessIndex.removeValue(forKey: key)
-            saveIndex()
-            return nil
-        }
-
-        // Promote to memory cache
         memoryCache[key] = article
-        recordAccess(key: key)
         return article
     }
 
@@ -95,132 +82,103 @@ public final class ReaderArticleCache: ObservableObject {
     public func memoryArticle(for url: URL) -> ReaderArticle? {
         let key = canonical(url)
         guard let cached = memoryCache[key] else { return nil }
-        recordAccess(key: key)
+        let disk = disk
+        Task.detached(priority: .utility) { disk.touch(key: key) }
         return cached
     }
 
     /// Same as `article(for:)`, but reads and decodes the disk entry off the main thread.
-    /// Cached pages can be megabytes (inlined images), so a synchronous decode stalls the UI.
     public func loadArticle(for url: URL) async -> ReaderArticle? {
         if let cached = memoryArticle(for: url) { return cached }
         let key = canonical(url)
-        let fileURL = diskFileURL(for: key)
-        guard fileManager.fileExists(atPath: fileURL.path) else { return nil }
-        let decoded = await Task.detached(priority: .userInitiated) {
-            (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode(ReaderArticle.self, from: $0) }
+        let disk = disk
+        let decoded: ReaderArticle? = await Task.detached(priority: .userInitiated) {
+            guard let hit = disk.load(key: key) else { return nil }
+            guard let article = Self.decode(hit.payload) else {
+                disk.remove(key: key)
+                return nil
+            }
+            return article
         }.value
-        guard let article = decoded else {
-            // Corrupted or unreadable disk cache entry — remove it and clean index
-            try? fileManager.removeItem(at: fileURL)
-            accessIndex.removeValue(forKey: key)
-            saveIndex()
-            return nil
-        }
-        memoryCache[key] = article
-        recordAccess(key: key)
-        return article
+        if let decoded { memoryCache[key] = decoded }
+        return decoded
     }
 
-    /// Checks whether an article is already cached for the given URL without decoding full disk content if possible.
+    /// Checks whether an article is cached for the given URL (committed on disk, or in memory).
     public func hasCachedArticle(for url: URL) -> Bool {
         let key = canonical(url)
-        if memoryCache[key] != nil { return true }
-        return fileManager.fileExists(atPath: diskFileURL(for: key).path)
+        return memoryCache[key] != nil || disk.contains(key: key)
     }
 
-    /// Saves an extracted article to both in-memory and disk cache.
-    public func save(_ article: ReaderArticle) {
-        guard !article.isEmpty else { return }
+    /// The cached copy is old enough that a reopen should also re-fetch it in the background.
+    public func needsRefresh(_ article: ReaderArticle, now: Date = Date()) -> Bool {
+        now.timeIntervalSince(article.extractedAt) > Self.refreshAfter
+    }
+
+    /// A re-fetch may replace the cached copy unless it came back much smaller (a paywall
+    /// teaser or error page standing in for the real article). Empty is already refused by `save`.
+    nonisolated static func shouldAcceptRefresh(old: ReaderArticle, new: ReaderArticle) -> Bool {
+        guard !new.isEmpty else { return false }
+        return new.content.count * 2 >= old.content.count
+    }
+
+    /// Saves an extracted article to memory and disk. Returns true when the page content differs
+    /// from what was cached (false: same page, only the fetch time moved). Empty articles are never saved.
+    @discardableResult
+    public func save(_ article: ReaderArticle) -> Bool {
+        guard !article.isEmpty, let data = try? JSONEncoder().encode(article) else { return false }
         let key = canonical(article.url)
-
         memoryCache[key] = article
-        recordAccess(key: key)
-
-        // Write to disk
-        if let data = try? JSONEncoder().encode(article) {
-            let fileURL = diskFileURL(for: key)
-            try? data.write(to: fileURL, options: .atomic)
-        }
-
-        evictIfNeeded()
-        saveIndex()
+        let tag = Self.contentTag(article)
+        if case .stored(let changed) = disk.store(key: key, payload: data, contentTag: tag) { return changed }
+        return false
     }
 
     /// Removes a cached article for the given URL from both memory and disk.
     public func remove(for url: URL) {
         let key = canonical(url)
         memoryCache.removeValue(forKey: key)
-        accessIndex.removeValue(forKey: key)
-        let fileURL = diskFileURL(for: key)
-        try? fileManager.removeItem(at: fileURL)
-        saveIndex()
+        disk.remove(key: key)
     }
 
     /// Clears all cached articles from both memory and disk.
     public func clear() {
         memoryCache.removeAll()
-        accessIndex.removeAll()
-        try? fileManager.removeItem(at: cacheDirectoryURL)
-        try? fileManager.createDirectory(at: cacheDirectoryURL, withIntermediateDirectories: true)
-        saveIndex()
+        disk.clear()
     }
 
     // MARK: - Internal Helpers
 
-    private func canonical(_ url: URL) -> String {
-        url.readerCanonicalKey
+    private func canonical(_ url: URL) -> String { url.readerCanonicalKey }
+
+    private nonisolated static func decode(_ data: Data) -> ReaderArticle? {
+        guard let article = try? JSONDecoder().decode(ReaderArticle.self, from: data), !article.isEmpty else { return nil }
+        return article
     }
 
-    private func diskFileURL(for key: String) -> URL {
-        let hash = SHA256.hash(data: Data(key.utf8))
-        let filename = hash.compactMap { String(format: "%02x", $0) }.joined() + ".json"
-        return cacheDirectoryURL.appendingPathComponent(filename)
+    /// What "the page changed" means: title + body, not the fetch time.
+    nonisolated static func contentTag(_ article: ReaderArticle) -> String {
+        SHA256.hash(data: Data((article.title + "\u{1}" + article.content).utf8))
+            .map { String(format: "%02x", $0) }.joined()
     }
 
-    private func recordAccess(key: String) {
-        accessIndex[key] = Date()
-        saveIndex()
-    }
-
-    private func evictIfNeeded() {
-        guard accessIndex.count > Self.maxEntries else { return }
-
-        // Sort by last accessed date ascending (oldest first)
-        let sorted = accessIndex.sorted { $0.value < $1.value }
-        let toRemoveCount = accessIndex.count - Self.maxEntries
-        let keysToRemove = sorted.prefix(toRemoveCount).map { $0.key }
-
-        for key in keysToRemove {
-            memoryCache.removeValue(forKey: key)
-            accessIndex.removeValue(forKey: key)
-            let fileURL = diskFileURL(for: key)
-            try? fileManager.removeItem(at: fileURL)
+    /// One-time move of the pre-2026-12 cache (Caches folder, no expiry, 50-entry cap, index in
+    /// UserDefaults) into the shared cache, so nobody re-waits after the update. X posts are
+    /// skipped: that old cache purged them for a caption bug and they must re-extract.
+    private static func migrateLegacyCache(into disk: ArticleCache) {
+        let fm = FileManager.default
+        guard let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+        let legacy = caches.appendingPathComponent(legacyDirectoryName, isDirectory: true)
+        guard fm.fileExists(atPath: legacy.path) else { return }
+        UserDefaults.standard.removeObject(forKey: legacyIndexDefaultsKey)
+        Task.detached(priority: .utility) {
+            let files = (try? FileManager.default.contentsOfDirectory(at: legacy, includingPropertiesForKeys: nil)) ?? []
+            for file in files where file.pathExtension == "json" {
+                guard let data = try? Data(contentsOf: file), let article = decode(data),
+                      !ReaderExtractor.isTwitterURL(article.url) else { continue }
+                disk.store(key: article.url.readerCanonicalKey, payload: data, contentTag: contentTag(article))
+            }
+            try? FileManager.default.removeItem(at: legacy)
         }
-    }
-
-    /// X Articles posted with a caption used to be cached as caption + cover image, no body.
-    /// Drop every cached X post once so they re-extract with the Article check.
-    private func purgeStaleXPostsOnce() {
-        guard !UserDefaults.standard.bool(forKey: Self.xPostsPurgedDefaultsKey) else { return }
-        for key in accessIndex.keys {
-            guard let url = URL(string: key), ReaderExtractor.isTwitterURL(url) else { continue }
-            accessIndex.removeValue(forKey: key)
-            try? fileManager.removeItem(at: diskFileURL(for: key))
-        }
-        saveIndex()
-        UserDefaults.standard.set(true, forKey: Self.xPostsPurgedDefaultsKey)
-    }
-
-    private func loadIndex() {
-        guard let data = UserDefaults.standard.data(forKey: Self.indexDefaultsKey),
-              let decoded = try? JSONDecoder().decode([String: Date].self, from: data) else {
-            return
-        }
-        accessIndex = decoded
-    }
-
-    private func saveIndex() {
-        guard let encoded = try? JSONEncoder().encode(accessIndex) else { return }
-        UserDefaults.standard.set(encoded, forKey: Self.indexDefaultsKey)
     }
 }

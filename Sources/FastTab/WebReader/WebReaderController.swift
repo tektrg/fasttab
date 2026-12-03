@@ -230,7 +230,7 @@ final class WebReaderController: NSObject, ObservableObject {
 
     private func makeInput() -> WebSnapshotInput {
         let listItems = FastTabListStore.shared.items
-        let cache = MacReaderArticleCache(directory: MacReaderArticleCache.defaultDirectory)
+        let cache = MacReaderArticleCache.shared
         var urls = listItems.map(\.url)
         urls += latestTabs.map(\.url)
         var seen = Set<String>()

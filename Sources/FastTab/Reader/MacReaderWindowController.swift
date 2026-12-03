@@ -19,7 +19,7 @@ final class MacReaderModel: ObservableObject {
 
     let url: URL
     let progressSink: MacReaderProgressSink
-    private let cache = MacReaderArticleCache(directory: MacReaderArticleCache.defaultDirectory)
+    private let cache = MacReaderArticleCache.shared
 
     /// Counts a reread (read count) once the page has loaded with its starting position.
     private let readSession: MacReadSessionTracker
@@ -38,8 +38,11 @@ final class MacReaderModel: ObservableObject {
 
     func load() async {
         let urlString = url.absoluteString
-        var article = cache.article(forURL: urlString)
-        if article == nil {
+        var article: MacReaderArticle?
+        if let hit = cache.lookup(forURL: urlString) {
+            article = hit.article
+            if hit.needsRefresh { refreshQuietly(hit.article) }
+        } else {
             article = try? await MacReaderExtractor.extract(url: url)
             if let article { cache.store(article, forURL: urlString) }
         }
@@ -55,6 +58,16 @@ final class MacReaderModel: ObservableObject {
         let html = MacReaderPage.html(template: template, article: article, initialProgress: progress,
                                       highlights: MacReaderPage.highlights(forURL: urlString, in: synced))
         content = .article(html: html, baseURL: article.url)
+    }
+
+    /// The open article is never swapped (reading position stays); the cache gets the new copy for the next open.
+    private func refreshQuietly(_ cached: MacReaderArticle) {
+        let url = url, cache = cache
+        Task.detached(priority: .utility) {
+            guard let fresh = try? await MacReaderExtractor.extract(url: url),
+                  MacReaderArticleCache.shouldAcceptRefresh(old: cached, new: fresh) else { return }
+            cache.store(fresh, forURL: url.absoluteString)
+        }
     }
 
     func openInBrowser() {

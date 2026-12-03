@@ -14,6 +14,7 @@ let indieSettings: Target.Dependency = .product(name: "IndieSettings", package: 
 let indieFeedbackUI: Target.Dependency = .product(name: "IndieFeedbackUI", package: "indielibkit")
 let indieFeedback: Target.Dependency = .product(name: "IndieFeedback", package: "indielibkit")
 let indieComments: Target.Dependency = .product(name: "IndieComments", package: "indielibkit")
+let indieArticleCache: Target.Dependency = .product(name: "IndieArticleCache", package: "indielibkit")
 let indieTable: Target.Dependency = .product(name: "IndieTable", package: "indielibkit")
 let indieMCP: Target.Dependency = .product(name: "IndieMCP", package: "indielibkit")
 let indieSharing: Target.Dependency = .product(name: "IndieSharing", package: "indielibkit")
@@ -98,6 +99,7 @@ let package = Package(
         .executableTarget(
             name: "FastTab",
             dependencies: [
+                indieArticleCache,
                 indieSettings,
                 indieUpdate,
                 indieOnboarding,
@@ -136,7 +138,7 @@ let package = Package(
         ),
         .testTarget(
             name: "FastTabTests",
-            dependencies: ["FastTab", "FastTabSync", "FastTabReader", "FastTabWebReader", "FastTabMCP", "ReadingConnector", indieSharing, indieBrowserTabs, indieCommandBar, indieSearch, indieSavedViews, indieMetrics, indieMotion, indieEdgeReveal, indieComments, indieTable, indieMCP, indieUpdate, indieTestSupport,
+            dependencies: ["FastTab", "FastTabSync", "FastTabReader", "FastTabWebReader", "FastTabMCP", "ReadingConnector", indieSharing, indieArticleCache, indieBrowserTabs, indieCommandBar, indieSearch, indieSavedViews, indieMetrics, indieMotion, indieEdgeReveal, indieComments, indieTable, indieMCP, indieUpdate, indieTestSupport,
                            .product(name: "GRDB", package: "GRDB.swift")]
         ),
         .testTarget(

@@ -423,62 +423,70 @@ final class ReaderTests: XCTestCase {
         }
     }
 
-    func testReaderArticleCacheLRUEvictionCap50() {
-        let cache = ReaderArticleCache.shared
-
-        // Save 52 articles
-        for i in 1...52 {
-            let article = ReaderArticle(
-                title: "Article \(i)",
-                content: "<p>Content \(i)</p>",
-                url: URL(string: "https://example.com/article-\(i)")!
-            )
-            cache.save(article)
-        }
-
-        // Articles 1 and 2 should be evicted (oldest)
-        XCTAssertNil(cache.article(for: URL(string: "https://example.com/article-1")!))
-        XCTAssertNil(cache.article(for: URL(string: "https://example.com/article-2")!))
-
-        // Articles 3 through 52 should be present
-        for i in 3...52 {
-            let article = cache.article(for: URL(string: "https://example.com/article-\(i)")!)
-            XCTAssertNotNil(article, "Article \(i) should still be in cache")
-            XCTAssertEqual(article?.title, "Article \(i)")
-        }
+    private func tempCacheDir() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("ReaderCacheTests-\(UUID().uuidString)")
     }
 
-    func testReaderArticleCacheLRUAccessOrderPreservation() {
-        let cache = ReaderArticleCache.shared
+    private func article(_ n: Int, body: String? = nil) -> ReaderArticle {
+        ReaderArticle(title: "Article \(n)", content: body ?? "<p>Content \(n)</p>",
+                      url: URL(string: "https://example.com/article-\(n)")!)
+    }
 
-        // Save 50 articles
-        for i in 1...50 {
-            let article = ReaderArticle(
-                title: "Article \(i)",
-                content: "<p>Content \(i)</p>",
-                url: URL(string: "https://example.com/article-\(i)")!
-            )
-            cache.save(article)
-        }
+    func testReaderArticleCacheSizeCapEvictsLeastRecentlyOpened() {
+        let dir = tempCacheDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let body = String(repeating: "x", count: 1_000)
+        // Each entry is ~1.2 KB of JSON; the cap holds about three.
+        let cache = ReaderArticleCache(directory: dir, maxBytes: 4_000)
+        for i in 1...3 { cache.save(article(i, body: body)) }
+        _ = cache.article(for: article(1).url)               // 1 is now the freshest
+        cache.clearMemoryTier()
+        cache.save(article(4, body: body))                    // over the cap: 2 is the oldest
+        XCTAssertNil(cache.article(for: article(2).url))
+        XCTAssertNotNil(cache.article(for: article(1).url))
+        XCTAssertNotNil(cache.article(for: article(4).url))
+    }
 
-        // Access article 1 to promote its recency
-        let article1 = cache.article(for: URL(string: "https://example.com/article-1")!)
-        XCTAssertNotNil(article1)
+    func testReaderArticleCacheOpensAfterRelaunchAndExpiresAfter30DaysUnused() {
+        let dir = tempCacheDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        final class Clock: @unchecked Sendable { var now = Date() }
+        let clock = Clock()
+        let first = ReaderArticleCache(directory: dir, clock: { clock.now })
+        first.save(article(1))
+        clock.now.addTimeInterval(29 * 86_400)
+        let relaunched = ReaderArticleCache(directory: dir, clock: { clock.now })   // fresh memory tier
+        XCTAssertEqual(relaunched.article(for: article(1).url)?.title, "Article 1")  // restarts the clock
+        clock.now.addTimeInterval(29 * 86_400)
+        XCTAssertNotNil(ReaderArticleCache(directory: dir, clock: { clock.now }).article(for: article(1).url))
+        clock.now.addTimeInterval(31 * 86_400)
+        XCTAssertNil(ReaderArticleCache(directory: dir, clock: { clock.now }).article(for: article(1).url))
+    }
 
-        // Save article 51 — should evict article 2 (oldest unaccessed), NOT article 1
-        let article51 = ReaderArticle(
-            title: "Article 51",
-            content: "<p>Content 51</p>",
-            url: URL(string: "https://example.com/article-51")!
-        )
-        cache.save(article51)
+    func testReaderArticleCacheSaveReportsWhetherThePageChanged() {
+        let dir = tempCacheDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let cache = ReaderArticleCache(directory: dir)
+        let url = article(1).url
+        XCTAssertTrue(cache.save(ReaderArticle(title: "T", content: "<p>a</p>", url: url, extractedAt: Date(timeIntervalSince1970: 1))))
+        XCTAssertFalse(cache.save(ReaderArticle(title: "T", content: "<p>a</p>", url: url, extractedAt: Date(timeIntervalSince1970: 2))))
+        XCTAssertTrue(cache.save(ReaderArticle(title: "T", content: "<p>b</p>", url: url)))
+    }
 
-        // Article 1 is preserved because it was recently accessed
-        XCTAssertNotNil(cache.article(for: URL(string: "https://example.com/article-1")!))
-        // Article 2 was evicted as the least recently used
-        XCTAssertNil(cache.article(for: URL(string: "https://example.com/article-2")!))
-        // Article 51 is present
-        XCTAssertNotNil(cache.article(for: URL(string: "https://example.com/article-51")!))
+    func testQuietRefreshNeverReplacesAnArticleWithAMuchShorterOne() {
+        let old = article(1, body: String(repeating: "x", count: 1_000))
+        XCTAssertTrue(ReaderArticleCache.shouldAcceptRefresh(old: old, new: article(1, body: String(repeating: "y", count: 900))))
+        XCTAssertFalse(ReaderArticleCache.shouldAcceptRefresh(old: old, new: article(1, body: "<p>Subscribe to read</p>")))
+        XCTAssertFalse(ReaderArticleCache.shouldAcceptRefresh(old: old, new: article(1, body: "  ")))
+    }
+
+    func testArticleOlderThanADayAsksForQuietRefresh() {
+        let cache = ReaderArticleCache(directory: tempCacheDir())
+        let fresh = ReaderArticle(title: "T", content: "<p>a</p>", url: article(1).url)
+        let stale = ReaderArticle(title: "T", content: "<p>a</p>", url: article(1).url,
+                                  extractedAt: Date().addingTimeInterval(-2 * 86_400))
+        XCTAssertFalse(cache.needsRefresh(fresh))
+        XCTAssertTrue(cache.needsRefresh(stale))
     }
 
     func testReaderArticleCacheEmptyArticleNotSaved() {
@@ -508,16 +516,12 @@ final class ReaderTests: XCTestCase {
         cache.save(article)
         XCTAssertTrue(cache.hasCachedArticle(for: url))
 
-        // Directly overwrite the disk cache file with corrupted non-JSON data
-        let cachesDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
-        let dirURL = cachesDir.appendingPathComponent("FastTabReaderArticles", isDirectory: true)
-
-        let key = url.readerCanonicalKey
-        let hash = SHA256.hash(data: Data(key.utf8))
-        let filename = hash.compactMap { String(format: "%02x", $0) }.joined() + ".json"
-        let fileURL = dirURL.appendingPathComponent(filename)
-
-        try? Data("CORRUPTED_NON_JSON_DATA".utf8).write(to: fileURL)
+        // Directly overwrite the stored payload with corrupted data (same folder the shared cache uses)
+        let dirURL = ReaderArticleCache.defaultDirectory
+        for file in (try? FileManager.default.contentsOfDirectory(at: dirURL, includingPropertiesForKeys: nil)) ?? []
+        where file.pathExtension == "payload" {
+            try? Data("CORRUPTED_NON_JSON_DATA".utf8).write(to: file)
+        }
 
         // A new cache instance checking this URL should gracefully return nil and remove corrupted file
         let freshCache = ReaderArticleCache()
@@ -592,16 +596,12 @@ final class ReaderTests: XCTestCase {
         XCTAssertEqual(reloaded?.title, "Memory Pressure Title")
     }
 
-    func testNormalCacheMissDoesNotWriteToUserDefaults() {
-        UserDefaults.standard.removeObject(forKey: "FastTabMobile.readerArticleCacheIndexV1")
-        let cache = ReaderArticleCache()
-        let nonExistentURL = URL(string: "https://example.com/never-cached-article")!
-
-        let result = cache.article(for: nonExistentURL)
-        XCTAssertNil(result)
-
-        // Normal cache miss should NOT write index to UserDefaults
-        XCTAssertNil(UserDefaults.standard.data(forKey: "FastTabMobile.readerArticleCacheIndexV1"))
+    func testNormalCacheMissWritesNothingToDisk() {
+        let dir = tempCacheDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let cache = ReaderArticleCache(directory: dir)
+        XCTAssertNil(cache.article(for: URL(string: "https://example.com/never-cached-article")!))
+        XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: dir.path))?.count ?? 0, 0)
     }
 
     func testViewModelInstantLoadFromCacheInLoadInitialState() {

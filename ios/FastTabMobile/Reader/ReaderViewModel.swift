@@ -185,6 +185,7 @@ public final class ReaderViewModel: ObservableObject {
         // off the main thread in `extractIfNeeded`.
         if case .idle = loadState, let cached = accepted(articleCache.memoryArticle(for: url)) {
             loadState = .loaded(cached)
+            refreshQuietlyIfStale(cached)
         }
     }
 
@@ -196,6 +197,7 @@ public final class ReaderViewModel: ObservableObject {
             if let cached = accepted(await articleCache.loadArticle(for: url)) {
                 if case .loaded = loadState { return }
                 loadState = .loaded(cached)
+                refreshQuietlyIfStale(cached)
                 return
             }
             guard case .idle = loadState else { return }
@@ -212,6 +214,23 @@ public final class ReaderViewModel: ObservableObject {
             loadState = .loaded(article)
         } catch {
             loadState = .failed(error)
+        }
+    }
+
+    private var quietRefreshTask: Task<Void, Never>?
+
+    /// A cached article older than a day opens at once, then is re-fetched in the background and
+    /// the cache updated for the NEXT open. The open article is never swapped, so the reading
+    /// position cannot jump. Offline, failed or much-shorter results (paywall teaser) change nothing.
+    private func refreshQuietlyIfStale(_ cached: ReaderArticle) {
+        guard quietRefreshTask == nil, url != ReaderSampleArticle.url,
+              articleCache.needsRefresh(cached) else { return }
+        quietRefreshTask = Task { [weak self] in
+            guard let self else { return }
+            defer { quietRefreshTask = nil }
+            guard let fresh = try? await loadArticle(),
+                  ReaderArticleCache.shouldAcceptRefresh(old: cached, new: fresh) else { return }
+            articleCache.save(fresh)
         }
     }
 

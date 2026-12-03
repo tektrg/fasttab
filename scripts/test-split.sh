@@ -94,7 +94,7 @@ run_suite() {
     log="${log_dir}/${name}.${attempt}.log"
     step "${name}: attempt ${attempt} (timeout ${limit}s)"
     set +e
-    timeout "${limit}" swift test --skip-build "${test_extra[@]}" --filter "${name}" 2>&1 | tee "${log}"
+    timeout "${limit}" swift test --skip-build ${test_extra[@]+"${test_extra[@]}"} --filter "${name}" 2>&1 | tee "${log}"
     rc=${PIPESTATUS[0]}
     set -e
     kill_leftover_helpers

@@ -16,7 +16,9 @@ set -euo pipefail
 # exit code.
 #
 # Usage:
-#   scripts/test-split.sh [checkout-dir]
+#   scripts/test-split.sh [checkout-dir [suite ...]]
+#   Suites (FastTabTests, AgentBarTests): default both. Naming one builds only that test target,
+#   so a compile break in the other app does not block it.
 # Leak guard: snapshots test-looking files in ~/Library/Preferences before the run
 # and fails if new ones are left behind (IndieLibKit scripts/prefs-leak-check;
 # tests must use IndieTestSupport `TestDefaults`). Test results are still printed.
@@ -28,6 +30,9 @@ die() { echo "ERROR: $*" >&2; exit 2; }
 step() { echo "==> $*"; }
 
 dir="${1:-${PWD}}"
+shift || true
+suites=("$@")
+(( ${#suites[@]} )) || suites=(FastTabTests AgentBarTests)
 [[ -d "${dir}" ]] || die "no such directory: ${dir}"
 dir="$(cd -P "${dir}" && pwd)"
 [[ -f "${dir}/Package.swift" ]] || die "${dir} has no Package.swift"
@@ -66,7 +71,8 @@ kill_leftover_helpers() {
 # 1. Build ---------------------------------------------------------------------
 step "Building tests in ${dir} (timeout 900s)"
 set +e
-timeout 900 swift build --build-tests 2>&1 | tee "${log_dir}/build.log"
+if (( $# == 0 )) && [[ "${#suites[@]}" -eq 2 ]]; then build_args=(--build-tests); else build_args=(); for t in "${suites[@]}"; do build_args+=(--target "$t"); done; fi
+timeout 900 swift build "${build_args[@]}" 2>&1 | tee "${log_dir}/build.log"
 build_rc=${PIPESTATUS[0]}
 set -e
 if (( build_rc != 0 )); then
@@ -116,8 +122,13 @@ run_suite() {
   [[ "${verdict}" == "PASS" ]] || failed=1
 }
 
-run_suite FastTabTests 500
-run_suite AgentBarTests 240
+for suite in "${suites[@]}"; do
+  case "${suite}" in
+    FastTabTests) run_suite FastTabTests 500 ;;
+    AgentBarTests) run_suite AgentBarTests 240 ;;
+    *) die "unknown suite: ${suite}" ;;
+  esac
+done
 
 # 3. Summary -------------------------------------------------------------------
 step "Summary (${dir})"

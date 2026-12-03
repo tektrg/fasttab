@@ -183,6 +183,14 @@ private let loadedState = ParkletChiefsState(
         #expect(transport.requests.first?.value(forHTTPHeaderField: "X-AgentBar") == "1")
     }
 
+    /// A state this build doesn't know (added by a newer dashboard) must never blank the screen.
+    @Test func unknownDeliveryStateDecodesAsUnknown() throws {
+        let json = #"{"itemId": "i3", "tag": "project/x", "chief": "c", "state": "some-future-state", "at": 1, "woke": false}"#
+        let delivery = try JSONDecoder().decode(ParkletChiefDelivery.self, from: Data(json.utf8))
+        #expect(delivery.state == .unknown)
+        #expect(ParkletChiefDelivery.State.skipped.rawValue == "skipped")
+    }
+
     @Test func putSendsMappingsAndReads400Error() async throws {
         let transport = ScriptedDashboardTransport { _ in
             .body(Data(#"{"ok": false, "error": "tag must start with project/"}"#.utf8), statusCode: 400)

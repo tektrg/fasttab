@@ -112,6 +112,14 @@ struct ParkletChiefDelivery: Codable, Equatable, Sendable {
     enum State: String, Codable, Sendable {
         /// `skipped`: no (enabled) mapping for the tag when the note arrived; `error` says why.
         case delivered, queued, failed, skipped
+        /// Any state a newer dashboard sends that this build doesn't know. Never throws, so a new
+        /// server state can't fail the whole `GET /api/parklet-chiefs` decode and blank the screen.
+        case unknown
+
+        init(from decoder: Decoder) throws {
+            let raw = try decoder.singleValueContainer().decode(String.self)
+            self = State(rawValue: raw) ?? .unknown
+        }
     }
 
     var itemId: String

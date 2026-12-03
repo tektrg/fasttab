@@ -314,6 +314,9 @@ extension ContentView {
                 onOpenInOtherBrowser: { targetBrowser in
                     dismissCommandBar()
                     myOrderStore.openSlotInBrowser(matching: result, targetBrowserName: targetBrowser)
+                },
+                onMoveToNewWindow: FastTabMoveToNewWindow.browser(for: result) == nil ? nil : {
+                    performMoveToNewWindow(result)
                 }
             )
             .contentShape(Rectangle())

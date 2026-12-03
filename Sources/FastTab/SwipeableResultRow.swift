@@ -25,6 +25,8 @@ struct SwipeableResultRow: View {
     var otherBrowserNames: [String] = []
     /// Called with the chosen browser name when the user picks "Open in Other Browser".
     var onOpenInOtherBrowser: ((String) -> Void)? = nil
+    /// "Move Tab to New Window"; nil hides it (see `FastTabMoveToNewWindow.browser(for:)`).
+    var onMoveToNewWindow: (() -> Void)? = nil
 
     @AppStorage(CommandBarAppearance.resultRowStyleKey) private var rowStyle: ResultRowStyle = .minimal
 
@@ -50,7 +52,8 @@ struct SwipeableResultRow: View {
                 onPin: onPin,
                 onFastTabListBridge: onFastTabListBridge,
                 otherBrowserNames: otherBrowserNames,
-                onOpenInOtherBrowser: onOpenInOtherBrowser
+                onOpenInOtherBrowser: onOpenInOtherBrowser,
+                onMoveToNewWindow: onMoveToNewWindow
             )
         }
     }
@@ -70,6 +73,7 @@ private struct ResultRowView: View {
     var onFastTabListBridge: (() -> Void)? = nil
     var otherBrowserNames: [String] = []
     var onOpenInOtherBrowser: ((String) -> Void)? = nil
+    var onMoveToNewWindow: (() -> Void)? = nil
 
     @State private var isHovering = false
     @Environment(\.isCompactCommandBar) private var isCompact
@@ -186,7 +190,8 @@ private struct ResultRowView: View {
             for: result,
             bridge: onFastTabListBridge == nil ? nil : fastTabListBridge,
             offersPin: onPin != nil,
-            otherBrowsers: onOpenInOtherBrowser == nil ? [] : otherBrowserNames
+            otherBrowsers: onOpenInOtherBrowser == nil ? [] : otherBrowserNames,
+            offersMoveToNewWindow: onMoveToNewWindow != nil
         )
     }
 
@@ -199,6 +204,7 @@ private struct ResultRowView: View {
         case FastTabRowMenu.openID: onSelect()
         case FastTabRowMenu.listBridgeID: onFastTabListBridge?()
         case FastTabRowMenu.pinID: onPin?()
+        case FastTabRowMenu.moveToNewWindowID: onMoveToNewWindow?()
         case CommandBarRowAction.copyID: onCopy()
         default: break
         }

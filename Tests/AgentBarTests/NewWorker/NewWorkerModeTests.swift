@@ -162,6 +162,14 @@ struct NewWorkerModeTests {
         #expect(rig.model.newWorkerSelectedFolderName == "chief-aptus")
     }
 
+    @Test func folderFilterIgnoresSeparatorsCaseAndAccents() async {
+        let rig = await enteredRig()
+        for typed in ["chief aptus", "CHIEF-APTUS", "chiefaptus", "aptus chief"] {
+            rig.model.query = typed
+            #expect(rig.model.newWorkerFolders.map(\.name) == ["chief-aptus"], "\(typed)")
+        }
+    }
+
     @Test func spaceAndTabStayInertOverTheFolderList() async {
         let rig = await enteredRig()
         #expect(!rig.model.togglePeek())

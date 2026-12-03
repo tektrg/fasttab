@@ -163,8 +163,19 @@ func historySearchSQLPredicate(query: String, urlColumn: String, titleColumn: St
             let localhostPattern = sqlStringExpression(for: historySearchGlobPattern(for: "localhost"))
             return "(\(urlColumn) GLOB \(pattern) OR \(urlColumn) GLOB \(localhostPattern) OR \(titleColumn) GLOB \(pattern))"
         }
+        // A long word may also span the separators of one column ("opshub" finds "Ops Hub"), the
+        // same rule as `foldedKeys`. Only evaluated when the plain GLOBs fail.
+        if word.count >= searchSpanMinimumLength {
+            return "(\(urlColumn) GLOB \(pattern) OR \(titleColumn) GLOB \(pattern)"
+                + " OR \(separatorFreeSQL(urlColumn)) GLOB \(pattern) OR \(separatorFreeSQL(titleColumn)) GLOB \(pattern))"
+        }
         return "(\(urlColumn) GLOB \(pattern) OR \(titleColumn) GLOB \(pattern))"
     }.joined(separator: " AND ")
+}
+
+/// `column` with the characters that separate words removed, as a SQL expression.
+private func separatorFreeSQL(_ column: String) -> String {
+    [" ", "-", "_", ".", "/", "|", ":", ","].reduce(column) { "replace(\($0), '\($1)', '')" }
 }
 
 // MARK: - History page identity

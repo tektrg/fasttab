@@ -190,6 +190,17 @@ func titlesMatchingInSQLite(query: String, rows: [(title: String, url: String)])
     #expect(try titlesMatchingInSQLite(query: "DON HANG", rows: rows).count == 2)
 }
 
+@Test func sqliteJoinedLongWordFindsSeparatedTitle() async throws {
+    let rows = [
+        ("Realtime orders | Ops Hub", "https://example.com/a"),
+        ("bi-hub overview", "https://example.com/b"),
+        ("Parklet notes", "https://example.com/c")
+    ]
+    #expect(try titlesMatchingInSQLite(query: "opshub", rows: rows) == ["Realtime orders | Ops Hub", "bi-hub overview"])
+    // Short words never span a separator.
+    #expect(try titlesMatchingInSQLite(query: "ib", rows: rows).isEmpty)
+}
+
 @Test func sqliteEmptyQueryReturnsEveryRow() async throws {
     let matched = try titlesMatchingInSQLite(
         query: "",

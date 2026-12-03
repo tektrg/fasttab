@@ -1,4 +1,5 @@
 import Foundation
+import IndieSearch
 
 /// **New worker mode** (`/new` + Return, the search row's "+", or the empty state's button): start a
 /// FRESH session in a persona's folder without asking Jev. Two steps, both typed into the one search
@@ -48,9 +49,9 @@ struct NewWorkerMode: Equatable {
     func visibleFolders(filter: String) -> [Persona] {
         guard case .loaded(let personas) = folders else { return [] }
         let online = personas.filter { !$0.offline }
-        let needle = filter.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty else { return online }
-        return online.filter { $0.name.localizedCaseInsensitiveContains(needle) }
+        let query = SearchBoxQuery(filter)
+        guard !query.isEverything else { return online }
+        return online.filter { query.matches([$0.name]) }
     }
 
     func selectedFolder(filter: String) -> Persona? {

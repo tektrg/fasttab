@@ -3925,8 +3925,48 @@ def _parklet_wake(name, repo, text):
     return _handle_reach_action("message", {"text": text, "confirm": True}, chief["rowId"], "parklet-to-chief")
 
 
+#: Screen/hook words that mean "mid-turn or blocked on the person": skip before writing anything
+#: (the Send path re-checks on a fresh read and answers needsConfirm when mid-turn).
+_PARKLET_BUSY_WORDS = {"active", "busy", "working", "needs_human", "blocked", "running"}
+#: The remote write rides in ONE ssh command string (the remote shell's argv cap is 128 KB).
+_PARKLET_REMOTE_NOTE_MAX = 100_000
+
+
+def _parklet_sessions():
+    """Every live agent row Agent Bar shows (local + remote herdr panes, Desktop rows):
+    [{name, cwd, machine, rowId, busy}]."""
+    out = []
+    for a in get_full_state().get("computed", {}).get("agents") or []:
+        row_id = resolve_agent_row_id(a)
+        if not a.get("label") or not row_id or not a.get("cwd"):
+            continue
+        word = str(session_actions.state_word(a) or "").lower()
+        out.append({"name": a["label"], "cwd": a["cwd"], "machine": a.get("machine") or "local",
+                    "rowId": row_id, "busy": word in _PARKLET_BUSY_WORDS})
+    return out
+
+
+def _parklet_send(row, text):
+    """Agent Bar's Send (POST /api/session/message), never with confirm: mid-turn = needsConfirm = retry."""
+    return _send_message_unless_compacting({"text": text}, row["rowId"], "parklet-to-agent")
+
+
+def _parklet_write_note(row, path, text):
+    machine = row.get("machine") or herdr_transport.LOCAL_MACHINE
+    if machine == herdr_transport.LOCAL_MACHINE:
+        parklet_chief.write_local_file(path, text)
+        return
+    if len(text.encode()) > _PARKLET_REMOTE_NOTE_MAX:
+        text = text.encode()[:_PARKLET_REMOTE_NOTE_MAX].decode(errors="ignore") + \
+            "\n\n[... cut: the note is longer than 100 KB; open it in Parklet for the rest]\n"
+    herdr_transport.remote_shell_text(
+        machine, 'set -e; mkdir -p "$(dirname "$1")"; printf \'%s\' "$2" > "$1.tmp"; mv "$1.tmp" "$1"',
+        repo_root=REPO_ROOT, machines=MACHINES, timeout=30, args=(path, text))
+
+
 PARKLET_CHIEFS = parklet_chief.Service(dashboard_config.CONFIG_HOME, _parklet_roster_chiefs,
-                                       _parklet_chief_state, _parklet_wake)
+                                       _parklet_chief_state, _parklet_wake, sessions=_parklet_sessions,
+                                       send=_parklet_send, write_note=_parklet_write_note)
 # The plugin (a child of this server via app_hook_events) finds us through this.
 os.environ.setdefault("CHIEF_DASHBOARD_PORT", str(PORT))
 
@@ -3977,6 +4017,7 @@ def main():
         lambda _agents, _screens: ROTATOR.on_screens(_live_agent_rows()))
     start_pollers()
     SAMPLER.start()
+    PARKLET_CHIEFS.start_retry_loop()
     apns_agent_push.start_observer(get_full_state, STOP)
     # Compact jobs the previous process left mid-run: loading the table (here,
     # before any listener binds) marks them active `restoringModel`, so their

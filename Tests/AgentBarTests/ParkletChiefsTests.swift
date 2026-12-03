@@ -23,9 +23,12 @@ private final class FakeParkletChiefsSource: ParkletChiefsSource, @unchecked Sen
 
 private let aptus = ParkletChiefMapping(tag: "project/aptusfit", chief: "aptus-chief", repo: "/r/AptusFit", enabled: true)
 private let fastTab = ParkletChiefMapping(tag: "project/fasttab", chief: "fasttab-chief", repo: "/r/command-bar-macos", enabled: false)
+private let worker = ParkletChiefMapping(tag: "project/jevdump", session: "zz-worker", project: "jevdump", enabled: true)
 private let loadedState = ParkletChiefsState(
-    mappings: [aptus], suggestions: [fastTab],
+    mappings: [aptus, worker], suggestions: [fastTab],
     chiefs: [.init(name: "aptus-chief", repo: "/r/AptusFit"), .init(name: "fasttab-chief", repo: "/r/command-bar-macos")],
+    sessions: [.init(name: "aptus-chief", project: "aptusfit", machines: ["local", "oracle"])],
+    targets: ["project/jevdump": .init(running: false)],
     recent: [], parkletReady: true, parkletProblem: nil)
 
 @MainActor
@@ -53,14 +56,14 @@ private let loadedState = ParkletChiefsState(
     @Test func loadFillsRowsAndSuggestions() async {
         let (model, _) = await loadedModel()
         #expect(model.phase == .loaded)
-        #expect(model.rows.map(\.mapping) == [aptus])
+        #expect(model.rows.map(\.mapping) == [aptus, worker])
         #expect(model.suggestions == [fastTab])
         #expect(!model.isDirty)
     }
 
     @Test func tagValidation() {
         func error(_ tag: String, chief: String = "c", among extra: [ParkletChiefMapping] = []) -> String? {
-            let m = ParkletChiefMapping(tag: tag, chief: chief, repo: "", enabled: true)
+            let m = ParkletChiefMapping(tag: tag, session: chief, project: "p", enabled: true)
             return ParkletChiefsModel.validationError(for: m, among: [m] + extra)
         }
         #expect(error("project/aptus") == nil)
@@ -69,6 +72,19 @@ private let loadedState = ParkletChiefsState(
         #expect(error("project/a b") != nil)
         #expect(error("project/aptus", chief: "") != nil)
         #expect(error("project/aptus", among: [ParkletChiefMapping(tag: "project/aptus", chief: "x", repo: "", enabled: true)]) != nil)
+        let unpicked = ParkletChiefMapping(tag: "project/x", target: nil, enabled: true)
+        #expect(ParkletChiefsModel.validationError(for: unpicked, among: [unpicked]) == "Pick a session.")
+    }
+
+    @Test func pickerOffersSessionsThenLegacyChiefs() async {
+        let (model, _) = await loadedModel()
+        #expect(model.targetOptions.map(\.label) == ["aptus-chief — aptusfit", "aptus-chief (chief inbox)", "fasttab-chief (chief inbox)"])
+    }
+
+    @Test func savedSessionTargetNotRunningIsFlagged() async {
+        let (model, _) = await loadedModel()
+        #expect(model.targetRunning(model.rows[0]) == nil)  // legacy chief: not applicable
+        #expect(model.targetRunning(model.rows[1]) == false)
     }
 
     @Test func addMappingStartsInvalidUntilFilledIn() async {
@@ -76,10 +92,10 @@ private let loadedState = ParkletChiefsState(
         model.addMapping()
         #expect(model.isDirty)
         #expect(!model.canSave)
-        let id = model.rows[1].id
-        model.rows[1].mapping.tag = "project/new"
-        model.setChief("fasttab-chief", for: id)
-        #expect(model.rows[1].mapping.repo == "/r/command-bar-macos")
+        let id = model.rows[2].id
+        model.rows[2].mapping.tag = "project/new"
+        model.setTarget(model.sessions[0].target, for: id)
+        #expect(model.rows[2].mapping.target == .session(name: "aptus-chief", project: "aptusfit"))
         #expect(model.canSave)
     }
 
@@ -88,7 +104,7 @@ private let loadedState = ParkletChiefsState(
         model.add(suggestion: fastTab)
         var expected = fastTab
         expected.enabled = true
-        #expect(model.rows.map(\.mapping) == [aptus, expected])
+        #expect(model.rows.map(\.mapping) == [aptus, worker, expected])
         #expect(model.suggestions.isEmpty)
         #expect(model.canSave)
     }
@@ -98,7 +114,7 @@ private let loadedState = ParkletChiefsState(
         model.add(suggestion: fastTab)
         await model.save()
         #expect(source.savedBodies.count == 1)
-        #expect(source.savedBodies[0].count == 2)
+        #expect(source.savedBodies[0].count == 3)
         #expect(model.saveStatus == .saved)
         #expect(!model.isDirty)
     }
@@ -111,8 +127,8 @@ private let loadedState = ParkletChiefsState(
         await model.save()
         #expect(model.saveStatus == .failed("unknown chief: ghost"))
         #expect(model.isDirty)
-        #expect(model.rows.count == 2)
-        model.rows[1].mapping.enabled = false
+        #expect(model.rows.count == 3)
+        model.rows[2].mapping.enabled = false
         #expect(model.saveStatus == .idle)
     }
 
@@ -131,7 +147,7 @@ private let loadedState = ParkletChiefsState(
     @Test func unsavedRowCannotBeTested() async {
         let (model, _) = await loadedModel()
         model.add(suggestion: fastTab)
-        #expect(!model.canTest(model.rows[1]))
+        #expect(!model.canTest(model.rows[2]))
     }
 }
 
@@ -195,6 +211,32 @@ private let loadedState = ParkletChiefsState(
 
         let ok = ScriptedDashboardTransport { _ in .body(Data(#"{"ok": true, "error": null}"#.utf8)) }
         guard case .success = await source(ok).testParkletChief(tag: "project/aptusfit") else { Issue.record("expected ok"); return }
+    }
+
+    @Test func sessionMappingWireShape() throws {
+        let data = try JSONEncoder().encode(worker)
+        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: AnyHashable])
+        #expect(object == ["tag": "project/jevdump", "session": "zz-worker", "project": "jevdump", "enabled": true])
+        let legacy = try #require(try JSONSerialization.jsonObject(with: try JSONEncoder().encode(aptus)) as? [String: AnyHashable])
+        #expect(legacy == ["tag": "project/aptusfit", "chief": "aptus-chief", "repo": "/r/AptusFit", "enabled": true])
+        #expect(try JSONDecoder().decode(ParkletChiefMapping.self, from: data) == worker)
+    }
+
+    @Test func decodesSessionsTargetsAndRecentProject() async throws {
+        let json = """
+        {"ok": true, "mappings": [{"tag": "project/jevdump", "session": "zz-worker", "project": "jevdump", "enabled": true}],
+         "sessions": [{"name": "zz-worker", "project": "jevdump", "machines": ["oracle"]}],
+         "targets": {"project/jevdump": {"running": false}},
+         "recent": [{"itemId": "i1", "tag": "project/jevdump", "chief": "zz-worker", "project": "jevdump",
+                     "state": "queued", "at": 1, "error": "target not running", "woke": false}],
+         "parkletReady": true}
+        """
+        let state = try await source(ScriptedDashboardTransport { _ in .body(Data(json.utf8)) }).parkletChiefs().get()
+        #expect(state.mappings == [worker])
+        #expect(state.sessions == [.init(name: "zz-worker", project: "jevdump", machines: ["oracle"])])
+        #expect(state.targets["project/jevdump"] == .init(running: false))
+        #expect(state.recent.first?.project == "jevdump")
+        #expect(state.recent.first?.error == "target not running")
     }
 
     @Test func connectionFailureIsUnreachable() async {

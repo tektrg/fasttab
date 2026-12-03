@@ -1,23 +1,110 @@
 import Foundation
 
-/// One "Parklet note tagged `project/<name>` → that project's chief" rule. The dashboard owns the store
+/// One "Parklet note tagged `project/<name>` → that session" rule. The dashboard owns the store
 /// (`~/.config/agent-dashboard/parklet-chiefs.json`); Agent Bar only reads and saves it over HTTP.
+/// Wire shapes: session `{tag, session, project, enabled}`; legacy chief `{tag, chief, repo, enabled}`.
 struct ParkletChiefMapping: Codable, Equatable, Sendable {
     static let tagPrefix = "project/"
 
+    /// Where the note goes. `session` = any agent session, followed BY NAME + project (checkout folder name,
+    /// lowercased) so a restarted session with the same name still receives. `chief` = a formal chief's
+    /// repo inbox (2026-12-01 mappings, kept working).
+    enum Target: Equatable, Hashable, Sendable {
+        case session(name: String, project: String)
+        case chief(name: String, repo: String)
+
+        var name: String {
+            switch self {
+            case .session(let name, _), .chief(let name, _): name
+            }
+        }
+
+        /// A stable picker tag.
+        var key: String {
+            switch self {
+            case .session(let name, let project): "s|\(project)|\(name)"
+            case .chief(let name, let repo): "c|\(repo)|\(name)"
+            }
+        }
+
+        var label: String {
+            switch self {
+            case .session(let name, let project): "\(name) — \(project)"
+            case .chief(let name, _): "\(name) (chief inbox)"
+            }
+        }
+    }
+
     var tag: String
-    /// Chief name from the dashboard's chief roster.
-    var chief: String
-    /// That chief's project root.
-    var repo: String
+    /// nil only while a new row is being filled in.
+    var target: Target?
     var enabled: Bool
+
+    init(tag: String, target: Target?, enabled: Bool) {
+        self.tag = tag
+        self.target = target
+        self.enabled = enabled
+    }
+
+    init(tag: String, session: String, project: String, enabled: Bool) {
+        self.init(tag: tag, target: .session(name: session, project: project), enabled: enabled)
+    }
+
+    init(tag: String, chief: String, repo: String, enabled: Bool) {
+        self.init(tag: tag, target: .chief(name: chief, repo: repo), enabled: enabled)
+    }
+
+    private enum Keys: String, CodingKey { case tag, enabled, session, project, chief, repo }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        tag = try c.decode(String.self, forKey: .tag)
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        if let session = try c.decodeIfPresent(String.self, forKey: .session) {
+            target = .session(name: session, project: try c.decodeIfPresent(String.self, forKey: .project) ?? "")
+        } else if let chief = try c.decodeIfPresent(String.self, forKey: .chief) {
+            target = .chief(name: chief, repo: try c.decodeIfPresent(String.self, forKey: .repo) ?? "")
+        } else {
+            target = nil
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Keys.self)
+        try c.encode(tag, forKey: .tag)
+        try c.encode(enabled, forKey: .enabled)
+        switch target {
+        case .session(let name, let project)?:
+            try c.encode(name, forKey: .session)
+            try c.encode(project, forKey: .project)
+        case .chief(let name, let repo)?:
+            try c.encode(name, forKey: .chief)
+            try c.encode(repo, forKey: .repo)
+        case nil:
+            break
+        }
+    }
 }
 
-/// A chief the picker can offer (`chiefs` in `GET /api/parklet-chiefs`).
+/// A legacy chief the picker can offer (`chiefs` in `GET /api/parklet-chiefs`).
 struct ParkletChiefOption: Codable, Equatable, Sendable, Identifiable {
     var name: String
     var repo: String
     var id: String { name }
+}
+
+/// A live session the picker can offer (`sessions`: every agent row Agent Bar shows, once per name + project).
+struct ParkletSessionOption: Codable, Equatable, Sendable, Identifiable {
+    var name: String
+    var project: String
+    var machines: [String]
+    var id: String { "\(project)|\(name)" }
+    var target: ParkletChiefMapping.Target { .session(name: name, project: project) }
+}
+
+/// Is a saved session mapping's target running right now (`targets[tag]`)?
+struct ParkletTargetStatus: Codable, Equatable, Sendable {
+    var running: Bool
 }
 
 /// One past delivery attempt (`recent`, newest first, at most 20).
@@ -28,7 +115,10 @@ struct ParkletChiefDelivery: Codable, Equatable, Sendable {
 
     var itemId: String
     var tag: String
+    /// The target's name (session or chief).
     var chief: String
+    /// Session deliveries only.
+    var project: String?
     var state: State
     /// Seconds since 1970.
     var at: Double
@@ -43,16 +133,22 @@ struct ParkletChiefsState: Decodable, Equatable, Sendable {
     var mappings: [ParkletChiefMapping]
     var suggestions: [ParkletChiefMapping]
     var chiefs: [ParkletChiefOption]
+    var sessions: [ParkletSessionOption]
+    /// Keyed by tag, session mappings only.
+    var targets: [String: ParkletTargetStatus]
     var recent: [ParkletChiefDelivery]
     var parkletReady: Bool
     var parkletProblem: String?
 
     init(mappings: [ParkletChiefMapping] = [], suggestions: [ParkletChiefMapping] = [],
-         chiefs: [ParkletChiefOption] = [], recent: [ParkletChiefDelivery] = [],
+         chiefs: [ParkletChiefOption] = [], sessions: [ParkletSessionOption] = [],
+         targets: [String: ParkletTargetStatus] = [:], recent: [ParkletChiefDelivery] = [],
          parkletReady: Bool = true, parkletProblem: String? = nil) {
         self.mappings = mappings
         self.suggestions = suggestions
         self.chiefs = chiefs
+        self.sessions = sessions
+        self.targets = targets
         self.recent = recent
         self.parkletReady = parkletReady
         self.parkletProblem = parkletProblem
@@ -63,13 +159,15 @@ struct ParkletChiefsState: Decodable, Equatable, Sendable {
         mappings = try c.decodeIfPresent([ParkletChiefMapping].self, forKey: .mappings) ?? []
         suggestions = try c.decodeIfPresent([ParkletChiefMapping].self, forKey: .suggestions) ?? []
         chiefs = try c.decodeIfPresent([ParkletChiefOption].self, forKey: .chiefs) ?? []
+        sessions = try c.decodeIfPresent([ParkletSessionOption].self, forKey: .sessions) ?? []
+        targets = try c.decodeIfPresent([String: ParkletTargetStatus].self, forKey: .targets) ?? [:]
         recent = try c.decodeIfPresent([ParkletChiefDelivery].self, forKey: .recent) ?? []
         parkletReady = try c.decodeIfPresent(Bool.self, forKey: .parkletReady) ?? false
         parkletProblem = try c.decodeIfPresent(String.self, forKey: .parkletProblem)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case mappings, suggestions, chiefs, recent, parkletReady, parkletProblem
+        case mappings, suggestions, chiefs, sessions, targets, recent, parkletReady, parkletProblem
     }
 }
 
@@ -94,7 +192,7 @@ protocol ParkletChiefsSource: Sendable {
     func parkletChiefs() async -> Result<ParkletChiefsState, ParkletChiefsFailure>
     /// `PUT /api/parklet-chiefs` — the whole list; returns what the dashboard saved.
     func saveParkletChiefs(_ mappings: [ParkletChiefMapping]) async -> Result<[ParkletChiefMapping], ParkletChiefsFailure>
-    /// `POST /api/parklet-chiefs/test` — a harmless test message to that tag's chief inbox.
+    /// `POST /api/parklet-chiefs/test` — a harmless test message to that tag's target.
     func testParkletChief(tag: String) async -> Result<Void, ParkletChiefsFailure>
 }
 

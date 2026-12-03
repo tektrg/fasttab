@@ -79,6 +79,18 @@ final class ParkletChiefsModel: ObservableObject {
     // MARK: - Derived
 
     var chiefs: [ParkletChiefOption] { server.chiefs }
+    var sessions: [ParkletSessionOption] { server.sessions }
+
+    /// false = saved session mapping whose target isn't running (notes wait); nil = unknown / not applicable.
+    func targetRunning(_ row: Row) -> Bool? {
+        guard saved.contains(row.mapping), case .session? = row.mapping.target else { return nil }
+        return server.targets[row.mapping.tag]?.running
+    }
+
+    /// Every target the picker offers: live sessions, then legacy chiefs.
+    var targetOptions: [ParkletChiefMapping.Target] {
+        sessions.map(\.target) + chiefs.map { .chief(name: $0.name, repo: $0.repo) }
+    }
     var recent: [ParkletChiefDelivery] { Array(server.recent.prefix(Self.recentLimit)) }
     var parkletReady: Bool { server.parkletReady }
     var parkletProblem: String? { server.parkletProblem }
@@ -105,14 +117,15 @@ final class ParkletChiefsModel: ObservableObject {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return "Add a project name after “project/”." }
         guard !tag.contains(where: \.isWhitespace) else { return "Tags can't contain spaces." }
         guard all.filter({ $0.tag == tag }).count == 1 else { return "This tag is already mapped." }
-        guard !mapping.chief.isEmpty else { return "Pick a chief." }
+        guard let target = mapping.target, !target.name.isEmpty else { return "Pick a session." }
+        if case .session(_, let project) = target, project.isEmpty { return "Pick a session." }
         return nil
     }
 
     // MARK: - Edit
 
     func addMapping() {
-        rows.append(Row(ParkletChiefMapping(tag: ParkletChiefMapping.tagPrefix, chief: "", repo: "", enabled: true)))
+        rows.append(Row(ParkletChiefMapping(tag: ParkletChiefMapping.tagPrefix, target: nil, enabled: true)))
     }
 
     /// One-click Add from a suggestion: it arrives disabled, the click means "turn it on".
@@ -127,11 +140,9 @@ final class ParkletChiefsModel: ObservableObject {
         rows.removeAll { $0.id == id }
     }
 
-    /// Picking a chief also fills its project root from the roster.
-    func setChief(_ name: String, for id: Row.ID) {
+    func setTarget(_ target: ParkletChiefMapping.Target?, for id: Row.ID) {
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
-        rows[index].mapping.chief = name
-        rows[index].mapping.repo = chiefs.first { $0.name == name }?.repo ?? ""
+        rows[index].mapping.target = target
     }
 
     func revert() {

@@ -86,13 +86,15 @@ summaries=()
 failed=0
 
 # run_suite <filter> <timeout-seconds>
+# One suite only: its sibling bundle was not built, so skip XCTest discovery (suites are swift-testing).
+test_extra=(); (( ${#suites[@]} == 2 )) || test_extra=(--disable-xctest)
 run_suite() {
   local name="$1" limit="$2" attempt rc log line verdict
   for attempt in 1 2; do
     log="${log_dir}/${name}.${attempt}.log"
     step "${name}: attempt ${attempt} (timeout ${limit}s)"
     set +e
-    timeout "${limit}" swift test --skip-build --filter "${name}" 2>&1 | tee "${log}"
+    timeout "${limit}" swift test --skip-build "${test_extra[@]}" --filter "${name}" 2>&1 | tee "${log}"
     rc=${PIPESTATUS[0]}
     set -e
     kill_leftover_helpers

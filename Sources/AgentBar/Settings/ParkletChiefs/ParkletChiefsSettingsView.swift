@@ -176,14 +176,16 @@ struct ParkletChiefsSettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text(delivery.state.rawValue.capitalized)
-                            .foregroundStyle(delivery.state == .failed ? .red : delivery.state == .queued ? .orange : .green)
+                            .foregroundStyle(delivery.state == .failed ? .red : delivery.state == .queued ? .orange
+                                             : delivery.state == .skipped ? .secondary : .green)
                         Text("\(delivery.tag) → \(delivery.chief)")
                         Spacer()
                         Text(delivery.date, style: .relative).font(.caption).foregroundStyle(.secondary)
                     }
                     Text("Item \(delivery.itemId)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     if let error = delivery.error {
-                        Text(error).font(.caption).foregroundStyle(.red).lineLimit(2)
+                        Text(error).font(.caption).foregroundStyle(delivery.state == .skipped ? .secondary : .red)
+                            .lineLimit(2)
                     }
                 }
             }

@@ -119,6 +119,23 @@ check("disabled mapping skipped", [r["result"] for r in w.deliver(ev("entry.crea
       ["skipped"])
 check("no project tag = nothing", World().deliver(ev("entry.created", ["todo"])), [])
 
+print("a skipped note leaves a visible record (never a silent drop)")
+w = World()
+w.deliver(ev("entry.created", ["project/parklet", "todo"]))
+rows = w.svc.get()["recent"]
+check("unmapped tag -> one skipped row", [(r["tag"], r["state"]) for r in rows], [("project/parklet", "skipped")])
+check("skip reason names the tag", "project/parklet" in (rows[0]["error"] or "") and "mapping" in rows[0]["error"], True)
+w.deliver(ev("item.tags.added", ["project/parklet"]))
+check("repeat skip = still one row", len(w.svc.get()["recent"]), 1)
+w.svc.store.save([{"tag": "project/parklet", "chief": "aptus-chief", "repo": w.repo, "enabled": True}])
+check("skipped note delivers once a mapping exists",
+      [r["result"] for r in w.deliver(ev("item.tags.added", ["project/parklet"]))], ["delivered"])
+check("row is now delivered", [r["state"] for r in w.svc.get()["recent"]], ["delivered"])
+w = World(enabled=False)
+w.deliver(ev("entry.created", ["project/aptusfit"]))
+check("disabled mapping -> skipped row says disabled",
+      [(r["state"], "disabled" in (r["error"] or "")) for r in w.svc.get()["recent"]], [("skipped", True)])
+
 print("dedupe across both events")
 w = World()
 w.deliver(ev("entry.created", ["project/aptusfit"]))

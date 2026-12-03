@@ -110,7 +110,8 @@ struct ParkletTargetStatus: Codable, Equatable, Sendable {
 /// One past delivery attempt (`recent`, newest first, at most 20).
 struct ParkletChiefDelivery: Codable, Equatable, Sendable {
     enum State: String, Codable, Sendable {
-        case delivered, queued, failed
+        /// `skipped`: no (enabled) mapping for the tag when the note arrived; `error` says why.
+        case delivered, queued, failed, skipped
     }
 
     var itemId: String

@@ -66,4 +66,5 @@ The agent-supervision dashboard: a stdlib-only Python HTTP server that polls her
 ### Parklet → chief
 40. **The plugin (`plugins/parklet-to-chief/forward.py`) only forwards to the server**: dedupe and wake need server state, so never move logic into it.
 41. **Re-run `scripts/install-parklet-to-chief.py --enable` after any `plugin.json` change**: Parklet approves the plugin by the file's sha256, and a stale hash silently disables it.
-42. **Nothing arrives unless Parklet has "Send events to Agent Bar" and AI Access on** (Parklet Settings; the owner flips them, never an agent). No wake between 00:00 and 07:00 local (delivery still happens).
+42. **Nothing arrives unless Parklet has "Send events to Agent Bar" and AI Access on** (Parklet Settings; the owner flips them, never an agent). Session mappings send nothing 00:00–07:00 (queued till 07:00); legacy chief mappings still write the inbox then, without a wake.
+43. **Session targets match by row label + checkout folder name**: renaming a herdr tab breaks the mapping silently (notes queue as "target not running", expire after 3 days). Remote note files ride in one ssh command string, so they are cut at 100 KB.

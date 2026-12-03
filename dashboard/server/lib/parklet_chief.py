@@ -1,4 +1,17 @@
-"""Parklet -> chief delivery: a Parklet note tagged `project/<name>` lands in that project's chief inbox.
+"""Parklet -> agent delivery: a Parklet note tagged `project/<name>` goes to the session that tag maps to.
+
+Two mapping kinds (mappings file holds both):
+  session (2026-12-03, the default): {tag, session, project, enabled}. Any agent row Agent Bar shows
+    (local + remote herdr panes, Desktop rows), matched BY NAME (row label) + project (checkout folder
+    name, lowercased, worktrees folded in), so a restarted session with the same name still receives.
+    The full note goes to a FILE on the target's machine (<checkout>/.claude/parklet-inbox/<id>.md)
+    and a ONE-LINE message with its path goes through the Agent Bar Send path, without confirm, so a
+    busy agent is never interrupted (mid-turn = retry later). No live match, busy, quiet hours, a
+    refusal or a failed file write = stay `queued` and retry every RETRY_SEC; bounded by QUEUE_MAX
+    records and QUEUE_MAX_AGE_SEC. Why a file: a pane message cannot hold newlines (newline = submit)
+    and caps at 8000 chars; a file keeps the note whole and formatted, and stays for the agent to re-read.
+  chief (2026-12-01, legacy): {tag, chief, repo, enabled}. Inbox JSON in <repo>/.claude/chief-inbox/
+    pending/ + a wake for an idle chief, as below. Kept so an old mapping keeps working.
 
 Contract (owner-approved 2026-12-01; the Fast Tab settings pane is the other side):
 `command-bar-macos/.claude/parklet-chief-contract.md` (gitignored). Summary:
@@ -47,6 +60,12 @@ HELPER_CANDIDATES = (
 )
 MCP_TIMEOUT_SEC = 20
 READY_CACHE_SEC = 30
+QUEUE_MAX = 50
+QUEUE_MAX_AGE_SEC = 3 * 86400
+RETRY_SEC = 60
+NOTE_DIR = os.path.join(".claude", "parklet-inbox")
+NOT_RUNNING = "target not running"
+NAME_MAX = 200
 
 
 # ── small file helpers ─────────────────────────────────────────────────────
@@ -92,7 +111,9 @@ def validate_mappings(mappings, chiefs):
     for i, m in enumerate(mappings):
         if not isinstance(m, dict):
             raise MappingError(f"mapping {i}: must be an object")
-        extra = set(m) - {"tag", "chief", "repo", "enabled"}
+        session_kind = "session" in m or "project" in m
+        allowed = {"tag", "session", "project", "enabled"} if session_kind else {"tag", "chief", "repo", "enabled"}
+        extra = set(m) - allowed
         if extra:
             raise MappingError(f"mapping {i}: unknown keys {sorted(extra)}")
         tag, chief, repo = m.get("tag"), m.get("chief"), m.get("repo")
@@ -101,11 +122,19 @@ def validate_mappings(mappings, chiefs):
         if tag in seen:
             raise MappingError(f"mapping {i}: tag {tag} is used twice")
         seen.add(tag)
-        if not isinstance(chief, str) or not chief:
-            raise MappingError(f"mapping {i}: chief is required")
         enabled = m.get("enabled", True)
         if type(enabled) is not bool:
             raise MappingError(f"mapping {i}: enabled must be true or false")
+        if session_kind:
+            name, project = m.get("session"), m.get("project")
+            if not _clean_name(name):
+                raise MappingError(f"mapping {i}: session name is required (one line, at most {NAME_MAX} chars)")
+            if not _clean_name(project) or "/" in project:
+                raise MappingError(f"mapping {i}: project is the checkout folder name (no slashes)")
+            out.append({"tag": tag, "session": name, "project": project, "enabled": enabled})
+            continue
+        if not isinstance(chief, str) or not chief:
+            raise MappingError(f"mapping {i}: chief is required")
         matches = [c for c in chiefs if c["name"] == chief and (repo is None or c["repo"] == repo)]
         if len(matches) != 1:
             raise MappingError(f"mapping {i}: no chief {chief!r}" + (f" in {repo}" if repo else "")
@@ -114,16 +143,74 @@ def validate_mappings(mappings, chiefs):
     return out
 
 
+def _clean_name(value):
+    return (isinstance(value, str) and value.strip() == value and 0 < len(value) <= NAME_MAX
+            and not any(c in value for c in "\n\r\t"))
+
+
+def project_key(cwd):
+    """The project a session works in, comparable across machines: the checkout folder's name,
+    lowercased (`/Users/a/01_Project/SideApp` and `/home/b/01_Project/SideApp` match); a
+    `<checkout>/.claude/worktrees/<x>` folder counts as its checkout."""
+    return os.path.basename(checkout_root(cwd).rstrip("/")).lower()
+
+
+def checkout_root(cwd):
+    cwd = str(cwd or "")
+    marker = "/.claude/worktrees/"
+    return cwd.split(marker, 1)[0] if marker in cwd else cwd.rstrip("/")
+
+
+def note_path(cwd, item_id):
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "-", str(item_id))[:100].strip("-") or "note"
+    return os.path.join(checkout_root(cwd), NOTE_DIR, f"{safe}.md")
+
+
+def write_local_file(path, text):
+    """Atomic write on THIS machine (the remote twin lives in the server, over the herdr ssh door)."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def session_targets(sessions):
+    """[{name, project, machines}] once per (name, project), sorted: the picker list."""
+    by = {}
+    for s in sessions:
+        name, project = s.get("name"), project_key(s.get("cwd"))
+        if not _clean_name(name) or not project:
+            continue
+        by.setdefault((name, project), set()).add(s.get("machine") or "local")
+    return [{"name": n, "project": p, "machines": sorted(ms)} for (n, p), ms in sorted(by.items())]
+
+
+def matching_sessions(sessions, name, project):
+    """Live rows for a target, best first: idle before busy, this Mac before remote ones."""
+    rows = [s for s in sessions if s.get("name") == name and project_key(s.get("cwd")) == project]
+    return sorted(rows, key=lambda s: (bool(s.get("busy")), (s.get("machine") or "local") != "local"))
+
+
 def suggest_tag(repo):
     name = re.sub(r"[^a-z0-9_-]+", "-", os.path.basename(repo.rstrip("/")).lower()).strip("-")
     return f"project/{name}" if name else None
 
 
-def suggestions(mappings, chiefs):
-    """One disabled Mapping per roster chief with no mapping, tag = project/<folder, lowercased>."""
-    mapped = {(m["chief"], m["repo"]) for m in mappings}
+def suggestions(mappings, chiefs, sessions=()):
+    """Disabled Mappings, tag = project/<folder, lowercased>: first one per running session whose name
+    says chief (project not yet mapped), then one per unmapped roster chief (legacy)."""
+    mapped = {(m.get("chief"), m.get("repo")) for m in mappings}
     used = {m["tag"] for m in mappings}
+    mapped_projects = {m.get("project") for m in mappings}
     out = []
+    for t in session_targets(sessions):
+        tag = suggest_tag(t["project"])
+        if "chief" not in t["name"].lower() or t["project"] in mapped_projects or not tag or tag in used:
+            continue
+        used.add(tag)
+        mapped_projects.add(t["project"])
+        out.append({"tag": tag, "session": t["name"], "project": t["project"], "enabled": False})
     for c in chiefs:
         tag = suggest_tag(c["repo"])
         if (c["name"], c["repo"]) in mapped or not tag or tag in used:
@@ -171,8 +258,11 @@ class DeliveryLog:
 
     def recent(self, limit=RECENT_LIMIT):
         rows = sorted(self._load().values(), key=lambda r: -(r.get("at") or 0))[:limit]
-        keys = ("itemId", "tag", "chief", "state", "at", "error", "woke")
+        keys = ("itemId", "tag", "chief", "project", "state", "at", "error", "woke")
         return [{k: r.get(k) for k in keys} | {"woke": bool(r.get("woke"))} for r in rows]
+
+    def queued(self):
+        return [r for r in self._load().values() if isinstance(r, dict) and r.get("state") == "queued"]
 
 
 # ── chief inbox ────────────────────────────────────────────────────────────
@@ -215,6 +305,12 @@ def wake_text(note, tag):
     """One line (the session message path refuses multi-line text and slash commands)."""
     return (f"[Parklet] New note in your chief inbox: \"{_one_line(note.get('title') or '(untitled)', 80)}\" "
             f"({tag}). Read .claude/chief-inbox/pending/ and act on it.")
+
+
+def session_message(note, tag, path):
+    """One line for the Send path (no newlines, far under 8000 chars); the note itself is in `path`."""
+    return (f"[Parklet] New note \"{_one_line(note.get('title') or '(untitled)', 80)}\" ({tag}). "
+            f"Full text: {path} - read it and act on it.")
 
 
 def in_quiet_hours(now_ts, tz=None):
@@ -344,10 +440,15 @@ class Deliverer:
     `mcp_factory(helper)` -> context manager with call(); `inbox(repo, message)` -> path."""
 
     def __init__(self, mappings, log, chiefs, chief_state, wake, mcp_factory, helper,
-                 inbox=post_inbox, now=time.time, tz=None):
+                 inbox=post_inbox, now=time.time, tz=None, sessions=lambda: [], send=None,
+                 write_note=None, attempt_lock=None):
         self.mappings, self.log, self.chiefs = mappings, log, chiefs
         self.chief_state, self.wake, self.mcp_factory = chief_state, wake, mcp_factory
         self.helper, self.inbox, self.now, self.tz = helper, inbox, now, tz
+        # Session kind: `sessions()` -> [{name, cwd, machine, rowId, busy}] (live rows);
+        # `send(row, text)` -> the Send path's result dict; `write_note(row, path, text)` raises on failure.
+        self.sessions, self.send, self.write_note = sessions, send, write_note
+        self.attempt_lock = attempt_lock or threading.Lock()
 
     def handle_event(self, event):
         """[result per project/* tag]; never raises."""
@@ -364,7 +465,8 @@ class Deliverer:
                 out.append({"tag": tag, "result": "skipped", "reason": "no enabled mapping"})
                 continue
             try:
-                out.append(self._deliver(item_id, tag, m))
+                out.append(self._deliver_session(item_id, tag, m) if "session" in m
+                           else self._deliver(item_id, tag, m))
             except Exception as e:  # never crash the hook
                 out.append({"tag": tag, "result": "failed", "reason": str(e)[:300]})
         return out
@@ -384,6 +486,82 @@ class Deliverer:
         with self.log.lock:
             self.log.put(rec)
         return {"tag": rec["tag"], "result": state, "reason": error, "woke": rec["woke"]}
+
+    # ── session kind ──
+
+    def _deliver_session(self, item_id, tag, m):
+        with self.log.lock:
+            prev = self.log.get(item_id, tag)
+            if prev and not (prev.get("state") == "failed" and not prev.get("inboxWritten")):
+                return {"tag": tag, "result": "duplicate"}
+            rec = {"itemId": item_id, "tag": tag, "chief": m["session"], "project": m["project"],
+                   "kind": "session", "state": "queued", "at": self.now(), "createdAt": self.now(),
+                   "error": None, "woke": False, "inboxWritten": False}
+            if len(self.log.queued()) >= QUEUE_MAX:
+                rec.update(state="failed", error=f"queue full ({QUEUE_MAX} notes waiting): not stored")
+                self.log.put(rec)
+                return {"tag": tag, "result": "failed", "reason": rec["error"], "woke": False}
+            self.log.put(rec)
+        if not self.helper:
+            return self._finish(rec, "failed", "parklet-mcp not found")
+        try:
+            with self.mcp_factory(self.helper) as mcp:
+                note = mcp.call("get_item", {"id": item_id})
+        except Exception as e:
+            return self._finish(rec, "failed", f"could not read the note: {e}"[:300])
+        rec["note"] = {k: note.get(k) for k in ("id", "title", "createdAt", "tags", "url", "body")}
+        with self.log.lock:
+            self.log.put(rec)
+        return self.attempt(rec)
+
+    def attempt(self, rec):
+        """One try at a queued session record (single-flight across event + retry loop)."""
+        with self.attempt_lock:
+            with self.log.lock:
+                cur = self.log.get(rec["itemId"], rec["tag"])
+            if not cur or cur.get("state") != "queued" or not isinstance(cur.get("note"), dict):
+                return {"tag": rec["tag"], "result": (cur or {}).get("state") or "gone"}
+            return self._attempt(cur)
+
+    def _attempt(self, rec):
+        if self.now() - (rec.get("createdAt") or rec.get("at") or 0) > QUEUE_MAX_AGE_SEC:
+            rec.pop("note", None)
+            return self._finish(rec, "failed", f"expired: {rec.get('error') or NOT_RUNNING} for "
+                                               f"{QUEUE_MAX_AGE_SEC // 86400} days")
+        if in_quiet_hours(self.now(), self.tz):
+            return self._finish(rec, "queued", "quiet hours: sends at 07:00")
+        rows = matching_sessions(self.sessions(), rec["chief"], rec["project"])
+        if not rows:
+            return self._finish(rec, "queued", NOT_RUNNING)
+        note, error = rec["note"], None
+        for row in rows:
+            if row.get("busy"):
+                error = error or f"{rec['chief']} is busy: waits until idle"
+                continue
+            path = note_path(row.get("cwd"), rec["itemId"])
+            try:
+                self.write_note(row, path, format_note(note, rec["tag"], rec["chief"]))
+            except Exception as e:
+                error = f"could not write the note file on {row.get('machine') or 'local'}: {e}"[:300]
+                continue
+            result = self.send(row, session_message(note, rec["tag"], path)) or {}
+            if result.get("ok"):
+                rec.update(inboxWritten=True, woke=True)
+                rec.pop("note", None)
+                return self._receipt(rec)
+            error = (f"{rec['chief']} is busy: waits until idle" if result.get("needsConfirm")
+                     else str(result.get("error") or result.get("reason") or "send refused")[:300])
+        return self._finish(rec, "queued", error)
+
+    def _receipt(self, rec):
+        try:
+            with self.mcp_factory(self.helper) as mcp:
+                mcp.call("add_comment", {"id": rec["itemId"], "body": f"sent to {rec['chief']}"})
+        except Exception as e:
+            return self._finish(rec, "failed", f"sent, receipt comment failed: {e}"[:300])
+        return self._finish(rec, "delivered")
+
+    # ── chief kind (legacy) ──
 
     def _deliver(self, item_id, tag, m):
         chief, repo = m["chief"], m["repo"]
@@ -423,16 +601,44 @@ PREFIX = "/api/parklet-chiefs"
 
 class Service:
     def __init__(self, config_home, chiefs, chief_state, wake, mcp_factory=McpClient,
-                 find=find_helper, now=time.time, tz=None):
+                 find=find_helper, now=time.time, tz=None, sessions=lambda: [], send=None,
+                 write_note=None):
         self.store = MappingStore(os.path.join(config_home, MAPPINGS_FILE))
         self.log = DeliveryLog(os.path.join(config_home, DELIVERIES_FILE), now)
         self.chiefs, self.chief_state, self.wake = chiefs, chief_state, wake
         self.mcp_factory, self.find, self.now, self.tz = mcp_factory, find, now, tz
+        self.sessions, self.send, self.write_note = sessions, send, write_note
+        self.attempt_lock = threading.Lock()
         self._ready = None  # (at, ready, problem)
 
     def deliverer(self):
         return Deliverer(self.store, self.log, self.chiefs, self.chief_state, self.wake,
-                         self.mcp_factory, self.find(), now=self.now, tz=self.tz)
+                         self.mcp_factory, self.find(), now=self.now, tz=self.tz,
+                         sessions=self.sessions, send=self.send, write_note=self.write_note,
+                         attempt_lock=self.attempt_lock)
+
+    def retry_pending(self):
+        """Try every queued session record once (oldest first). Never raises."""
+        d = self.deliverer()
+        out = []
+        for rec in sorted(self.log.queued(), key=lambda r: r.get("createdAt") or r.get("at") or 0):
+            if rec.get("kind") != "session":
+                continue
+            try:
+                out.append(d.attempt(rec))
+            except Exception as e:
+                out.append({"tag": rec.get("tag"), "result": "error", "reason": str(e)[:200]})
+        return out
+
+    def start_retry_loop(self, interval=RETRY_SEC):
+        def loop():
+            while True:
+                time.sleep(interval)
+                try:
+                    self.retry_pending()
+                except Exception:
+                    pass
+        threading.Thread(target=loop, name="parklet-retry", daemon=True).start()
 
     def readiness(self):
         if self._ready and self.now() - self._ready[0] < READY_CACHE_SEC:
@@ -444,9 +650,13 @@ class Service:
     def get(self):
         chiefs = self.chiefs()
         mappings = self.store.load()
+        sessions = self.sessions()
         ready, problem = self.readiness()
-        return {"ok": True, "mappings": mappings, "suggestions": suggestions(mappings, chiefs),
+        targets = {m["tag"]: {"running": bool(matching_sessions(sessions, m["session"], m.get("project")))}
+                   for m in mappings if "session" in m and "tag" in m}
+        return {"ok": True, "mappings": mappings, "suggestions": suggestions(mappings, chiefs, sessions),
                 "chiefs": [{"name": c["name"], "repo": c["repo"]} for c in chiefs],
+                "sessions": session_targets(sessions), "targets": targets,
                 "recent": self.log.recent(), "parkletReady": ready, "parkletProblem": problem}
 
     def put(self, body):
@@ -463,6 +673,9 @@ class Service:
         m = next((m for m in self.store.load() if m.get("tag") == tag), None)
         if m is None:
             return {"ok": False, "error": f"no mapping for tag {tag!r}"}, 200
+        if "session" in m:
+            error = self.session_test(m)
+            return {"ok": error is None, "error": error}, 200
         if not any(c["name"] == m["chief"] and c["repo"] == m["repo"] for c in self.chiefs()):
             return {"ok": False, "error": f"chief {m['chief']} is gone"}, 200
         try:
@@ -470,6 +683,29 @@ class Service:
         except OSError as e:
             return {"ok": False, "error": f"could not write the inbox: {e}"}, 200
         return {"ok": True, "error": None}, 200
+
+    def session_test(self, m):
+        """Now, outside quiet hours too (the owner pressed Test): a harmless file + one line to the
+        best idle match. None = sent; else why not (nothing is queued for a test)."""
+        rows = matching_sessions(self.sessions(), m["session"], m["project"])
+        if not rows:
+            return NOT_RUNNING
+        row = rows[0]
+        if row.get("busy"):
+            return f"{m['session']} is busy; try again when it is idle"
+        path = os.path.join(os.path.dirname(note_path(row.get("cwd"), "x")), "test.md")
+        try:
+            self.write_note(row, path, f"Test from Agent Bar: Parklet notes tagged {m['tag']} arrive in this "
+                                       "folder, one file per note. Nothing to do.\n")
+        except Exception as e:
+            return f"could not write the test file on {row.get('machine') or 'local'}: {e}"[:300]
+        result = self.send(row, f"[Parklet] Test from Agent Bar: notes tagged {m['tag']} will arrive as files "
+                                f"like {path}. Nothing to do; no reply needed.") or {}
+        if result.get("ok"):
+            return None
+        if result.get("needsConfirm"):
+            return f"{m['session']} is busy; try again when it is idle"
+        return str(result.get("error") or result.get("reason") or "send refused")[:300]
 
     def inbox_test(self, m):
         post_inbox(m["repo"], f"Test from Agent Bar: Parklet notes tagged {m['tag']} will arrive here "

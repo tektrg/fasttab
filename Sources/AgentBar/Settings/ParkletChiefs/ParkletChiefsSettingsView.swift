@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Parklet → Chiefs" tab: which Parklet tag (`project/<name>`) sends a note to which chief's inbox.
+/// "Parklet → Chiefs" tab: which Parklet tag (`project/<name>`) sends a note to which agent session.
 /// The dashboard owns the list and does the delivering; this screen only edits and tests the mapping.
 struct ParkletChiefsSettingsView: View {
     static let parkletHint = "Open Parklet for Mac → Settings → turn on AI Access and 'Send events to Agent Bar'."
@@ -48,7 +48,7 @@ struct ParkletChiefsSettingsView: View {
     private var statusSection: some View {
         Section {
             if model.parkletReady {
-                Label("Parklet is connected. Notes tagged below go to that chief's inbox.", systemImage: "checkmark.circle.fill")
+                Label("Parklet is connected. Notes tagged below go to that session.", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
@@ -80,9 +80,9 @@ struct ParkletChiefsSettingsView: View {
                     .disabled(!model.canSave)
             }
         } header: {
-            Text("Tag → chief")
+            Text("Tag → session")
         } footer: {
-            Text("A Parklet note with the tag is sent to that chief's inbox. The chief is woken only when idle, and never 00:00–07:00.")
+            Text("A Parklet note with the tag is saved as a file in the session's project and the session gets a one-line message with its path, only when it is idle and never 00:00–07:00. The session is found by name, so a restarted one with the same name still gets notes; while none runs, notes wait.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -103,22 +103,26 @@ struct ParkletChiefsSettingsView: View {
             HStack {
                 TextField("project/name", text: row.mapping.tag).frame(minWidth: 120)
                 Picker("", selection: Binding(
-                    get: { current.mapping.chief },
-                    set: { model.setChief($0, for: current.id) })) {
-                    if current.mapping.chief.isEmpty { Text("Pick a chief").tag("") }
-                    ForEach(model.chiefs) { Text($0.name).tag($0.name) }
-                    if !current.mapping.chief.isEmpty, !model.chiefs.contains(where: { $0.name == current.mapping.chief }) {
-                        Text("\(current.mapping.chief) (not in roster)").tag(current.mapping.chief)
+                    get: { current.mapping.target?.key ?? "" },
+                    set: { key in model.setTarget(targetOptions(for: current).first { $0.key == key }, for: current.id) })) {
+                    if current.mapping.target == nil { Text("Pick a session").tag("") }
+                    ForEach(targetOptions(for: current), id: \.key) { target in
+                        Text(target == current.mapping.target && !model.targetOptions.contains(target)
+                             ? "\(target.label) (not running)" : target.label).tag(target.key)
                     }
                 }
                 .labelsHidden()
-                .frame(maxWidth: 150)
+                .frame(maxWidth: 260)
                 Toggle("On", isOn: row.mapping.enabled).labelsHidden().toggleStyle(.switch).controlSize(.small)
                 Button("Test") { Task { await model.test(tag: current.mapping.tag) } }
                     .disabled(!model.canTest(current))
-                    .help(model.saved.contains(current.mapping) ? "Send a harmless test message to this chief's inbox" : "Save first")
+                    .help(model.saved.contains(current.mapping) ? "Send a harmless test message to this session now" : "Save first")
                 Button(role: .destructive) { model.delete(current.id) } label: { Image(systemName: "trash") }
                     .buttonStyle(.borderless)
+            }
+            if model.targetRunning(current) == false {
+                Text("Target not running — notes wait and are sent when a session with this name starts.")
+                    .font(.caption).foregroundStyle(.orange)
             }
             if let error = model.validationError(for: current) {
                 Text(error).font(.caption).foregroundStyle(.red)
@@ -127,12 +131,19 @@ struct ParkletChiefsSettingsView: View {
         }
     }
 
+    /// The live options, plus the row's own target when it isn't running (so the picker can show it).
+    private func targetOptions(for row: ParkletChiefsModel.Row) -> [ParkletChiefMapping.Target] {
+        let options = model.targetOptions
+        guard let own = row.mapping.target, !options.contains(own) else { return options }
+        return [own] + options
+    }
+
     @ViewBuilder
     private func testResultText(_ status: ParkletChiefsModel.TestStatus?) -> some View {
         switch status {
         case nil: EmptyView()
         case .running: Text("Sending test…").font(.caption).foregroundStyle(.secondary)
-        case .passed: Text("Test message delivered to the chief's inbox.").font(.caption).foregroundStyle(.green)
+        case .passed: Text("Test message sent.").font(.caption).foregroundStyle(.green)
         case .failed(let text): Text("Test failed: \(text)").font(.caption).foregroundStyle(.red)
         }
     }
@@ -146,7 +157,7 @@ struct ParkletChiefsSettingsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(suggestion.tag).fontWeight(.semibold)
-                            Text("→ \(suggestion.chief)").font(.caption).foregroundStyle(.secondary)
+                            Text("→ \(suggestion.target?.label ?? "?")").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button("Add") { model.add(suggestion: suggestion) }
@@ -167,7 +178,6 @@ struct ParkletChiefsSettingsView: View {
                         Text(delivery.state.rawValue.capitalized)
                             .foregroundStyle(delivery.state == .failed ? .red : delivery.state == .queued ? .orange : .green)
                         Text("\(delivery.tag) → \(delivery.chief)")
-                        if delivery.woke { Text("woke chief").font(.caption).foregroundStyle(.secondary) }
                         Spacer()
                         Text(delivery.date, style: .relative).font(.caption).foregroundStyle(.secondary)
                     }

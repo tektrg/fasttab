@@ -232,7 +232,7 @@ w.deliver(ev("entry.created", ["project/sideapp"]))
 recent = w.svc.get()["recent"]
 check("recent row", {k: recent[0][k] for k in ("itemId", "tag", "chief", "state", "woke")},
       {"itemId": ITEM, "tag": "project/sideapp", "chief": "side-chief", "state": "delivered", "woke": True})
-check("recent keys", sorted(recent[0]), ["at", "chief", "error", "itemId", "state", "tag", "woke"])
+check("recent keys", sorted(recent[0]), ["at", "chief", "error", "itemId", "project", "state", "tag", "woke"])
 w = World(helper=None)
 r = w.svc.get()
 check("parkletReady false when helper missing", (r["parkletReady"], "not found" in r["parkletProblem"]), (False, True))

@@ -47,7 +47,7 @@ struct FocusDayRecord: Equatable, Codable, Sendable {
     }
 }
 
-enum FocusState: Equatable, Sendable {
+enum FocusStatus: Equatable, Sendable {
     /// Power-up off, switched off, no apps picked, or the mode is idle (no session / reader closed).
     case off
     /// Switched on but Screen Time permission is missing or was revoked.
@@ -75,7 +75,7 @@ struct FocusInputs: Equatable, Sendable {
 }
 
 struct FocusDecision: Equatable, Sendable {
-    let state: FocusState
+    let state: FocusStatus
     /// Today's record after this evaluation (goal latch, day roll-over). Persist it.
     let record: FocusDayRecord
     var shouldShield: Bool { state == .shielding }
@@ -141,7 +141,7 @@ enum FocusGate {
     }
 
     /// One line for the More tab and the shield.
-    static func statusLabel(_ state: FocusState, wordsToday: Double, goalWords: Int, sessionEndsAt: Date?) -> String {
+    static func statusLabel(_ state: FocusStatus, wordsToday: Double, goalWords: Int, sessionEndsAt: Date?) -> String {
         switch state {
         case .off: return "Off"
         case .needsPermission: return "Needs Screen Time permission"

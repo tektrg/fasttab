@@ -14,7 +14,7 @@ final class FocusCoordinator: ObservableObject {
     /// Where the paid check plugs in (every power-up is ungated until payments land).
     static var gate = PowerUpGate.allEnabled
 
-    @Published private(set) var state: FocusState = .off
+    @Published private(set) var state: FocusStatus = .off
     @Published private(set) var wordsToday: Double = 0
     @Published private(set) var auth: FocusAuth = .notDetermined
 

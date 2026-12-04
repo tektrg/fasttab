@@ -74,6 +74,20 @@ public struct MoreView: View {
             }
             .dsListRow()
 
+            Section {
+                NavigationLink {
+                    FocusSettingsView()
+                } label: {
+                    MoreRowLabel(
+                        systemImage: "hourglass",
+                        tint: DS.Tint.action,
+                        title: "Focus reading",
+                        subtitle: "Block distracting apps until you've read today"
+                    ) { EmptyView() }
+                }
+            }
+            .dsListRow()
+
             Section(footer: Text(appMode.isStandalone
                 ? "Reader only: save links from the share sheet and read them here."
                 : "Use with a Mac: see your Mac's tabs and send links to it.")) {

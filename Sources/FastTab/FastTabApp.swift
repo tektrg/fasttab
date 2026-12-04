@@ -6,6 +6,7 @@ import IndieCommandBar
 import IndieFeedbackUI
 import IndieEdgeReveal
 import IndieUpdate
+import IndieHangLog
 
 private let appLogger = Logger(subsystem: "app.theindie.FastTab", category: "AppDelegate")
 let fastTabPresentLicenseActivationNotification = Notification.Name("FastTabPresentLicenseActivation")
@@ -365,6 +366,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         appLogger.info("Application did finish launching")
+        // Freeze log: main-thread stalls >250 ms → ~/Library/Logs/FastTab/hangs.log with the last actions.
+        HangWatchdog.start(logURL: HangWatchdog.defaultLogURL(app: "FastTab"))
+        Breadcrumb.note("launch")
         FastTabTelemetry.start(isExistingUser: telemetryIsExistingUser, license: LicenseService.shared)
         NSApp.setActivationPolicy(.accessory)
         // No idle-sleep-disable / App-Nap-exemption activity token here: the

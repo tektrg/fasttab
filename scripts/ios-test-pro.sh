@@ -35,6 +35,9 @@ if [[ ! -d "${dd}/SourcePackages" && -d "${seed}" ]]; then
   mkdir -p "${dd}" && cp -c -R "${seed}" "${dd}/SourcePackages" || exit 1
 fi
 
+# UI-never-waits rule 3: refuse a diff that adds slow work on the main thread (before the long build).
+bash "${root}/scripts/lint-main-thread.sh" || exit 1
+
 cd "${root}/ios" && xcodegen generate -q || exit 1
 
 # The shared simulator is usually slimmed (services off to save RAM). NaturalVoiceStoreKitTests need
@@ -60,4 +63,10 @@ grep -A30 '^Failing tests:' "${log}" | sed '/^$/q'
 grep -m3 -E 'error:|BUILD FAILED|signal trap' "${log}"
 grep -m1 '^!! storekit' "${log}"
 grep -E 'Executed [0-9]+ tests, with' "${log}" | tail -1
+# Freeze log (IndieHangLog): under tests the app prints every main-thread stall >250 ms; any fails the run.
+if grep -q 'INDIE_HANG_STALL' "${log}"; then
+  echo "main-thread stalls during the test run (UI-never-waits): fix them before handoff"
+  grep 'INDIE_HANG_STALL' "${log}" | head -10
+  [[ "${rc}" -eq 0 ]] && rc=1
+fi
 exit "${rc}"

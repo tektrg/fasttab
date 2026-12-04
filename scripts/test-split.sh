@@ -38,6 +38,8 @@ dir="$(cd -P "${dir}" && pwd)"
 [[ -f "${dir}/Package.swift" ]] || die "${dir} has no Package.swift"
 build_dir="${dir}/.build"
 cd "${dir}"
+# UI-never-waits rule 3: refuse a diff that adds slow work on the main thread.
+bash "${dir}/scripts/lint-main-thread.sh"
 
 log_dir="$(mktemp -d "${TMPDIR:-/tmp}/test-split.XXXXXX")"
 echo "    logs: ${log_dir}"

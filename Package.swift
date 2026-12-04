@@ -6,6 +6,7 @@ let indieSearch: Target.Dependency = .product(name: "IndieSearch", package: "ind
 // Saved views (model, store, day buckets, keyword matcher) shared by Fast Tab and Agent Bar.
 let indieSavedViews: Target.Dependency = .product(name: "IndieSavedViews", package: "indielibkit")
 let indieMetrics: Target.Dependency = .product(name: "IndieMetrics", package: "indielibkit")
+let indieHangLog: Target.Dependency = .product(name: "IndieHangLog", package: "indielibkit")
 let indieMotion: Target.Dependency = .product(name: "IndieMotion", package: "indielibkit")
 let indieEdgeReveal: Target.Dependency = .product(name: "IndieEdgeReveal", package: "indielibkit")
 let indieEdgeRevealUI: Target.Dependency = .product(name: "IndieEdgeRevealUI", package: "indielibkit")
@@ -116,6 +117,7 @@ let package = Package(
                 indieSharing,
                 indieAccount,
                 indieMetrics,
+                indieHangLog,
                 indieMotion,
                 indieEdgeReveal,
                 indieFeedback,

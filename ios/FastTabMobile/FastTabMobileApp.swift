@@ -1,6 +1,7 @@
 import SwiftUI
 import FastTabSync
 import IndieAccount
+import IndieHangLog
 
 @main
 public struct FastTabMobileApp: App {
@@ -31,6 +32,8 @@ public struct FastTabMobileApp: App {
     @State private var rootToast: String?
 
     public init() {
+        // Freeze log: main-thread stalls >250 ms → Library/Logs/hangs.log (tests: stderr, fails ios-test-pro.sh).
+        HangWatchdog.start(logURL: HangWatchdog.defaultLogURL(app: "FastTab"))
         #if DEBUG
         if AppStoreDemo.isEnabled { AppStoreDemo.hideTips() }
         #endif
@@ -155,6 +158,7 @@ public struct FastTabMobileApp: App {
                 ReadingStatsRecorder.shared.pruneExpiredEvents()
             }
             .onChange(of: scenePhase) { _, newPhase in
+                Breadcrumb.note("scene \(newPhase)")
                 switch newPhase {
                 case .active:
                     RecentAddedProvider.shared.refresh() // drains pending shares first

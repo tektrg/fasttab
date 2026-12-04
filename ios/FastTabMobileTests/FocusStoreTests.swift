@@ -116,6 +116,35 @@ final class FocusStoreTests: XCTestCase {
         XCTAssertNil(FocusReadingLog.wordsToday(fileURL: dir.appendingPathComponent("missing.jsonl"), now: Date(), calendar: cal))
     }
 
+    /// Months of history: only today's lines (plus the one that ends the scan) are decoded,
+    /// across chunk boundaries, with a partial last line from a crash.
+    func testBackwardScanDecodesOnlyTodaysLines() throws {
+        let now = noon(4)
+        let start = cal.startOfDay(for: now)
+        var text = ""
+        for day in stride(from: 300, to: 0, by: -1) {
+            for k in 0..<50 {
+                let t = start.timeIntervalSince1970 - Double(day * 86_400) + Double(k * 60)
+                text += #"{"labels":{"title":"an old title padding padding"},"metric":"read.words","subject":"s","timestamp":\#(t),"value":100}"# + "\n"
+            }
+        }
+        for k in 0..<5 {
+            let t = start.timeIntervalSince1970 + Double(k * 600)
+            text += #"{"labels":{},"metric":"read.words","subject":"s","timestamp":\#(t),"value":700}"# + "\n"
+            text += #"{"labels":{},"metric":"read.finished","subject":"s","timestamp":\#(t),"value":1}"# + "\n"
+        }
+        text += #"{"metric":"read.words","times"#  // crash mid-write
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent(FocusReadingLog.fileName)
+        try Data(text.utf8).write(to: url)
+        let scan = try XCTUnwrap(FocusReadingLog.scanToday(fileURL: url, now: now, calendar: cal, chunkSize: 300))
+        XCTAssertEqual(scan.words, 3_500)
+        XCTAssertLessThanOrEqual(scan.linesDecoded, 12, "10 today + partial + the first old line")
+        // Whole-day file (no older line to stop at) still sums correctly from the file start.
+        try Data(text.components(separatedBy: "\n").suffix(11).joined(separator: "\n").utf8).write(to: url)
+        XCTAssertEqual(FocusReadingLog.scanToday(fileURL: url, now: now, calendar: cal, chunkSize: 7)?.words, 3_500)
+    }
+
     // MARK: - Cross-process day record
 
     /// Many writers at once (stand-ins for app + shield + monitor, each with its own lock handle):

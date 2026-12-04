@@ -58,6 +58,30 @@ struct PanePermissionReaderTests {
         #expect(PanePermissionReader.prompt(in: PermissionFixtures.screen(for: PermissionFixtures.oneOff)) == PermissionFixtures.oneOff)
     }
 
+    // MARK: - Subagent boxes (PreToolUse hook "ask")
+
+    @Test func theRealSubagentHookBoxReadsFromItsOwnRows() throws {
+        let read = try #require(PanePermissionReader.prompt(in: try screen("REAL capture: subagent Bash box with a PreToolUse hook ask (pane pJT)").lines))
+        #expect(read.tool == "Bash")
+        #expect(read.detail.hasPrefix("cd /Users/dev/01_Project/SideApp/"))
+        #expect(read.detail.contains("METRO_HOST=192.168.1.50:8082 SIM_QUEUE=0"))
+        #expect(read.sourceAgent == "general-purpose")
+        #expect(read.hookReason?.hasPrefix("Swift build/test on the Pro") == true)
+        #expect(read.hookReason?.hasSuffix("[settings]") == true)
+        #expect(read.choices == [.allow, .deny])
+    }
+
+    @Test func aParentAgentLineAboveTheBoxIsNeverItsCommand() throws {
+        let read = try #require(PanePermissionReader.prompt(in: try screen("subagent box under the parent's ⏺ Agent(...) line").lines))
+        #expect(read.detail == "echo SUBAGENT_CMD")
+        #expect(read.sourceAgent == "general-purpose")
+    }
+
+    @Test func anUnreadableSubagentBoxGivesNoCard() throws {
+        #expect(PanePermissionReader.prompt(in: try screen("subagent box with no │ command rows (no card)").lines) == nil)
+        #expect(PanePermissionReader.prompt(in: try screen("subagent box whose hook names another tool (no card)").lines) == nil)
+    }
+
     // MARK: - File-edit boxes
 
     @Test func theRealEditBoxCaptureReadsAsFileAndDiffExcerptWithTheDashboardsOwnWords() throws {

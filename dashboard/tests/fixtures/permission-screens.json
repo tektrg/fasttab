@@ -429,6 +429,102 @@
         "hasSubmit": false,
         "context": ""
       }
+    },
+    "subagent_hook_box_real": {
+      "screen": "  4. Delivery: PRs go into release/v1.2.4, with no pushes after READY. The census and pass/fail per door go to the chief, and\n     evidence goes in memory/Projects/nav-reset-audit/.\n\n⏺ Ran 8 stop hooks\n  ⎿  Stop hook reported a problem\n     Your reply ends with a question in plain text. Per user rule, ask it with the AskUserQuestion tool (self-contained, with\n     pros/cons). If it was rhetorical / no input needed, just stop.\n\n⏺ No input is needed from you. The audit is running, and I'll report the census table and per-door results when the worker\n  finishes.\n\n✻ Waiting for 1 background agent to finish\n\n──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command · from the general-purpose agent\n Run shell command\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ cd /Users/dev/01_Project/SideApp/.claude/worktrees/fe-ux159-exits/apps/mobile && METRO_HOST=192.168.1.50:8082\n │ SIM_QUEUE=0 E2E_NO_OPEN=1 bash .maestro/run-e2e.sh flows/ux159/exit_2_workout_save.yaml </dev/null 2>&1 | tail -4\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ Hook PreToolUse:Bash requires confirmation for this command:\n │ Swift build/test on the Pro (`.maestro/run-e2e.sh`): this can freeze the Mac for minutes. Allow to run it here, or deny and\n │ run it on the Air instead (`air-run`, or ssh trungs-air). [settings]\n settings.json to update hooks\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n\n Esc to cancel · Tab to amend · ctrl+x ctrl+k twice to stop background agents\n──────────────────────────────────────────────────────────────────────────────────────────────────────── a07-s2s3-hyrox-stations ─",
+      "parse_permission_or_plan_block": {
+        "tool": "Bash",
+        "detail": "cd /Users/dev/01_Project/SideApp/.claude/worktrees/fe-ux159-exits/apps/mobile && METRO_HOST=192.168.1.50:8082 SIM_QUEUE=0 E2E_NO_OPEN=1 bash .maestro/run-e2e.sh flows/ux159/exit_2_workout_save.yaml </dev/null 2>&1 | tail -4",
+        "title": "Do you want to proceed?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose",
+        "hookReason": "Swift build/test on the Pro (`.maestro/run-e2e.sh`): this can freeze the Mac for minutes. Allow to run it here, or deny and run it on the Air instead (`air-run`, or ssh trungs-air). [settings]"
+      },
+      "parse_plan_approval_block": null,
+      "parse_permission_block": {
+        "tool": "Bash",
+        "detail": "cd /Users/dev/01_Project/SideApp/.claude/worktrees/fe-ux159-exits/apps/mobile && METRO_HOST=192.168.1.50:8082 SIM_QUEUE=0 E2E_NO_OPEN=1 bash .maestro/run-e2e.sh flows/ux159/exit_2_workout_save.yaml </dev/null 2>&1 | tail -4",
+        "title": "Do you want to proceed?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose",
+        "hookReason": "Swift build/test on the Pro (`.maestro/run-e2e.sh`): this can freeze the Mac for minutes. Allow to run it here, or deny and run it on the Air instead (`air-run`, or ssh trungs-air). [settings]"
+      },
+      "parse_question_block": null
+    },
+    "subagent_box_under_parent_agent_receipt": {
+      "screen": "⏺ Agent(Build the thing)\n  ⎿  Bash(echo PARENT_SHOULD_NOT_SHOW)\n\n✻ Waiting for 1 background agent to finish\n──────────────────────────────────────────────────────────────────────────────────────────\n Bash command · from the general-purpose agent\n Run shell command\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ echo SUBAGENT_CMD\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ Hook PreToolUse:Bash requires confirmation for this command:\n │ Sentinel reason.\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n\n Esc to cancel · Tab to amend\n──────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": {
+        "tool": "Bash",
+        "detail": "echo SUBAGENT_CMD",
+        "title": "Do you want to proceed?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose",
+        "hookReason": "Sentinel reason."
+      },
+      "parse_plan_approval_block": null,
+      "parse_permission_block": {
+        "tool": "Bash",
+        "detail": "echo SUBAGENT_CMD",
+        "title": "Do you want to proceed?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose",
+        "hookReason": "Sentinel reason."
+      },
+      "parse_question_block": null
+    },
+    "subagent_box_without_command_rows": {
+      "screen": "⏺ Bash(echo PARENT_SHOULD_NOT_SHOW)\n\n──────────────────────────────────────────────────────────────────────────────────────────\n Bash command · from the general-purpose agent\n Run shell command\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n   echo not-a-pipe-row\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n\n Esc to cancel · Tab to amend\n──────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": null,
+      "parse_plan_approval_block": null,
+      "parse_permission_block": null,
+      "parse_question_block": null
+    },
+    "subagent_box_hook_names_other_tool": {
+      "screen": "──────────────────────────────────────────────────────────────────────────────────────────\n Bash command · from the Explore agent\n Run shell command\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ echo x\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ Hook PreToolUse:Write requires confirmation for this command:\n │ r\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n\n Esc to cancel · Tab to amend\n──────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": null,
+      "parse_plan_approval_block": null,
+      "parse_permission_block": null,
+      "parse_question_block": null
     }
   }
 }

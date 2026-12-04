@@ -30,10 +30,16 @@ struct PermissionPrompt: Equatable, Hashable, Sendable {
     let planPath: String?
     /// A hook request's "always allow" offers (`HookRequest`), one card row each after "Yes"; empty for a pane's box.
     let hookSuggestions: [HookPermissionSuggestion]
+    /// The subagent that raised the box ("general-purpose" from "Bash command · from the general-purpose agent");
+    /// nil when the session's main agent asked.
+    let sourceAgent: String?
+    /// Why a PreToolUse hook asked ("Hook PreToolUse:Bash requires confirmation…" rows, joined); nil when no hook asked.
+    let hookReason: String?
 
     init(
         tool: String, detail: String, title: String, options: [Option], cursorIndex: Int?,
-        kind: Kind = .tool, planPath: String? = nil, hookSuggestions: [HookPermissionSuggestion] = []
+        kind: Kind = .tool, planPath: String? = nil, hookSuggestions: [HookPermissionSuggestion] = [],
+        sourceAgent: String? = nil, hookReason: String? = nil
     ) {
         self.tool = tool
         self.detail = detail
@@ -43,6 +49,8 @@ struct PermissionPrompt: Equatable, Hashable, Sendable {
         self.kind = kind
         self.planPath = planPath
         self.hookSuggestions = hookSuggestions
+        self.sourceAgent = sourceAgent
+        self.hookReason = hookReason
     }
 
     /// The choices this box offers, in the order the card shows them. The rules are the

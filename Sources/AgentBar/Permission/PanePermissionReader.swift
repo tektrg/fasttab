@@ -37,15 +37,95 @@ enum PanePermissionReader {
               let titleLine = (top..<bottom).first(where: { matches(titlePattern, lines[$0]) }) else { return nil }
         let options = lines[(titleLine + 1)..<bottom].compactMap(option)
         guard options.count >= 2, let cursorIndex = firstNumber(cursorOptionPattern, lines[cursorLine]) else { return nil }
-        guard let receipt = receiptAndDetail(in: lines, titleLine: titleLine) else { return nil }
+        // A subagent's box is read from its own rows only (the nearest receipt above is its parent's); a main
+        // agent's keeps its receipt, its own rows the fallback. Mirrors `parse_permission_block`.
+        let boxed = boxRows(in: lines, titleLine: titleLine)
+        if boxed == nil, isSubagentHeaderAbove(in: lines, titleLine: titleLine) { return nil }
+        let toolAndDetail: (tool: String, detail: String)
+        if let boxed, boxed.sourceAgent != nil {
+            toolAndDetail = (boxed.tool, boxed.detail)
+        } else if let receipt = receiptAndDetail(in: lines, titleLine: titleLine) {
+            toolAndDetail = receipt
+        } else if let boxed {
+            toolAndDetail = (boxed.tool, boxed.detail)
+        } else {
+            return nil
+        }
         return PermissionPrompt(
-            tool: receipt.tool,
-            detail: receipt.detail,
+            tool: toolAndDetail.tool,
+            detail: toolAndDetail.detail,
             title: lines[titleLine].trimmingCharacters(in: .whitespacesAndNewlines),
             options: options,
-            cursorIndex: cursorIndex
+            cursorIndex: cursorIndex,
+            sourceAgent: boxed?.sourceAgent,
+            hookReason: boxed?.hookReason
         )
     }
+
+    private struct BoxRows {
+        let tool: String
+        let detail: String
+        let sourceAgent: String?
+        let hookReason: String?
+    }
+
+    /// The box's own rows (`_permission_box_header`): tool and source agent from the header under the top border,
+    /// the command from the `│` rows between the two dashed rows (joined with one space), and a PreToolUse hook's
+    /// reason from the `│` rows after its "Hook PreToolUse:<Tool> requires confirmation" row. Never walks past the
+    /// header, so a parent's `⏺ Agent(...)` line above is never this box's command. Nil when not in that shape.
+    private static func boxRows(in lines: [String], titleLine: Int) -> BoxRows? {
+        let floor = max(-1, titleLine - 1 - receiptLookback)
+        var found: (line: Int, tool: String, agent: String?)?
+        for line in stride(from: titleLine - 1, to: floor, by: -1) {
+            if let parts = groups(boxHeaderPattern, lines[line]), parts.count == 2, line > 0, isBorderRow(lines[line - 1]) {
+                found = (line, parts[0], parts[1].isEmpty ? nil : parts[1])
+                break
+            }
+            if matches(receiptPattern, lines[line]) { return nil }
+        }
+        guard let header = found else { return nil }
+        let borders = ((header.line + 1)..<titleLine).filter { isBorderRow(lines[$0]) }
+        guard borders.count >= 2 else { return nil }
+        let quoted = lines[(borders[0] + 1)..<borders[1]].map(quotedText)
+        guard !quoted.isEmpty, !quoted.contains(where: { $0 == nil }) else { return nil }
+        let detail = quoted.map { trimmed($0 ?? "") }.joined(separator: " ").trimmingCharacters(in: pythonSpace)
+        guard !detail.isEmpty else { return nil }
+        var reasonParts: [String]?
+        for row in lines[(borders[1] + 1)..<titleLine] {
+            let text = quotedText(row)
+            if reasonParts == nil {
+                if let text, let hookTool = groups(hookAskPattern, trimmed(text))?.first {
+                    guard hookTool == header.tool else { return nil }
+                    reasonParts = []
+                }
+                continue
+            }
+            guard let text else { break }
+            reasonParts?.append(trimmed(text))
+        }
+        let reason = reasonParts?.filter { !$0.isEmpty }.joined(separator: " ")
+        return BoxRows(tool: header.tool, detail: detail, sourceAgent: header.agent, hookReason: reason?.isEmpty == false ? reason : nil)
+    }
+
+    /// A "· from the <X> agent" header above the title (stopping at a receipt): a subagent box whose rows did
+    /// not read must give no card, never the parent's receipt (`_is_subagent_header_above`).
+    private static func isSubagentHeaderAbove(in lines: [String], titleLine: Int) -> Bool {
+        let floor = max(-1, titleLine - 1 - receiptLookback)
+        for line in stride(from: titleLine - 1, to: floor, by: -1) {
+            if matches(receiptPattern, lines[line]) { return false }
+            if let parts = groups(boxHeaderPattern, lines[line]), parts.count == 2, !parts[1].isEmpty { return true }
+        }
+        return false
+    }
+
+    /// The text of a `│` row (`PERMISSION_QUOTE_ROW_RE`), or nil for any other row.
+    private static func quotedText(_ line: String) -> String? {
+        groups(quoteRowPattern, line)?.first
+    }
+
+    /// Python's `str.strip()` (whitespace both ends).
+    private static let pythonSpace = CharacterSet.whitespacesAndNewlines
+    private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: pythonSpace) }
 
     /// The `⏺ Tool(args)` receipt above the title, and for an edit box the diff excerpt drawn between
     /// its own borders (appended to the detail, one row per line). Mirrors `_permission_receipt_and_diff`.
@@ -131,6 +211,9 @@ enum PanePermissionReader {
     private static let titlePattern = pattern(#"^\s*(Do you want to proceed\?|Would you like to proceed\?|Do you want to make this edit to .+\?)\s*$"#)
     private static let submitRowPattern = pattern(#"^\s*(?:❯\s*)?(?:Submit|Next)\s*$"#)
     private static let receiptPattern = pattern(#"^\s*⏺\s*([A-Za-z]\w*)\((.*)\)\s*$"#)
+    private static let boxHeaderPattern = pattern(#"^\s*([A-Za-z]\w*) command(?:\s*·\s*from the (.+?) agent)?\s*$"#)
+    private static let quoteRowPattern = pattern(#"^\s*│ ?(.*)$"#)
+    private static let hookAskPattern = pattern(#"^Hook PreToolUse:([A-Za-z]\w*) requires confirmation\b"#)
 
     /// Nil only for a pattern that does not compile (a mistake the tests catch): it then matches nothing.
     static func pattern(_ source: String) -> NSRegularExpression? {

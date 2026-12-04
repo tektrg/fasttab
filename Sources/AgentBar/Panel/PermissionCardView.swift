@@ -72,6 +72,11 @@ struct PermissionCardView: View {
             Text(prompt.isFileEdit ? "EDIT TO A FILE (\(prompt.tool.uppercased())) NEEDS YOUR OK" : "\(prompt.tool.uppercased()) NEEDS YOUR OK")
                 .font(.avenir(size: 10, weight: .semibold))
                 .foregroundStyle(.secondary)
+            if let agent = prompt.sourceAgent {
+                Text("ASKED BY THE \(agent.uppercased()) SUBAGENT")
+                    .font(.avenir(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
             VStack(alignment: .leading, spacing: 6) {
                 if prompt.isPlanText {
                     MarkdownBlocksView(blocks: MarkdownParser.parse(prompt.detail))
@@ -95,6 +100,14 @@ struct PermissionCardView: View {
             .padding(10)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.07)))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.red.opacity(0.35)))
+            if let reason = prompt.hookReason {
+                Text("A safety hook asks: \(reason)")
+                    .font(.avenir(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+            }
             Text(prompt.title)
                 .font(.avenir(size: 15, weight: .semibold))
                 .fixedSize(horizontal: false, vertical: true)

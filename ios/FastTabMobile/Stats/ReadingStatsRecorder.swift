@@ -50,6 +50,8 @@ final class ReadingStatsRecorder {
     private let logger = Logger(subsystem: "app.theindie.FastTabMobile", category: "ReadingStats")
     /// Fires after each write lands in the log, so the Reading ring widget can refresh.
     let writesLanded = PassthroughSubject<Void, Never>()
+    /// The events of each append, once they are in the log (Focus keeps a running word total from these).
+    let eventsLanded = PassthroughSubject<[MetricEvent], Never>()
 
     init(
         log: any MetricEventStoring,
@@ -105,6 +107,7 @@ final class ReadingStatsRecorder {
         let ledgerData = try? JSONEncoder().encode(ledger)
         enqueueWrite({ log in try await log.append(eventsToWrite) }, onSuccess: { [weak self] in
             self?.saveLedger(ledgerData)
+            self?.eventsLanded.send(eventsToWrite)
         })
     }
 
@@ -160,7 +163,7 @@ final class ReadingStatsRecorder {
 
     private func append(_ events: [MetricEvent]) {
         guard !events.isEmpty else { return }
-        enqueueWrite { log in try await log.append(events) }
+        enqueueWrite({ log in try await log.append(events) }, onSuccess: { [weak self] in self?.eventsLanded.send(events) })
     }
 
     /// `onSuccess` runs on the main actor once `write` has landed.

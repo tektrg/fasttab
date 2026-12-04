@@ -61,6 +61,7 @@ enum FocusShield {
             logger.error("Focus re-check skipped, shield left as is: \(error.localizedDescription, privacy: .public)")
             return nil
         }
+        guard shieldDiff(FocusShieldPlan(d, selectionData: store.selectionData)) else { return d }
         if d.shouldShield {
             let s = selection(store)
             settings.shield.applications = s.applicationTokens.isEmpty ? nil : s.applicationTokens
@@ -104,6 +105,22 @@ enum FocusShield {
             logger.error("Daily Focus monitoring failed to start: \(error.localizedDescription, privacy: .public)")
             return false
         }
+    }
+
+    /// Per-process memory of the last applied shield (see `FocusShieldDiff`).
+    private static let diffLock = NSLock()
+    nonisolated(unsafe) private static var diff = FocusShieldDiff()
+    private static func shieldDiff(_ plan: FocusShieldPlan) -> Bool {
+        diffLock.lock(); defer { diffLock.unlock() }
+        return diff.next(plan)
+    }
+
+    /// Clears the shield and stops every schedule: Focus is off. Used once when switched off (or at
+    /// launch if a previous on-state may have left them behind), never on a routine path.
+    static func clearAll() {
+        settings.clearAllSettings()
+        stopAllMonitoring()
+        diffLock.lock(); diff.reset(); _ = diff.next(.clear); diffLock.unlock()
     }
 
     static func stopMonitoring(_ name: DeviceActivityName) {

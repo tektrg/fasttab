@@ -24,14 +24,30 @@ final class FocusCoordinator: ObservableObject {
     @Published var notice: String?
 
     let store: FocusStore
-    private var subscriptions = Set<AnyCancellable>()
-    private var reload: Task<Void, Never>?
+    private let effects: any FocusEffects
+    private let events: AnyPublisher<[MetricEvent], Never>
+    private var subscription: AnyCancellable?
+    private var applyDebounce: Task<Void, Never>?
+    private var seeding: Task<Void, Never>?
+    private var tally = FocusWordTally()
+    /// Events that landed while a seed scan ran: the scan may or may not include them, so seed again.
+    private var landedDuringSeed = false
 
-    init(store: FocusStore = FocusStore()) { self.store = store }
+    init(
+        store: FocusStore = FocusStore(),
+        effects: any FocusEffects = LiveFocusEffects(),
+        events: AnyPublisher<[MetricEvent], Never>? = nil
+    ) {
+        self.store = store
+        self.effects = effects
+        self.events = events ?? ReadingStatsRecorder.shared.eventsLanded.eraseToAnyPublisher()
+    }
 
     var isPowerUpEnabled: Bool { Self.gate.isEnabled(.focusShield) }
     var selection: FamilyActivitySelection { FocusShield.selection(store) }
     var goalWords: Int { ReadingGoal.dailyWords(in: store.defaults) }
+    /// Focus does any work at all only while this is true.
+    var isActive: Bool { isPowerUpEnabled && store.switchedOn }
     /// Screen Time + file-lock work runs here, never on the main thread (UI never waits), one at a time.
     private static let queue = DispatchQueue(label: "app.theindie.FastTabMobile.focus", qos: .userInitiated)
     private var applyGeneration = 0
@@ -41,28 +57,90 @@ final class FocusCoordinator: ObservableObject {
         await withCheckedContinuation { c in queue.async { c.resume(returning: work()) } }
     }
 
+    /// At launch. Focus off: nothing at all, except one clean-up if a previous on-state may have left
+    /// a shield or schedule behind. Focus on: follow reading writes and seed today's words.
     func start() {
-        guard subscriptions.isEmpty else { return }
-        ReadingStatsRecorder.shared.writesLanded
-            .debounce(for: .seconds(1), scheduler: RunLoop.main)
-            .sink { [weak self] in self?.refresh() }
-            .store(in: &subscriptions)
-        refresh()
+        store.powerUpEnabled = isPowerUpEnabled
+        guard isActive else {
+            clearLeftoversIfNeeded()
+            return
+        }
+        activate()
     }
 
-    /// Today's words from the reading log, then re-evaluate. Run on foreground too (new day, revoked auth).
+    /// On foreground (new day, revoked permission). Does nothing while Focus is off.
     func refresh() {
-        reload?.cancel()
-        reload = Task {
-            let recorder = ReadingStatsRecorder.shared
-            await recorder.waitForPendingWrites()
-            let events = (try? await recorder.log.loadEvents()) ?? []
-            guard !Task.isCancelled else { return }
-            let calendar = Calendar.current, now = Date()
-            let words = Self.wordsToday(events, now: now, calendar: calendar)
-            store.saveWords(words, day: FocusDay(now, calendar: calendar))
-            wordsToday = words
+        guard isActive else { return }
+        activate()
+        if tally.needsSeed(FocusDay(Date(), calendar: .current)) { seed() } else { apply() }
+    }
+
+    private func activate() {
+        store.shieldMayBeActive = true
+        guard subscription == nil else { return }
+        subscription = events.receive(on: RunLoop.main).sink { [weak self] in self?.landed($0) }
+        seed()
+    }
+
+    private func deactivate() {
+        subscription = nil
+        applyDebounce?.cancel()
+        seeding?.cancel()
+        seeding = nil
+        tally = FocusWordTally()
+        clearLeftoversIfNeeded(force: true)
+        state = .off
+    }
+
+    private func clearLeftoversIfNeeded(force: Bool = false) {
+        guard force || store.shieldMayBeActive else { return }
+        store.shieldMayBeActive = false
+        let effects = effects
+        Task { await Self.offMain { effects.clearAll() } }
+    }
+
+    /// New reading events: add today's words to the running total (no log read), then re-check soon.
+    private func landed(_ events: [MetricEvent]) {
+        guard isActive else { return }
+        let calendar = Calendar.current, now = Date()
+        if seeding != nil { landedDuringSeed = true; return }
+        let entries = events.map { FocusReadingLog.Entry(timestamp: $0.timestamp, metric: $0.metric, value: $0.value) }
+        guard tally.add(entries, now: now, calendar: calendar) else { seed(); return }
+        publishWords(now: now, calendar: calendar)
+        scheduleApply()
+    }
+
+    /// Today's words from the log, once per day (bounded backward scan, off main).
+    private func seed() {
+        guard seeding == nil else { return }
+        let effects = effects
+        seeding = Task {
+            var total = 0.0, now = Date(), calendar = Calendar.current
+            for _ in 0..<3 {
+                landedDuringSeed = false
+                now = Date(); calendar = .current
+                let (n, c) = (now, calendar)
+                total = await Self.offMain { effects.wordsToday(now: n, calendar: c) }
+                if Task.isCancelled { return }
+                if !landedDuringSeed { break }
+            }
+            tally.seed(FocusDay(now, calendar: calendar), words: total)
+            seeding = nil
+            publishWords(now: now, calendar: calendar)
             apply()
+        }
+    }
+
+    private func publishWords(now: Date, calendar: Calendar) {
+        wordsToday = tally.words
+        store.saveWords(tally.words, day: FocusDay(now, calendar: calendar))
+    }
+
+    private func scheduleApply() {
+        applyDebounce?.cancel()
+        applyDebounce = Task {
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { apply() }
         }
     }
 
@@ -74,15 +152,16 @@ final class FocusCoordinator: ObservableObject {
         )
     }
 
-    /// Re-evaluates and shields/clears with what the store holds now, off the main thread; the
-    /// newest call's result is published. A lock timeout keeps the last shown state (logged there).
+    /// Re-evaluates off the main thread and shields/clears only if that changed; the newest call's
+    /// result is published. Nothing while Focus is off. A lock timeout keeps the last state (logged).
     func apply() {
         store.powerUpEnabled = isPowerUpEnabled
+        guard isActive else { return }
         auth = FocusShield.auth
         applyGeneration += 1
-        let generation = applyGeneration, store = store
+        let generation = applyGeneration, store = store, effects = effects
         Task {
-            let (decision, total) = await Self.offMain { (FocusShield.reapply(store), store.temptationsTotal) }
+            let (decision, total) = await Self.offMain { (effects.reapply(store), store.temptationsTotal) }
             guard generation == applyGeneration else { return }
             if let decision {
                 state = decision.state
@@ -102,13 +181,13 @@ final class FocusCoordinator: ObservableObject {
 
     func setSwitchedOn(_ on: Bool) {
         store.switchedOn = on
-        if on {
+        if on, isActive {
+            activate()
             Task { await startDailyMonitoring() }
-        } else {
+        } else if !on {
             store.sessionEndsAt = nil
-            Task { await Self.offMain { FocusShield.stopAllMonitoring() } }
+            deactivate()  // the one clear: shield + every schedule
         }
-        apply()
     }
 
     private func startDailyMonitoring() async {
@@ -190,7 +269,7 @@ final class FocusCoordinator: ObservableObject {
             heartbeat?.invalidate()
             heartbeat = nil
             store.readerHeartbeat = nil
-            Task { await Self.offMain { FocusShield.stopMonitoring(FocusShield.readerActivity) } }
+            if isActive { Task { await Self.offMain { FocusShield.stopMonitoring(FocusShield.readerActivity) } } }
         }
         apply()
     }
@@ -201,7 +280,7 @@ final class FocusCoordinator: ObservableObject {
         guard presence.isReading else { return }
         let now = Date()
         store.readerHeartbeat = now
-        guard store.switchedOn, store.mode == .whileReading else { return }
+        guard isActive, store.mode == .whileReading else { return }
         Task {
             await Self.offMain {
                 do {

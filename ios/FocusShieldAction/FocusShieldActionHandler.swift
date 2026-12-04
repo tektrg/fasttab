@@ -1,8 +1,9 @@
 import ManagedSettings
 import Foundation
 
-/// Shield buttons. "Back to reading" counts a temptation resisted and closes the app;
-/// "Unblock 15 min" spends one of today's two escapes.
+/// Shield button. "Back to reading" counts a temptation resisted and closes the app. There is no
+/// "Unblock" button: an escape needs a re-shield schedule, and starting DeviceActivity schedules
+/// from a shield-action extension is undocumented, so escapes start only inside the app.
 final class FocusShieldActionHandler: ShieldActionDelegate {
     override func handle(action: ShieldAction, for application: ApplicationToken, completionHandler: @escaping (ShieldActionResponse) -> Void) {
         completionHandler(respond(action))
@@ -20,7 +21,7 @@ final class FocusShieldActionHandler: ShieldActionDelegate {
             FocusStore().resistTemptation(now: Date(), calendar: .current)
             return .close
         case .secondaryButtonPressed:
-            return FocusShield.useEscape() ? .defer : .none
+            return .close
         @unknown default:
             return .close
         }

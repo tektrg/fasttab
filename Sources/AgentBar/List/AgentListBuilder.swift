@@ -39,7 +39,8 @@ enum AgentListBuilder {
             }
             let rows = AgentViewGrouping.rows(
                 for: matching, groupBy: view.groupBy, tree: snapshot.agentTree,
-                isSearching: isSearching, frecency: frecency, now: now
+                isSearching: isSearching, frecency: frecency, now: now,
+                relevance: relevance(of: matching, matching: query)
             )
             return AgentListPresentation(state: .list, rows: rows, showsBoardNote: note)
         }
@@ -51,7 +52,8 @@ enum AgentListBuilder {
 
         return AgentListPresentation(
             state: .list,
-            rows: rows(for: matching, tree: snapshot.agentTree, isSearching: isSearching, frecency: frecency, now: now),
+            rows: rows(for: matching, tree: snapshot.agentTree, isSearching: isSearching, frecency: frecency, now: now,
+                       relevance: relevance(of: matching, matching: query)),
             showsBoardNote: note
         )
     }
@@ -88,6 +90,16 @@ enum AgentListBuilder {
         return agents.filter { searchQuery.matches(searchTexts(of: $0)) }
     }
 
+    /// Per matching agent, how well it fits the typed words (IndieSearch `SearchRelevance`; the label
+    /// is the "title"). Empty for blank, wildcard and regex queries: they keep the usual order.
+    static func relevance(of agents: [AgentSnapshot], matching query: String) -> [String: Int] {
+        let searchQuery = SearchBoxQuery(query)
+        guard case .words = searchQuery.kind else { return [:] }
+        return Dictionary(agents.map { agent in
+            (agent.id, searchQuery.relevance(foldedKeys: searchTexts(of: agent).compactMap { $0 }.map(foldForMatching)))
+        }, uniquingKeysWith: max)
+    }
+
     private static func searchTexts(of agent: AgentSnapshot) -> [String?] {
         let statusKey = agent.section == .sleeping ? SleepingSessionMapper.statusPrefix : agent.statusText
         return [agent.label, agent.projectName, agent.cwd, agent.promptExcerpt, statusKey]
@@ -97,20 +109,30 @@ enum AgentListBuilder {
     /// (Needs you/Working/Parked/Ended). Otherwise the PO's "Nest inside each section" grouping
     /// (`AgentListGrouping`) — same sections, same order, same ranking, with each section's workers
     /// nested under their chief's anchor row.
-    static func rows(for agents: [AgentSnapshot], tree: AgentTree?, isSearching: Bool, frecency: [String: FrecencyEntry], now: Date) -> [AgentListRow] {
+    static func rows(for agents: [AgentSnapshot], tree: AgentTree?, isSearching: Bool, frecency: [String: FrecencyEntry], now: Date, relevance: [String: Int] = [:]) -> [AgentListRow] {
         guard !isSearching, let tree, !tree.isEmpty else {
-            return flatRows(for: agents, frecency: frecency, now: now)
+            return flatRows(for: agents, frecency: frecency, now: now, relevance: relevance)
         }
         return AgentListGrouping.rows(for: agents, tree: tree, frecency: frecency, now: now)
     }
 
     /// Sections in display order, empty ones skipped, each behind its header. What every section
     /// looked like before the hierarchy grouping existed, and what a search still shows.
-    static func flatRows(for agents: [AgentSnapshot], frecency: [String: FrecencyEntry], now: Date) -> [AgentListRow] {
+    /// `relevance` (while searching): inside each section the best match goes first; the usual
+    /// order (frecency, then the client's) breaks ties.
+    static func flatRows(for agents: [AgentSnapshot], frecency: [String: FrecencyEntry], now: Date, relevance: [String: Int] = [:]) -> [AgentListRow] {
         AgentSection.allCases.flatMap { section -> [AgentListRow] in
             let inSection = agents.filter { $0.section == section }
             guard !inSection.isEmpty else { return [] }
-            let ranked = AgentRanking.ordered(inSection, in: section, frecency: frecency, now: now)
+            var ranked = AgentRanking.ordered(inSection, in: section, frecency: frecency, now: now)
+            if !relevance.isEmpty {
+                ranked = ranked.enumerated()
+                    .sorted { l, r in
+                        let a = relevance[l.element.id] ?? 0, b = relevance[r.element.id] ?? 0
+                        return a != b ? a > b : l.offset < r.offset
+                    }
+                    .map(\.element)
+            }
             return [.header(section)] + ranked.map { .agent($0, nesting: .flat) }
         }
     }

@@ -758,7 +758,7 @@ class BrowserTabService: ObservableObject {
                 }
                 let candidateTabs = liveTabs + ghostPinnedTabs
                 let allTabs = filter.duplicateOnly ? candidateTabs : deduplicatingSamePages(candidateTabs, frecencyScore: frecencyLookup)
-                var sortedTabs = sortBrowserSearchResults(allTabs, frecencyScore: frecencyLookup)
+                var sortedTabs = sortBrowserSearchResults(allTabs, frecencyScore: frecencyLookup, relevance: searchRelevance(for: searchQuery))
 
                 if filter.duplicateOnly {
                     // Duplicates are scoped per-browser: same URL open in Chrome
@@ -780,7 +780,7 @@ class BrowserTabService: ObservableObject {
                     since: filter.historySince,
                     before: filter.historyBefore
                 )
-                produced = sortBrowserSearchResults(collected, frecencyScore: frecencyLookup).filter { filter.matches($0) }
+                produced = sortBrowserSearchResults(collected, frecencyScore: frecencyLookup, relevance: searchRelevance(for: searchQuery)).filter { filter.matches($0) }
 
             case .none:
                 // Source-only scope (e.g. `@Finder` alone, no required type).
@@ -807,7 +807,7 @@ class BrowserTabService: ObservableObject {
                     // history DB read below — mirrors the phase-1/phase-2 split
                     // in fetchResultsUnscoped. History merges in at the shared
                     // publish at the end of this task.
-                    var earlyTabs = sortBrowserSearchResults(candidateTabs, frecencyScore: frecencyLookup)
+                    var earlyTabs = sortBrowserSearchResults(candidateTabs, frecencyScore: frecencyLookup, relevance: searchRelevance(for: searchQuery))
                         .filter { filter.matches($0) }
                     if !normalizedQuery.isEmpty {
                         earlyTabs = earlyTabs.filter { $0.matches(searchQuery) || $0.isPinnedAudibleTab }
@@ -828,7 +828,7 @@ class BrowserTabService: ObservableObject {
                     // currently-open live tab in the same source — avoids the
                     // user seeing the same page twice when they pin to Finder.
                     let merged = deduplicatingSamePages(candidateTabs + history, frecencyScore: frecencyLookup)
-                    produced = sortBrowserSearchResults(merged, frecencyScore: frecencyLookup)
+                    produced = sortBrowserSearchResults(merged, frecencyScore: frecencyLookup, relevance: searchRelevance(for: searchQuery))
                         .filter { filter.matches($0) }
                 } else {
                     produced = []
@@ -862,7 +862,7 @@ class BrowserTabService: ObservableObject {
                     self.hasFetchedOpenTabCount = true
                 }
                 let overlaidResults = MyOrderStore.shared.overlayPinStatus(on: self.filteringRecentlyClosed(produced))
-                let sortedScoped = sortBrowserSearchResults(overlaidResults, frecencyScore: frecencyLookup)
+                let sortedScoped = sortBrowserSearchResults(overlaidResults, frecencyScore: frecencyLookup, relevance: searchRelevance(for: searchQuery))
                 self.results = sortedScoped
                 self.hasMultipleProfiles = Self.computeHasMultipleProfiles(sortedScoped)
                 self.isLoading = false
@@ -1091,7 +1091,7 @@ class BrowserTabService: ObservableObject {
 
             // Phase 1: publish sent links + tabs + ghost pinned tabs + bookmarks immediately so UI isn't blocked by history DB I/O
             let phase1Deduped = deduplicatingSamePages(sentMatches + tabMatches + ghostPinnedMatches + fastTabListMatches + bookmarkMatches, frecencyScore: frecencyLookup)
-            let phase1Results = sortBrowserSearchResults(phase1Deduped, frecencyScore: frecencyLookup)
+            let phase1Results = sortBrowserSearchResults(phase1Deduped, frecencyScore: frecencyLookup, relevance: searchRelevance(for: searchQuery))
             await MainActor.run {
                 guard let self, generation == self.fetchGeneration else { return }
                 let rawLiveTabs = self.filteringRecentlyClosed(sortedLiveTabs)
@@ -1151,13 +1151,14 @@ class BrowserTabService: ObservableObject {
             ).filter { !searchQuery.isPattern || $0.matches(searchQuery) }
 
             let mergedDeduped = deduplicatingSamePages(sentMatches + tabMatches + ghostPinnedMatches + fastTabListMatches + bookmarkMatches + historyMatches, frecencyScore: frecencyLookup)
-            let mergedResults = sortBrowserSearchResults(mergedDeduped, frecencyScore: frecencyLookup)
+            let mergedResults = sortBrowserSearchResults(mergedDeduped, frecencyScore: frecencyLookup, relevance: searchRelevance(for: searchQuery))
 
             await MainActor.run {
                 guard let self, generation == self.fetchGeneration else { return }
                 let filteredFinal = sortBrowserSearchResults(
                     MyOrderStore.shared.overlayPinStatus(on: self.filteringRecentlyClosed(mergedResults)),
-                    frecencyScore: frecencyLookup
+                    frecencyScore: frecencyLookup,
+                    relevance: searchRelevance(for: searchQuery)
                 )
                 self.results = filteredFinal
                 self.hasMultipleProfiles = Self.computeHasMultipleProfiles(filteredFinal)

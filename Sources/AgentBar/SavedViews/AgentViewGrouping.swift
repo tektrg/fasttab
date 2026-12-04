@@ -13,13 +13,14 @@ enum AgentViewGrouping {
         isSearching: Bool,
         frecency: [String: FrecencyEntry],
         now: Date,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        relevance: [String: Int] = [:]
     ) -> [AgentListRow] {
         switch groupBy {
         case .none:
-            return AgentListBuilder.rows(for: agents, tree: tree, isSearching: isSearching, frecency: frecency, now: now)
+            return AgentListBuilder.rows(for: agents, tree: tree, isSearching: isSearching, frecency: frecency, now: now, relevance: relevance)
         case .status:
-            return AgentListBuilder.flatRows(for: agents, frecency: frecency, now: now)
+            return AgentListBuilder.flatRows(for: agents, frecency: frecency, now: now, relevance: relevance)
         case .project:
             var byProject: [String: [AgentSnapshot]] = [:]
             var noProject: [AgentSnapshot] = []

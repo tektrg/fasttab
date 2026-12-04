@@ -1014,6 +1014,76 @@ def _permission_receipt_and_diff(lines, title_abs):
     return tool, detail
 
 
+#: The first row inside a tool box's top border: "<Tool> command", plus
+#: " · from the <X> agent" when a SUBAGENT raised it. Real capture (pane
+#: w1:pJT on the Pro, 2026-12-04; fixture `subagent_hook_box_real`):
+#: " Bash command · from the general-purpose agent".
+PERMISSION_BOX_HEADER_RE = re.compile(
+    r'^\s*([A-Za-z]\w*) command(?:\s*·\s*from the (.+?) agent)?\s*$')
+#: A row of the box's quoted text: the command, or the hook's reason.
+PERMISSION_QUOTE_ROW_RE = re.compile(r'^\s*│ ?(.*)$')
+#: The quoted row a PreToolUse hook's "ask" starts its reason with.
+PERMISSION_HOOK_ASK_RE = re.compile(
+    r'^Hook PreToolUse:([A-Za-z]\w*) requires confirmation\b')
+
+
+def _permission_box_header(lines, title_abs):
+    """What the box's own rows say, for the box whose title is at
+    `title_abs`, or None: {tool, detail, sourceAgent, hookReason}.
+
+    Walks up from the title to the box's TOP border (a border row with the
+    "<Tool> command" header right under it) and never past it, so nothing
+    printed above the box (a parent's `⏺ Agent(...)` line) can be read as
+    this box's command. Between the header and the title the box draws
+    two dashed rows around the command (`│` rows, hard-wrapped by Claude at
+    a space: joined with one space), then optionally the hook's
+    "│ Hook PreToolUse:<Tool> requires confirmation…" row and its `│`
+    reason rows. Anything not in that shape is None (no guess).
+    """
+    floor = max(-1, title_abs - 1 - PERMISSION_RECEIPT_LOOKBACK)
+    header_i = header = None
+    for i in range(title_abs - 1, floor, -1):
+        m = PERMISSION_BOX_HEADER_RE.match(lines[i])
+        if m and i > 0 and PERMISSION_BORDER_LINE_RE.match(lines[i - 1]):
+            header_i, header = i, m
+            break
+        if PERMISSION_RECEIPT_RE.match(lines[i]):
+            return None
+    if header is None:
+        return None
+    borders = [i for i in range(header_i + 1, title_abs)
+               if PERMISSION_BORDER_LINE_RE.match(lines[i])]
+    if len(borders) < 2:
+        return None
+    command_rows = lines[borders[0] + 1:borders[1]]
+    quoted = [PERMISSION_QUOTE_ROW_RE.match(r) for r in command_rows]
+    if not quoted or not all(quoted):
+        return None
+    detail = ' '.join(q.group(1).strip() for q in quoted).strip()
+    if not detail:
+        return None
+    tool = header.group(1)
+    reason_parts = None
+    for r in lines[borders[1] + 1:title_abs]:
+        q = PERMISSION_QUOTE_ROW_RE.match(r)
+        if reason_parts is None:
+            if q and PERMISSION_HOOK_ASK_RE.match(q.group(1).strip()):
+                if PERMISSION_HOOK_ASK_RE.match(q.group(1).strip()).group(1) != tool:
+                    return None
+                reason_parts = []
+            continue
+        if not q:
+            break
+        reason_parts.append(q.group(1).strip())
+    return {
+        'tool': tool,
+        'detail': detail,
+        'sourceAgent': header.group(2),
+        'hookReason': ' '.join(p for p in reason_parts if p) or None
+        if reason_parts is not None else None,
+    }
+
+
 def parse_permission_block(tail_lines):
     """Parse an open plain yes/no permission box out of a pane tail, or None.
 
@@ -1065,17 +1135,49 @@ def parse_permission_block(tail_lines):
         return None
     cursor_m = CURSOR_OPTION_RE.match(lines[cursor_i])
 
-    tool, detail = _permission_receipt_and_diff(lines, title_abs)
-    if tool is None:
+    # A subagent's box (header "· from the <X> agent") is read from its own
+    # rows only: it has no receipt, and the nearest one above is its
+    # parent's. A main-agent box keeps its receipt; its own rows are the
+    # fallback when no receipt is in range.
+    boxed = _permission_box_header(lines, title_abs)
+    if boxed is None and _is_subagent_header_above(lines, title_abs):
         return None
+    if boxed is not None and boxed['sourceAgent']:
+        tool, detail = boxed['tool'], boxed['detail']
+    else:
+        tool, detail = _permission_receipt_and_diff(lines, title_abs)
+        if tool is None:
+            if boxed is None:
+                return None
+            tool, detail = boxed['tool'], boxed['detail']
 
-    return {
+    out = {
         'tool': tool,
         'detail': detail,
         'title': lines[title_abs].strip(),
         'options': options,
         'cursorIndex': int(cursor_m.group(1)),
     }
+    # Only present when read, so every older box keeps its exact shape.
+    if boxed is not None and boxed['sourceAgent']:
+        out['sourceAgent'] = boxed['sourceAgent']
+    if boxed is not None and boxed['hookReason']:
+        out['hookReason'] = boxed['hookReason']
+    return out
+
+
+def _is_subagent_header_above(lines, title_abs):
+    """A "· from the <X> agent" header sits above the title within range
+    (stopping at a receipt): a subagent box whose rows didn't parse must
+    fail closed, never fall back to the parent's receipt."""
+    floor = max(-1, title_abs - 1 - PERMISSION_RECEIPT_LOOKBACK)
+    for i in range(title_abs - 1, floor, -1):
+        if PERMISSION_RECEIPT_RE.match(lines[i]):
+            return False
+        m = PERMISSION_BOX_HEADER_RE.match(lines[i])
+        if m and m.group(2):
+            return True
+    return False
 
 
 #: The ExitPlanMode plan-approval box's title — a full, fixed sentence,

@@ -1990,5 +1990,143 @@
    ],
    "cursorIndex": 1
   }
+ },
+ {
+  "name": "REAL capture: subagent Bash box with a PreToolUse hook ask (pane pJT)",
+  "lines": [
+   "  4. Delivery: PRs go into release/v1.2.4, with no pushes after READY. The census and pass/fail per door go to the chief, and",
+   "     evidence goes in memory/Projects/nav-reset-audit/.",
+   "",
+   "⏺ Ran 8 stop hooks",
+   "  ⎿  Stop hook reported a problem",
+   "     Your reply ends with a question in plain text. Per user rule, ask it with the AskUserQuestion tool (self-contained, with",
+   "     pros/cons). If it was rhetorical / no input needed, just stop.",
+   "",
+   "⏺ No input is needed from you. The audit is running, and I'll report the census table and per-door results when the worker",
+   "  finishes.",
+   "",
+   "✻ Waiting for 1 background agent to finish",
+   "",
+   "──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   " Bash command · from the general-purpose agent",
+   " Run shell command",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " │ cd /Users/trungluong/01_Project/AptusFit/.claude/worktrees/fe-ux159-exits/apps/mobile && METRO_HOST=192.168.26.217:8082",
+   " │ SIM_QUEUE=0 E2E_NO_OPEN=1 bash .maestro/run-e2e.sh flows/ux159/exit_2_workout_save.yaml </dev/null 2>&1 | tail -4",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " │ Hook PreToolUse:Bash requires confirmation for this command:",
+   " │ Swift build/test on the Pro (`.maestro/run-e2e.sh`): this can freeze the Mac for minutes. Allow to run it here, or deny and",
+   " │ run it on the Air instead (`air-run`, or ssh trungs-air). [settings]",
+   " settings.json to update hooks",
+   "",
+   " Do you want to proceed?",
+   " ❯ 1. Yes",
+   "   2. No",
+   "",
+   " Esc to cancel · Tab to amend · ctrl+x ctrl+k twice to stop background agents",
+   "──────────────────────────────────────────────────────────────────────────────────────────────────────── a07-s2s3-hyrox-stations ─"
+  ],
+  "expected": {
+   "tool": "Bash",
+   "detail": "cd /Users/trungluong/01_Project/AptusFit/.claude/worktrees/fe-ux159-exits/apps/mobile && METRO_HOST=192.168.26.217:8082 SIM_QUEUE=0 E2E_NO_OPEN=1 bash .maestro/run-e2e.sh flows/ux159/exit_2_workout_save.yaml </dev/null 2>&1 | tail -4",
+   "title": "Do you want to proceed?",
+   "options": [
+    {
+     "index": 1,
+     "label": "Yes"
+    },
+    {
+     "index": 2,
+     "label": "No"
+    }
+   ],
+   "cursorIndex": 1,
+   "sourceAgent": "general-purpose",
+   "hookReason": "Swift build/test on the Pro (`.maestro/run-e2e.sh`): this can freeze the Mac for minutes. Allow to run it here, or deny and run it on the Air instead (`air-run`, or ssh trungs-air). [settings]"
+  }
+ },
+ {
+  "name": "subagent box under the parent's ⏺ Agent(...) line",
+  "lines": [
+   "⏺ Agent(Build the thing)",
+   "  ⎿  Bash(echo PARENT_SHOULD_NOT_SHOW)",
+   "",
+   "✻ Waiting for 1 background agent to finish",
+   "──────────────────────────────────────────────────────────────────────────────────────────",
+   " Bash command · from the general-purpose agent",
+   " Run shell command",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " │ echo SUBAGENT_CMD",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " │ Hook PreToolUse:Bash requires confirmation for this command:",
+   " │ Sentinel reason.",
+   "",
+   " Do you want to proceed?",
+   " ❯ 1. Yes",
+   "   2. No",
+   "",
+   " Esc to cancel · Tab to amend",
+   "──────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": {
+   "tool": "Bash",
+   "detail": "echo SUBAGENT_CMD",
+   "title": "Do you want to proceed?",
+   "options": [
+    {
+     "index": 1,
+     "label": "Yes"
+    },
+    {
+     "index": 2,
+     "label": "No"
+    }
+   ],
+   "cursorIndex": 1,
+   "sourceAgent": "general-purpose",
+   "hookReason": "Sentinel reason."
+  }
+ },
+ {
+  "name": "subagent box with no │ command rows (no card)",
+  "lines": [
+   "⏺ Bash(echo PARENT_SHOULD_NOT_SHOW)",
+   "",
+   "──────────────────────────────────────────────────────────────────────────────────────────",
+   " Bash command · from the general-purpose agent",
+   " Run shell command",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   "   echo not-a-pipe-row",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   "",
+   " Do you want to proceed?",
+   " ❯ 1. Yes",
+   "   2. No",
+   "",
+   " Esc to cancel · Tab to amend",
+   "──────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": null
+ },
+ {
+  "name": "subagent box whose hook names another tool (no card)",
+  "lines": [
+   "──────────────────────────────────────────────────────────────────────────────────────────",
+   " Bash command · from the Explore agent",
+   " Run shell command",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " │ echo x",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " │ Hook PreToolUse:Write requires confirmation for this command:",
+   " │ r",
+   "",
+   " Do you want to proceed?",
+   " ❯ 1. Yes",
+   "   2. No",
+   "",
+   " Esc to cancel · Tab to amend",
+   "──────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": null
  }
 ]

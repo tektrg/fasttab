@@ -292,6 +292,10 @@ struct DashboardPermission: Decodable {
     let kind: String?
     /// A plan box: the plan file named in the box's footer, verbatim (`~` unexpanded); null when absent.
     let planPath: String?
+    /// The subagent that raised the box (`sourceAgent`); absent for the main agent's.
+    let sourceAgent: String?
+    /// A PreToolUse hook's reason for asking (`hookReason`); absent when no hook asked.
+    let hookReason: String?
 
     struct Option: Decodable {
         let index: Int?
@@ -306,7 +310,7 @@ struct DashboardPermission: Decodable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case tool, detail, title, options, cursorIndex, kind, planPath }
+    private enum CodingKeys: String, CodingKey { case tool, detail, title, options, cursorIndex, kind, planPath, sourceAgent, hookReason }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -316,6 +320,8 @@ struct DashboardPermission: Decodable {
         cursorIndex = container.lenient(.cursorIndex)
         kind = container.lenient(.kind)
         planPath = container.lenient(.planPath)
+        sourceAgent = container.lenient(.sourceAgent)
+        hookReason = container.lenient(.hookReason)
         options = (container.lenient(.options) as LenientArray<Option>?)?.elements ?? []
     }
 
@@ -331,7 +337,8 @@ struct DashboardPermission: Decodable {
         guard parsed.count == options.count, parsed.count >= 2 else { return nil }
         return PermissionPrompt(
             tool: tool, detail: detail, title: title, options: parsed, cursorIndex: cursorIndex,
-            kind: isPlan ? .plan : .tool, planPath: isPlan ? planPath : nil
+            kind: isPlan ? .plan : .tool, planPath: isPlan ? planPath : nil,
+            sourceAgent: isPlan ? nil : sourceAgent, hookReason: isPlan ? nil : hookReason
         )
     }
 }

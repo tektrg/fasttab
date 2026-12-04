@@ -148,6 +148,7 @@ public struct FastTabMobileApp: App {
                 presentOnboardingOnFirstLaunch()
                 syncConsumer.start()
                 WidgetSnapshotPublisher.shared.start()
+                FocusCoordinator.shared.start()
                 RecentAddedProvider.shared.drainPendingShares()
                 RecentAddedProvider.shared.refresh()
                 EmergingContentProvider.shared.refresh()
@@ -160,6 +161,7 @@ public struct FastTabMobileApp: App {
                     EmergingContentProvider.shared.refresh()
                     LastOpenedStore.shared.loadFromDisk()
                     WidgetSnapshotPublisher.shared.reloadReading()
+                    FocusCoordinator.shared.refresh()  // new day, revoked permission, goal met
 
                     Task { await syncConsumer.refreshNow() }
                     Task { await accountSession.restoreIfNeeded() }

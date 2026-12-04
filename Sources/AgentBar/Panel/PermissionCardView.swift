@@ -12,12 +12,14 @@ struct PermissionCardView: View {
     var copiedAgentID: String?
     var onCopy: () -> Void = {}
     var onOpen: () -> Void = {}
+    /// The panel's "‹ Back" (nil in Focus mode and the corner card).
+    var onBack: (() -> Void)?
 
     var body: some View {
         if let card = permission.card, let plan = card.plan {
             PlanCardView(
                 permission: permission, card: card, plan: plan, bodyHeight: bodyHeight,
-                copiedAgentID: copiedAgentID, onCopy: onCopy, onOpen: onOpen
+                copiedAgentID: copiedAgentID, onCopy: onCopy, onOpen: onOpen, onBack: onBack
             )
         } else if let card = permission.card {
             VStack(alignment: .leading, spacing: 0) {
@@ -33,6 +35,7 @@ struct PermissionCardView: View {
 
     private func header(_ card: PermissionCard) -> some View {
         HStack(spacing: 8) {
+            if let onBack { DetailBackButton(action: onBack) }
             Text(card.label)
                 .font(.avenir(size: 14, weight: .semibold))
                 .lineLimit(1)

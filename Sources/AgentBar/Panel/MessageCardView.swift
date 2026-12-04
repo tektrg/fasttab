@@ -11,6 +11,8 @@ struct MessageCardView: View {
     var copiedAgentID: String?
     var onCopy: () -> Void = {}
     var onOpen: () -> Void = {}
+    /// The panel's "‹ Back" (nil in Focus mode and the corner card).
+    var onBack: (() -> Void)?
     /// False in Focus mode, whose left column already shows the last message: the text box then
     /// takes the whole card height instead of growing with its text.
     var showsLastMessage = true
@@ -56,6 +58,7 @@ struct MessageCardView: View {
 
     private func header(_ card: MessageCard) -> some View {
         HStack(spacing: 8) {
+            if let onBack { DetailBackButton(action: onBack) }
             Text(card.label)
                 .font(.avenir(size: 14, weight: .semibold))
                 .lineLimit(1)

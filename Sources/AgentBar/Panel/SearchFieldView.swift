@@ -169,6 +169,14 @@ struct SearchFieldView: View {
     /// their own handlers, and shortcuts (⌘,) pass through.
     private func answerCardKeyPress(_ press: KeyPress) -> KeyPress.Result {
         let navigation: Set<KeyEquivalent> = [.upArrow, .downArrow, .leftArrow, .rightArrow, .space, .return, .escape, .tab]
+        // Peek showing, its box without the keyboard: the search box is hidden (`AgentPanelChrome`), so
+        // plain typing goes into the peek's message box rather than an invisible filter.
+        if model.peek != nil, !model.isCardOpen, !navigation.contains(press.key),
+           press.modifiers.isDisjoint(with: [.command, .control]),
+           !press.characters.isEmpty, press.characters.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }) {
+            model.typeIntoPeek(press.characters)
+            return .handled
+        }
         if AgentPanelKeys.copiesSelectedRow(
             characters: press.characters, modifiers: press.modifiers, isCardOpen: model.isCardOpen,
             hasTextSelection: CommandBarKeyRouter.keyWindowHasTextSelection()

@@ -25,8 +25,17 @@ struct AgentPanelView: View {
 
     private var bodyHeight: CGFloat {
         guard corner == nil else { return AgentPanelMetrics.fullBodyHeight() }
-        return AgentPanelMetrics.fullBodyHeight(
-            maxListHeight: AgentPanelMetrics.maxListHeight(visibleRows: model.listSettings.maxVisibleRows)
+        let maxListHeight = AgentPanelMetrics.maxListHeight(visibleRows: model.listSettings.maxVisibleRows)
+        // A detail screen also takes the strip's and the search box's room (`AgentPanelChrome`).
+        return model.isDetailScreen
+            ? AgentPanelMetrics.detailBodyHeight(maxListHeight: maxListHeight)
+            : AgentPanelMetrics.fullBodyHeight(maxListHeight: maxListHeight)
+    }
+
+    private var chrome: AgentPanelChrome.Visible {
+        AgentPanelChrome.visible(
+            isDetail: model.isDetailScreen, isCorner: corner != nil, hasPageStrip: model.showsPageStrip,
+            hasBoardNote: model.presentation.showsBoardNote && model.taggedAgentID == nil && model.newWorker?.isComposing != true
         )
     }
 
@@ -41,7 +50,7 @@ struct AgentPanelView: View {
                 }
                 bodyContent
                 // Hidden whenever the body collapses (`AgentPanelMetrics.height(isComposing:)`).
-                if corner == nil, model.presentation.showsBoardNote, model.taggedAgentID == nil, model.newWorker?.isComposing != true {
+                if chrome.boardNote {
                     BoardNoteView()
                 }
             }
@@ -50,13 +59,21 @@ struct AgentPanelView: View {
             .overlay(alignment: .top) { if corner == nil { fallbackApproval } }
             // Page tabs sit at the bottom, directly above the search box (2026-11-18): near the
             // keyboard focus, and the list above keeps its top edge. Same height either way.
-            if corner == nil, model.showsPageStrip {
+            // Detail screens (card, peek) hide the strip and the search box: reading room (`AgentPanelChrome`).
+            if chrome.pageStrip {
                 Divider().opacity(0.5)
                 AgentPageStripView(pages: model.pages)
             }
             if corner == nil {
-                Divider()
+                if chrome.searchField { Divider() }
+                // Hidden on a detail screen but still mounted, at zero height: it owns the card keys
+                // (digits, arrows, Return, Esc) and keeps its first responder and text (gotcha 30).
                 SearchFieldView(model: model, onClose: onClose)
+                    .frame(height: chrome.searchField ? nil : 0, alignment: .top)
+                    .clipped()
+                    .opacity(chrome.searchField ? 1 : 0)
+                    .allowsHitTesting(chrome.searchField)
+                    .accessibilityHidden(!chrome.searchField)
             }
             PanelFooterView(
                 notice: model.footerNotice,
@@ -206,7 +223,8 @@ struct AgentPanelView: View {
                 bodyHeight: bodyHeight,
                 copiedAgentID: model.copier.copiedAgentID,
                 onCopy: { model.copyOpenCardIdentity() },
-                onOpen: { model.openCardAgent() }
+                onOpen: { model.openCardAgent() },
+                onBack: corner == nil ? model.backToList : nil
             )
         } else if model.permission.isOpen {
             PermissionCardView(
@@ -214,7 +232,8 @@ struct AgentPanelView: View {
                 bodyHeight: bodyHeight,
                 copiedAgentID: model.copier.copiedAgentID,
                 onCopy: { model.copyOpenCardIdentity() },
-                onOpen: { model.openCardAgent() }
+                onOpen: { model.openCardAgent() },
+                onBack: corner == nil ? model.backToList : nil
             )
         } else if corner != nil {
             // The blocker resolved between the corner's effect and this redraw (the controller drops
@@ -226,15 +245,14 @@ struct AgentPanelView: View {
                 bodyHeight: bodyHeight,
                 copiedAgentID: model.copier.copiedAgentID,
                 onCopy: { model.copyOpenCardIdentity() },
-                onOpen: { model.openCardAgent() }
+                onOpen: { model.openCardAgent() },
+                onBack: corner == nil ? model.backToList : nil
             )
         } else if let peek = model.peek {
             PanePeekView(
                 model: model,
                 peek: peek,
-                bodyHeight: AgentPanelMetrics.peekBodyHeight(
-                    maxListHeight: AgentPanelMetrics.maxListHeight(visibleRows: model.listSettings.maxVisibleRows)
-                )
+                bodyHeight: bodyHeight
             )
         } else if let newWorker = model.newWorker {
             // Step 2 collapses the body like a Tab-tag compose (the target is the chip above the box).

@@ -28,6 +28,8 @@ public struct ReaderView: View {
     @StateObject private var readAloud = ReadAloudController()
     /// Find in Article (••• menu): its bar replaces the bottom control bar while open.
     @StateObject private var find = ReaderFindController()
+    /// While-reading Focus mode: alive exactly as long as this reader (not ended by sheets over it).
+    @StateObject private var focusPresence = ReaderPresenceToken()
     @State private var findQuery = ""
     /// A summary is saved for this article (shown without the paywall: no "Plus" caption).
     @State private var hasSavedSummary = false
@@ -206,9 +208,7 @@ public struct ReaderView: View {
             readAloud.stop()
             viewModel.flushPendingProgress()
             viewModel.readerDidClose()
-            FocusCoordinator.shared.readerVisible(false)
         }
-        .onAppear { FocusCoordinator.shared.readerVisible(true) }
         .onChange(of: scenePhase) { _, newPhase in
             // `.inactive` too: the app switcher is inactive-only, and a kill from it never
             // reaches `.background` — a throttled (up to 3 s) position would be lost.
@@ -216,7 +216,7 @@ public struct ReaderView: View {
                 viewModel.flushPendingProgress()
             }
             // While-reading Focus mode: leaving the app ends it, coming back restarts it.
-            if newPhase != .inactive { FocusCoordinator.shared.readerVisible(newPhase == .active) }
+            if newPhase != .inactive { FocusCoordinator.shared.readerScene(active: newPhase == .active) }
         }
         .onScreenEdgeSwipeBack { swipe in
             handleEdgeSwipe(swipe)

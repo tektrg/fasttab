@@ -54,10 +54,12 @@ final class FocusCoordinator: ObservableObject {
         }
     }
 
+    /// Same rule the extensions use on the log file (`FocusReadingLog`).
     static func wordsToday(_ events: [MetricEvent], now: Date, calendar: Calendar) -> Double {
-        let start = calendar.startOfDay(for: now)
-        return events.lazy.filter { $0.metric == ReadingMetric.words && $0.timestamp >= start && $0.timestamp <= now }
-            .reduce(0) { $0 + $1.value }
+        FocusReadingLog.wordsToday(
+            events.lazy.map { FocusReadingLog.Entry(timestamp: $0.timestamp, metric: $0.metric, value: $0.value) },
+            now: now, calendar: calendar
+        )
     }
 
     /// Re-evaluates and shields/clears with what the store holds now.
@@ -94,8 +96,14 @@ final class FocusCoordinator: ObservableObject {
 
     func startSession(minutes: Int) {
         let now = Date(), end = now.addingTimeInterval(TimeInterval(minutes * 60))
+        do {
+            try FocusShield.startOneOff(FocusShield.sessionActivity, from: now, to: end)
+        } catch {
+            // Without the end-of-session wake-up apps would stay blocked with the app closed.
+            FocusShield.logger.error("Focus session not started: \(error.localizedDescription, privacy: .public)")
+            return
+        }
         store.sessionEndsAt = end
-        FocusShield.startOneOff(FocusShield.sessionActivity, from: now, to: end)
         apply()
     }
 
@@ -109,10 +117,19 @@ final class FocusCoordinator: ObservableObject {
         apply()
     }
 
-    /// Reader opened/closed (while-reading mode). Best effort: the app leaving also ends it.
-    func readerVisible(_ open: Bool) {
-        guard store.readerOpen != open else { return }
-        store.readerOpen = open
+    // MARK: - Reader presence (while-reading mode)
+
+    private var presence = ReaderPresence()
+
+    func readerOpened() { updatePresence { $0.readerOpened() } }
+    func readerClosed() { updatePresence { $0.readerClosed() } }
+    /// Reader's scene went active or to the background (`.inactive` is ignored by the caller).
+    func readerScene(active: Bool) { updatePresence { $0.scene(active: active) } }
+
+    private func updatePresence(_ change: (inout ReaderPresence) -> Void) {
+        change(&presence)
+        guard store.readerOpen != presence.isReading else { return }
+        store.readerOpen = presence.isReading
         apply()
     }
 }

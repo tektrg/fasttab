@@ -139,7 +139,7 @@ final class FocusStoreTests: XCTestCase {
         try Data(text.utf8).write(to: url)
         let scan = try XCTUnwrap(FocusReadingLog.scanToday(fileURL: url, now: now, calendar: cal, chunkSize: 300))
         XCTAssertEqual(scan.words, 3_500)
-        XCTAssertLessThanOrEqual(scan.linesDecoded, 12, "10 today + partial + the first old line")
+        XCTAssertLessThanOrEqual(scan.linesDecoded, 62, "10 today + partial + yesterday's 50 (late-write slack) + the line that stops it; not 15,000")
         // Whole-day file (no older line to stop at) still sums correctly from the file start.
         try Data(text.components(separatedBy: "\n").suffix(11).joined(separator: "\n").utf8).write(to: url)
         XCTAssertEqual(FocusReadingLog.scanToday(fileURL: url, now: now, calendar: cal, chunkSize: 7)?.words, 3_500)

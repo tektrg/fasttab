@@ -62,7 +62,10 @@ public struct MoreView: View {
             }
 
             Section(footer: Text("Closes the Reading ring widget on your home screen.")) {
-                Stepper(value: $dailyWordGoal, in: ReadingGoal.range, step: ReadingGoal.step) {
+                Stepper(value: $dailyWordGoal, in: ReadingGoal.range, step: ReadingGoal.step, onEditingChanged: { editing in
+                    // Focus blocking ends when the goal is met: re-check the shield once the goal settles.
+                    if !editing { FocusCoordinator.shared.apply() }
+                }) {
                     HStack {
                         Text("Daily reading goal")
                         Spacer()

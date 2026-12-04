@@ -17,6 +17,11 @@ final class FocusCoordinator: ObservableObject {
     @Published private(set) var state: FocusStatus = .off
     @Published private(set) var wordsToday: Double = 0
     @Published private(set) var auth: FocusAuth = .notDetermined
+    /// Today's record and the all-time temptation count as of the last re-check (read off main).
+    @Published private(set) var record: FocusDayRecord?
+    @Published private(set) var temptationsTotal = 0
+    /// A failure the user should see (escape or session refused, Screen Time not responding).
+    @Published var notice: String?
 
     let store: FocusStore
     private var subscriptions = Set<AnyCancellable>()
@@ -27,7 +32,14 @@ final class FocusCoordinator: ObservableObject {
     var isPowerUpEnabled: Bool { Self.gate.isEnabled(.focusShield) }
     var selection: FamilyActivitySelection { FocusShield.selection(store) }
     var goalWords: Int { ReadingGoal.dailyWords(in: store.defaults) }
-    var record: FocusDayRecord? { store.record }
+    /// Screen Time + file-lock work runs here, never on the main thread (UI never waits), one at a time.
+    private static let queue = DispatchQueue(label: "app.theindie.FastTabMobile.focus", qos: .userInitiated)
+    private var applyGeneration = 0
+
+    /// Runs blocking Focus work on the serial Focus queue.
+    private nonisolated static func offMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { c in queue.async { c.resume(returning: work()) } }
+    }
 
     func start() {
         guard subscriptions.isEmpty else { return }
@@ -62,25 +74,47 @@ final class FocusCoordinator: ObservableObject {
         )
     }
 
-    /// Re-evaluates and shields/clears with what the store holds now.
+    /// Re-evaluates and shields/clears with what the store holds now, off the main thread; the
+    /// newest call's result is published. A lock timeout keeps the last shown state (logged there).
     func apply() {
         store.powerUpEnabled = isPowerUpEnabled
         auth = FocusShield.auth
-        state = FocusShield.reapply(store).state
+        applyGeneration += 1
+        let generation = applyGeneration, store = store
+        Task {
+            let (decision, total) = await Self.offMain { (FocusShield.reapply(store), store.temptationsTotal) }
+            guard generation == applyGeneration else { return }
+            if let decision {
+                state = decision.state
+                record = decision.record
+            }
+            temptationsTotal = total
+        }
     }
 
     // MARK: - Settings (More → Focus)
 
     func requestAuthorization() async {
         try? await AuthorizationCenter.shared.requestAuthorization(for: .individual)
-        if FocusShield.auth == .approved, store.switchedOn { FocusShield.startDailyMonitoring() }
+        if FocusShield.auth == .approved, store.switchedOn { await startDailyMonitoring() }
         apply()
     }
 
     func setSwitchedOn(_ on: Bool) {
         store.switchedOn = on
-        if on { FocusShield.startDailyMonitoring() } else { FocusShield.stopAllMonitoring(); store.sessionEndsAt = nil }
+        if on {
+            Task { await startDailyMonitoring() }
+        } else {
+            store.sessionEndsAt = nil
+            Task { await Self.offMain { FocusShield.stopAllMonitoring() } }
+        }
         apply()
+    }
+
+    private func startDailyMonitoring() async {
+        let started = await Self.offMain { FocusShield.startDailyMonitoring() }
+        guard !started else { return }
+        notice = "Screen Time didn't accept the midnight re-check, so blocking may not restart tomorrow. Check Screen Time permission in Settings, then turn Focus off and on."
     }
 
     func setSelection(_ selection: FamilyActivitySelection) {
@@ -94,17 +128,24 @@ final class FocusCoordinator: ObservableObject {
         apply()
     }
 
+    /// Starts only if Screen Time accepts the end-of-session wake-up (else apps could stay blocked
+    /// with the app closed); tells the user when it doesn't.
     func startSession(minutes: Int) {
         let now = Date(), end = now.addingTimeInterval(TimeInterval(minutes * 60))
-        do {
-            try FocusShield.startOneOff(FocusShield.sessionActivity, from: now, to: end)
-        } catch {
-            // Without the end-of-session wake-up apps would stay blocked with the app closed.
-            FocusShield.logger.error("Focus session not started: \(error.localizedDescription, privacy: .public)")
-            return
+        Task {
+            let failure: String? = await Self.offMain {
+                do { try FocusShield.startOneOff(FocusShield.sessionActivity, from: now, to: end); return nil } catch {
+                    FocusShield.logger.error("Focus session not started: \(error.localizedDescription, privacy: .public)")
+                    return error.localizedDescription
+                }
+            }
+            if let failure {
+                notice = "Couldn't start the session: Screen Time refused the timer (\(failure)). Check Screen Time permission in Settings."
+                return
+            }
+            store.sessionEndsAt = end
+            apply()
         }
-        store.sessionEndsAt = end
-        apply()
     }
 
     func endSession() {
@@ -113,8 +154,16 @@ final class FocusCoordinator: ObservableObject {
     }
 
     func useEscape() {
-        FocusShield.useEscape(store)
-        apply()
+        let store = store
+        Task {
+            switch await Self.offMain({ FocusShield.useEscape(store) }) {
+            case .granted: break
+            case .notAllowed: notice = "No unblock available right now (2 a day, only while apps are blocked)."
+            case .failed(let reason):
+                notice = "Couldn't unblock: \(reason). Check Screen Time permission in Settings; apps stay blocked."
+            }
+            apply()
+        }
     }
 
     // MARK: - Reader presence (while-reading mode)
@@ -126,10 +175,41 @@ final class FocusCoordinator: ObservableObject {
     /// Reader's scene went active or to the background (`.inactive` is ignored by the caller).
     func readerScene(active: Bool) { updatePresence { $0.scene(active: active) } }
 
+    private var heartbeat: Timer?
+
     private func updatePresence(_ change: (inout ReaderPresence) -> Void) {
         change(&presence)
         guard store.readerOpen != presence.isReading else { return }
         store.readerOpen = presence.isReading
+        if presence.isReading {
+            beat()
+            heartbeat = Timer.scheduledTimer(withTimeInterval: FocusGate.readerHeartbeatEvery, repeats: true) { _ in
+                Task { @MainActor in FocusCoordinator.shared.beat() }
+            }
+        } else {
+            heartbeat?.invalidate()
+            heartbeat = nil
+            store.readerHeartbeat = nil
+            Task { await Self.offMain { FocusShield.stopMonitoring(FocusShield.readerActivity) } }
+        }
         apply()
+    }
+
+    /// While the reader is open: "still here", and push the 15-min safety wake-up forward. If the
+    /// app is killed, the wake-up fires, the monitor sees the stale beat and unshields (FocusGate).
+    private func beat() {
+        guard presence.isReading else { return }
+        let now = Date()
+        store.readerHeartbeat = now
+        guard store.switchedOn, store.mode == .whileReading else { return }
+        Task {
+            await Self.offMain {
+                do {
+                    try FocusShield.startOneOff(FocusShield.readerActivity, from: now, to: now.addingTimeInterval(15 * 60))
+                } catch {
+                    FocusShield.logger.error("Reader safety wake-up not armed: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
     }
 }

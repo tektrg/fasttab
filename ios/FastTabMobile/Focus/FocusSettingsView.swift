@@ -25,6 +25,11 @@ struct FocusSettingsView: View {
         }
         .familyActivityPicker(isPresented: $showPicker, selection: $selection)
         .onChange(of: selection) { _, new in focus.setSelection(new) }
+        .alert("Focus reading", isPresented: Binding(get: { focus.notice != nil }, set: { if !$0 { focus.notice = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(focus.notice ?? "")
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -86,7 +91,7 @@ struct FocusSettingsView: View {
             HStack {
                 Text("Temptations resisted")
                 Spacer()
-                Text("\(todayTemptations) today · \(focus.store.temptationsTotal) total")
+                Text("\(todayTemptations) today · \(focus.temptationsTotal) total")
                     .font(DS.Font.body.monospacedDigit())
                     .foregroundStyle(.secondary)
             }

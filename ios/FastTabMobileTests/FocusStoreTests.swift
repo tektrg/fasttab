@@ -36,7 +36,7 @@ final class FocusStoreTests: XCTestCase {
             XCTAssertEqual(store.mode, .dailyGoal)
             store.mode = .timedSession
             store.switchedOn = true
-            store.updateShared { $0.record = FocusDayRecord(day: FocusDay(key: "2026-12-04"), goalMet: true, escapeUses: 1) }
+            try! store.updateShared { $0.record = FocusDayRecord(day: FocusDay(key: "2026-12-04"), goalMet: true, escapeUses: 1) }
             let again = FocusStore(defaults: d, directory: dir)
             XCTAssertEqual(again.mode, .timedSession)
             XCTAssertTrue(again.switchedOn)
@@ -53,8 +53,8 @@ final class FocusStoreTests: XCTestCase {
             let i = store.inputs(auth: .approved, hasSelection: true, now: now, calendar: cal)
             XCTAssertEqual(i.goalWords, 5_000)
             XCTAssertEqual(i.wordsToday, 100)
-            store.resistTemptation(now: now, calendar: cal)
-            store.resistTemptation(now: now, calendar: cal)
+            try! store.resistTemptation(now: now, calendar: cal)
+            try! store.resistTemptation(now: now, calendar: cal)
             XCTAssertEqual(store.record?.temptationsResisted, 2)
             XCTAssertEqual(store.temptationsTotal, 2)
         }
@@ -158,13 +158,13 @@ final class FocusStoreTests: XCTestCase {
             }
             let granted = Counter()
             DispatchQueue.concurrentPerform(iterations: 40) { i in
-                let store = FocusStore(defaults: d, directory: dir)
+                let store = FocusStore(defaults: d, directory: dir, lockTimeout: 30)
                 if i.isMultiple(of: 2) {
-                    store.resistTemptation(now: now, calendar: cal)
+                    try! store.resistTemptation(now: now, calendar: cal)
                 } else {
                     // Each escape ends at once (as if 15 min passed) so the gate would allow another.
                     let later = now.addingTimeInterval(Double(i))
-                    if store.useEscape(decide: { r in
+                    if try! store.useEscape(decide: { r in
                         var r = r; r?.escapeUntil = nil
                         return decide(r)
                     }, now: later, commit: { _ in }) != nil { granted.add() }
@@ -194,6 +194,24 @@ final class FocusStoreTests: XCTestCase {
         }
     }
 
+    /// A lock held elsewhere never blocks forever: the change fails after the timeout, writes nothing.
+    func testLockTimeoutFailsInsteadOfWaitingForever() {
+        withTestDefaults("FocusStoreLockTimeout") { d in
+            let holder = FocusStore(defaults: d, directory: dir)
+            let waiter = FocusStore(defaults: d, directory: dir, lockTimeout: 0.1)
+            try! holder.updateShared { _ in
+                let started = Date()
+                XCTAssertThrowsError(try waiter.resistTemptation(now: noon(4), calendar: cal)) {
+                    XCTAssertTrue($0 is FocusStore.LockTimeout)
+                }
+                XCTAssertLessThan(Date().timeIntervalSince(started), 1)
+            }
+            XCTAssertEqual(waiter.temptationsTotal, 0)
+            try! waiter.resistTemptation(now: noon(4), calendar: cal)
+            XCTAssertEqual(waiter.temptationsTotal, 1)
+        }
+    }
+
     func testLegacyDefaultsRecordIsCarriedOver() {
         withTestDefaults("FocusStoreLegacy") { d in
             let old = FocusDayRecord(day: FocusDay(key: "2026-12-04"), escapeUses: 1)
@@ -201,7 +219,7 @@ final class FocusStoreTests: XCTestCase {
             d.set(7, forKey: FocusStore.Key.legacyTemptationsTotal)
             let store = FocusStore(defaults: d, directory: dir)
             XCTAssertEqual(store.record, old)
-            store.resistTemptation(now: noon(4), calendar: cal)
+            try! store.resistTemptation(now: noon(4), calendar: cal)
             XCTAssertEqual(store.temptationsTotal, 8)
         }
     }

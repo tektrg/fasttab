@@ -72,6 +72,8 @@ struct FocusInputs: Equatable, Sendable {
     /// Timed session end, when one is running.
     var sessionEndsAt: Date?
     var readerOpen = false
+    /// Last "reader still open" beat from the app. A stale beat means the app was killed with the reader open.
+    var readerHeartbeat: Date?
 }
 
 struct FocusDecision: Equatable, Sendable {
@@ -91,6 +93,11 @@ enum FocusGate {
     static let wakeTolerance: TimeInterval = 60
 
     /// Whether something ending at `end` is over at `now` (with the wake tolerance).
+    /// While-reading mode: the app beats every `readerHeartbeatEvery` while the reader is open and
+    /// arms a 15-min wake-up each time; a beat older than this means the app is gone.
+    static let readerHeartbeatEvery: TimeInterval = 5 * 60
+    static let readerStaleAfter: TimeInterval = 10 * 60
+
     static func hasEnded(_ end: Date, now: Date) -> Bool { end <= now.addingTimeInterval(wakeTolerance) }
 
     static func evaluate(_ input: FocusInputs) -> FocusDecision {
@@ -109,7 +116,8 @@ enum FocusGate {
         case .timedSession:
             guard let end = input.sessionEndsAt, !hasEnded(end, now: input.now) else { return FocusDecision(state: .off, record: record) }
         case .whileReading:
-            guard input.readerOpen else { return FocusDecision(state: .off, record: record) }
+            guard input.readerOpen, let beat = input.readerHeartbeat,
+                  input.now.timeIntervalSince(beat) < readerStaleAfter else { return FocusDecision(state: .off, record: record) }
         }
         if let until = record.escapeUntil { return FocusDecision(state: .escapeHatch(until: until), record: record) }
         return FocusDecision(state: .shielding, record: record)

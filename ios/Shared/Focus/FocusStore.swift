@@ -8,7 +8,8 @@ import Foundation
 ///   monitor, shield buttons), so they live in one JSON file changed only under an exclusive file
 ///   lock (`updateShared`): read, change, write as one step, never a stale read from another
 ///   process's defaults cache.
-struct FocusStore {
+/// `@unchecked Sendable`: `UserDefaults` is thread-safe, and the shared file is guarded by its lock.
+struct FocusStore: @unchecked Sendable {
     enum Key {
         static let switchedOn = "focus.switchedOn.v1"
         static let powerUpEnabled = "focus.powerUpEnabled.v1"
@@ -21,6 +22,7 @@ struct FocusStore {
         static let wordsDay = "focus.wordsDay.v1"
         static let sessionEndsAt = "focus.sessionEndsAt.v1"
         static let readerOpen = "focus.readerOpen.v1"
+        static let readerHeartbeat = "focus.readerHeartbeat.v1"
     }
 
     /// What several processes write: today's record and the all-time "Back to reading" count.
@@ -32,13 +34,21 @@ struct FocusStore {
     static let sharedFileName = "focus.shared.v1.json"
     static let lockFileName = "focus.shared.v1.lock"
 
+    /// The shared file's lock was held by another process for longer than `lockTimeout`.
+    struct LockTimeout: Error, LocalizedError {
+        var errorDescription: String? { "Focus state is busy in another process" }
+    }
+
     let defaults: UserDefaults
     /// Folder of the shared file, its lock and the reading log (the app group container).
     let directory: URL
+    /// Longest wait for the cross-process lock; past it the change fails (callers keep the last state).
+    let lockTimeout: TimeInterval
 
-    init(defaults: UserDefaults = ReadingGoal.sharedDefaults, directory: URL = FocusStore.groupDirectory) {
+    init(defaults: UserDefaults = ReadingGoal.sharedDefaults, directory: URL = FocusStore.groupDirectory, lockTimeout: TimeInterval = 2) {
         self.defaults = defaults
         self.directory = directory
+        self.lockTimeout = lockTimeout
     }
 
     static var groupDirectory: URL {
@@ -72,6 +82,11 @@ struct FocusStore {
         get { defaults.bool(forKey: Key.readerOpen) }
         nonmutating set { defaults.set(newValue, forKey: Key.readerOpen) }
     }
+    /// Last time the app confirmed the reader is still open (every few minutes while it is).
+    var readerHeartbeat: Date? {
+        get { defaults.object(forKey: Key.readerHeartbeat) as? Date }
+        nonmutating set { defaults.set(newValue, forKey: Key.readerHeartbeat) }
+    }
 
     // MARK: - Shared file (cross-process)
 
@@ -82,8 +97,9 @@ struct FocusStore {
 
     /// Reads, changes and writes the shared file as one step under an exclusive lock, so two
     /// processes never both spend the last escape or lose a temptation tap. Returns `body`'s result.
+    /// Throws `LockTimeout` when the lock can't be had within `lockTimeout` (nothing is written).
     @discardableResult
-    func updateShared<T>(_ body: (inout Shared) throws -> T) rethrows -> T {
+    func updateShared<T>(_ body: (inout Shared) throws -> T) throws -> T {
         try withLock {
             var shared = readShared()
             let before = shared
@@ -112,14 +128,18 @@ struct FocusStore {
     }
 
     /// `flock` on a lock file next to the shared file: exclusive across processes and threads
-    /// (each call opens its own descriptor). If the lock can't be opened, runs unlocked rather than
-    /// blocking the shield.
-    private func withLock<T>(_ body: () throws -> T) rethrows -> T {
+    /// (each call opens its own descriptor). Polls without blocking, up to `lockTimeout`. If the lock
+    /// file can't be opened at all, runs unlocked rather than blocking the shield.
+    private func withLock<T>(_ body: () throws -> T) throws -> T {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let fd = open(directory.appendingPathComponent(Self.lockFileName).path, O_RDWR | O_CREAT, 0o644)
         guard fd >= 0 else { return try body() }
         defer { close(fd) }
-        while flock(fd, LOCK_EX) != 0, errno == EINTR {}
+        let deadline = Date().addingTimeInterval(lockTimeout)
+        while flock(fd, LOCK_EX | LOCK_NB) != 0 {
+            guard errno == EWOULDBLOCK || errno == EINTR, Date() < deadline else { throw LockTimeout() }
+            usleep(5_000)
+        }
         defer { flock(fd, LOCK_UN) }
         return try body()
     }
@@ -148,7 +168,7 @@ struct FocusStore {
             powerUpEnabled: powerUpEnabled, switchedOn: switchedOn, auth: auth, hasSelection: hasSelection,
             mode: mode, wordsToday: wordsToday(now: now, calendar: calendar),
             goalWords: ReadingGoal.dailyWords(in: defaults), now: now, calendar: calendar,
-            record: record, sessionEndsAt: sessionEndsAt, readerOpen: readerOpen
+            record: record, sessionEndsAt: sessionEndsAt, readerOpen: readerOpen, readerHeartbeat: readerHeartbeat
         )
     }
 
@@ -157,8 +177,8 @@ struct FocusStore {
     }
 
     /// Counts a "Back to reading" tap on the shield.
-    func resistTemptation(now: Date, calendar: Calendar) {
-        updateShared { s in
+    func resistTemptation(now: Date, calendar: Calendar) throws {
+        try updateShared { s in
             s.record = FocusGate.resistTemptation(s.record, now: now, calendar: calendar)
             s.temptationsTotal += 1
         }
@@ -167,7 +187,7 @@ struct FocusStore {
     /// Spends one escape if the rules allow it right now, atomically across processes. Returns the
     /// new record, or nil when refused. `commit` runs inside the lock before the record is saved
     /// (e.g. scheduling the re-shield); if it throws, nothing is spent and the error propagates.
-    func useEscape(decide: (FocusDayRecord?) -> FocusDecision, now: Date, commit: (FocusDayRecord) throws -> Void = { _ in }) rethrows -> FocusDayRecord? {
+    func useEscape(decide: (FocusDayRecord?) -> FocusDecision, now: Date, commit: (FocusDayRecord) throws -> Void = { _ in }) throws -> FocusDayRecord? {
         try updateShared { s in
             guard let next = FocusGate.useEscape(decide(s.record), now: now) else { return nil }
             try commit(next)

@@ -138,7 +138,7 @@ final class FocusStoreTests: XCTestCase {
                     if store.useEscape(decide: { r in
                         var r = r; r?.escapeUntil = nil
                         return decide(r)
-                    }, now: later) != nil { granted.add() }
+                    }, now: later, commit: { _ in }) != nil { granted.add() }
                 }
             }
             let store = FocusStore(defaults: d, directory: dir)

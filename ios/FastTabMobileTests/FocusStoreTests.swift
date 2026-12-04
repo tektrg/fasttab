@@ -149,9 +149,9 @@ final class FocusStoreTests: XCTestCase {
         }
     }
 
-    func testEscapeNotSpentWhenScheduleFails() {
+    func testEscapeNotSpentWhenScheduleFails() throws {
         struct ScheduleError: Error {}
-        withTestDefaults("FocusStoreEscapeFail") { d in
+        try withTestDefaults("FocusStoreEscapeFail") { d in
             let now = noon(4)
             let store = FocusStore(defaults: d, directory: dir)
             let decide: (FocusDayRecord?) -> FocusDecision = { r in

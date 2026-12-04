@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The agent's latest message on the answer and permission cards, drawn as markdown. Collapsed it
 /// is at most `collapsedHeight` (about five lines) with Show more when shown on its own; inside the
-/// "Last message" fold (`showsTitle == false`) the fold is the toggle, so no Show more — it scrolls past `foldMaxHeight`.
+/// "Last message" fold (`showsTitle == false`) the fold is the toggle, so no Show more — the whole
+/// message at full height, scrolled by the outer panel (owner: no nested scroll).
 struct LastMessageView: View {
     let text: String
     /// False when a fold above already carries the "Last message" title (`LastMessageSection`).
@@ -19,9 +20,6 @@ struct LastMessageView: View {
         self.showsTitle = showsTitle
         self.blocks = MarkdownParser.parse(text)
     }
-
-    /// The tallest the message gets inside the fold before it scrolls (about 15 lines).
-    static let foldMaxHeight: CGFloat = 240
 
     private var message: some View {
         MarkdownBlocksView(blocks: blocks)
@@ -57,12 +55,9 @@ struct LastMessageView: View {
             if showsTitle {
                 cappedMessage
             } else {
-                // Inside the "Last message" fold the fold is the toggle: the whole message, scrolling
-                // past `foldMaxHeight` instead of a second Show more.
-                ScrollView {
-                    message.onContentHeightChange { naturalHeight = $0 }
-                }
-                .frame(height: min(max(naturalHeight, 1), Self.foldMaxHeight))
+                // Inside the "Last message" fold the fold is the toggle: the whole message at full
+                // height, no inner ScrollView (the panel scrolls).
+                message
             }
         }
         .padding(10)

@@ -48,6 +48,11 @@ struct LastMessageSectionTests {
         #expect(height(.none, startsExpanded: true) > collapsed)
     }
 
+    @Test func anOpenFoldShowsTheWholeMessageWithNoInnerScroll() {
+        // 30 paragraphs are far taller than the old 240pt inner-scroll cap: the fold grows instead.
+        #expect(height(.text(longText), startsExpanded: true) > LastMessageSection.collapsedHeight + 600)
+    }
+
     @Test func theMessageArrivingDoesNotMoveTheRowOrCloseAnOpenFold() {
         // Same view, message switched underneath (what a card does when the transcript is read):
         // the title row stays the first `titleRowHeight` points and an open fold stays open.

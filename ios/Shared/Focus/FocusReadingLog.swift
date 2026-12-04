@@ -39,6 +39,9 @@ enum FocusReadingLog {
         return out
     }
 
+    /// How far out of time order a line may be and still be found.
+    static let lateWriteSlack: TimeInterval = 24 * 3600
+
     /// Only the timestamp, to find where today starts.
     private struct Stamp: Decodable { var timestamp: Date }
 
@@ -54,6 +57,9 @@ enum FocusReadingLog {
         defer { try? handle.close() }
         guard var offset = try? handle.seekToEnd() else { return nil }
         let start = calendar.startOfDay(for: now)
+        // Lines are appended roughly in time order; a late write may carry an older stamp. Old lines
+        // are skipped, and the scan stops only past a day before today (still bounded: ~2 days read).
+        let stopBefore = start.addingTimeInterval(-lateWriteSlack)
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         let needle = Data("\"\(wordsMetric)\"".utf8)
@@ -65,12 +71,12 @@ enum FocusReadingLog {
             guard !line.allSatisfy({ $0 == 0x20 || $0 == 0x09 || $0 == 0x0D }) else { return true }
             scan.linesDecoded += 1
             if line.range(of: needle) != nil, let e = try? decoder.decode(Entry.self, from: line) {
-                if e.timestamp < start { return false }
-                if e.metric == wordsMetric, e.timestamp <= now { scan.words += e.value }
+                if e.timestamp < stopBefore { return false }
+                if e.metric == wordsMetric, e.timestamp >= start, e.timestamp <= now { scan.words += e.value }
                 return true
             }
             guard let stamp = try? decoder.decode(Stamp.self, from: line) else { return true }  // partial / bad line
-            return stamp.timestamp >= start
+            return stamp.timestamp >= stopBefore
         }
 
         while offset > 0 {

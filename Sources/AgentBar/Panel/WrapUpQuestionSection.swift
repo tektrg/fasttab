@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// The question a Claude Desktop turn ended on (its wrap_up box), at the top of the message card: the ask, the
-/// recap under it, and one button per action — a click sends that action's message (`pressWrapUpAction`).
-/// The first action is the agent's recommendation, so it is the prominent one.
+/// The question a Claude Desktop turn ended on (its wrap_up box), IN PLACE of the message card's text box
+/// (`MessageCard.pane`): the ask, the recap under it, and one button per action — a click sends that action's
+/// message (`pressWrapUpAction`). The first action is the agent's recommendation, so it is the prominent one.
+/// "Message" swaps the buttons for the text box (`MessageCard.showComposer`).
 struct WrapUpQuestionSection: View {
     let question: WrapUpQuestion
     let isEnabled: Bool
     let onAction: (WrapUpQuestion.Action) -> Void
+    var onMessage: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -24,6 +26,11 @@ struct WrapUpQuestionSection: View {
                     actionButton(action, isRecommended: index == 0)
                 }
                 Spacer(minLength: 0)
+                Button { onMessage() } label: { Label("Message", systemImage: "text.bubble") }
+                    .buttonStyle(.bordered)
+                    .disabled(!isEnabled)
+                    .help("Type your own message instead")
+                    .lineLimit(1)
             }
             let consentLabels = question.actions.filter(\.mayNeedConfirming).map(\.label)
             if !consentLabels.isEmpty {

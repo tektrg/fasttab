@@ -132,8 +132,26 @@ final class MessageCardModel: ObservableObject {
     /// Esc: a failure notice goes first, then the card closes (not while its message is on its way).
     func handleEscape() {
         guard let card, !consumeEscape(), card.phase == .editing, compactProgress != .starting else { return }
+        if card.canGoBackToChoices {
+            showChoices()   // the box over an open question: Esc goes back to its buttons first
+            return
+        }
         close()
         onReleaseKeyboard()
+    }
+
+    /// "Message" on the question's buttons pane: swap the buttons for the box.
+    func showComposer() {
+        guard var card else { return }
+        card.showComposer()
+        self.card = card
+    }
+
+    /// "Back to choices": swap the box for the question's buttons (the draft is kept).
+    func showChoices() {
+        guard var card else { return }
+        card.showChoices()
+        self.card = card
     }
 
     /// Return in the text field, Enter in the list, the Send button.
@@ -469,9 +487,15 @@ final class MessageCardModel: ObservableObject {
     /// Every status update: closes the card when its agent has gone or ended. A blocked agent
     /// keeps the card (the dashboard's view flaps); the pane read before each send decides.
     func reconcile(with agents: [AgentSnapshot]) {
-        guard let card else { return }
-        if let agent = agents.first(where: { $0.id == card.agentID }), agent.section != .ended, agent.canFocus { return }
-        close()
+        guard var card else { return }
+        guard let agent = agents.first(where: { $0.id == card.agentID }), agent.section != .ended, agent.canFocus else {
+            close()
+            return
+        }
+        // While a send is out the question stays as the press saw it; the next update catches up.
+        guard card.phase == .editing, card.wrapUpQuestion != agent.wrapUpQuestion else { return }
+        card.updateQuestion(agent.wrapUpQuestion)
+        self.card = card
     }
 
     // MARK: - Transcript

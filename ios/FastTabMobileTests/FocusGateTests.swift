@@ -91,6 +91,26 @@ final class FocusGateTests: XCTestCase {
         XCTAssertNil(FocusGate.useEscape(after, now: date(4, 11)))
     }
 
+    /// Screen Time may wake the monitor a little before the interval end: an escape (or session)
+    /// ending within the wake tolerance counts as over, so that wake-up re-shields.
+    func testEscapeEndingWithinWakeToleranceIsOver() {
+        let start = date(4, 10)
+        let r = FocusGate.useEscape(FocusGate.evaluate(input(now: start)), now: start)!
+        let earlyWake = r.escapeUntil!.addingTimeInterval(-30)
+        let d = FocusGate.evaluate(input(now: earlyWake, record: r))
+        XCTAssertTrue(d.shouldShield)
+        XCTAssertNil(d.record.escapeUntil)
+        let tooEarly = r.escapeUntil!.addingTimeInterval(-(FocusGate.wakeTolerance + 1))
+        XCTAssertEqual(FocusGate.evaluate(input(now: tooEarly, record: r)).state, .escapeHatch(until: r.escapeUntil!))
+    }
+
+    func testTimedSessionEndingWithinWakeToleranceIsOver() {
+        var i = input(mode: .timedSession)
+        i.sessionEndsAt = date(4, 9, 25)
+        i.now = date(4, 9, 25).addingTimeInterval(-30)
+        XCTAssertEqual(FocusGate.evaluate(i).state, .off)
+    }
+
     func testTimedSessionShieldsOnlyUntilEnd() {
         var i = input(words: 9_999, mode: .timedSession)
         XCTAssertEqual(FocusGate.evaluate(i).state, .off)

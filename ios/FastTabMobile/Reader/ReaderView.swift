@@ -206,13 +206,17 @@ public struct ReaderView: View {
             readAloud.stop()
             viewModel.flushPendingProgress()
             viewModel.readerDidClose()
+            FocusCoordinator.shared.readerVisible(false)
         }
+        .onAppear { FocusCoordinator.shared.readerVisible(true) }
         .onChange(of: scenePhase) { _, newPhase in
             // `.inactive` too: the app switcher is inactive-only, and a kill from it never
             // reaches `.background` — a throttled (up to 3 s) position would be lost.
             if newPhase != .active {
                 viewModel.flushPendingProgress()
             }
+            // While-reading Focus mode: leaving the app ends it, coming back restarts it.
+            if newPhase != .inactive { FocusCoordinator.shared.readerVisible(newPhase == .active) }
         }
         .onScreenEdgeSwipeBack { swipe in
             handleEdgeSwipe(swipe)

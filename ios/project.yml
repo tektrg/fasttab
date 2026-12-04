@@ -45,6 +45,19 @@ targets:
       - target: FastTabWidgets
         embed: true
         codeSign: true
+      # Focus reading (Shared/Focus/): Screen Time monitor, shield look, shield buttons.
+      - target: FocusMonitor
+        embed: true
+        codeSign: true
+      - target: FocusShieldConfig
+        embed: true
+        codeSign: true
+      - target: FocusShieldAction
+        embed: true
+        codeSign: true
+      - sdk: FamilyControls.framework
+      - sdk: ManagedSettings.framework
+      - sdk: DeviceActivity.framework
       - package: FastTabPackage
         product: FastTabSync
       # Onboarding hero clock, easing and stage, shared with the Mac onboarding.
@@ -165,6 +178,9 @@ targets:
         # app id in the Apple Developer portal.
         com.apple.developer.applesignin:
           - Default
+        # Focus reading (Screen Time). Development works as is; TestFlight/App Store need Apple's
+        # Family Controls (Distribution) approval for the app id and the three Focus extension ids.
+        com.apple.developer.family-controls: true
 
   FastTabShare:
     type: app-extension
@@ -236,6 +252,118 @@ targets:
         com.apple.security.application-groups:
           - group.app.theindie.FastTab
 
+  # Focus reading: re-shield at midnight, re-shield after an escape or timed session ends.
+  FocusMonitor:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: FocusMonitor
+      - path: Shared/Focus
+    dependencies:
+      - sdk: FamilyControls.framework
+      - sdk: ManagedSettings.framework
+      - sdk: DeviceActivity.framework
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: app.theindie.FastTabMobile.FocusMonitor
+      TARGETED_DEVICE_FAMILY: "1"
+      DEVELOPMENT_TEAM: 56S46Y7CKN
+      CODE_SIGN_STYLE: Automatic
+      CODE_SIGN_ENTITLEMENTS: FocusMonitor/FocusMonitor.entitlements
+      MARKETING_VERSION: 1.0.0
+      CURRENT_PROJECT_VERSION: 13
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_CFBundleDisplayName: FastTab Focus
+      SWIFT_VERSION: "5.9"
+      ENABLE_USER_SCRIPT_SANDBOXING: NO
+    info:
+      path: FocusMonitor/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FocusMonitor
+    entitlements:
+      path: FocusMonitor/FocusMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.app.theindie.FastTab
+
+  # Focus reading: what a blocked app shows (title, today's progress, buttons).
+  FocusShieldConfig:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: FocusShieldConfig
+      - path: Shared/Focus
+    dependencies:
+      - sdk: FamilyControls.framework
+      - sdk: ManagedSettings.framework
+      - sdk: DeviceActivity.framework
+      - sdk: ManagedSettingsUI.framework
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: app.theindie.FastTabMobile.FocusShieldConfig
+      TARGETED_DEVICE_FAMILY: "1"
+      DEVELOPMENT_TEAM: 56S46Y7CKN
+      CODE_SIGN_STYLE: Automatic
+      CODE_SIGN_ENTITLEMENTS: FocusShieldConfig/FocusShieldConfig.entitlements
+      MARKETING_VERSION: 1.0.0
+      CURRENT_PROJECT_VERSION: 13
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_CFBundleDisplayName: FastTab Focus
+      SWIFT_VERSION: "5.9"
+      ENABLE_USER_SCRIPT_SANDBOXING: NO
+    info:
+      path: FocusShieldConfig/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FocusShieldConfiguration
+    entitlements:
+      path: FocusShieldConfig/FocusShieldConfig.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.app.theindie.FastTab
+
+  # Focus reading: shield buttons (Back to reading = temptation resisted; Unblock 15 min).
+  FocusShieldAction:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: FocusShieldAction
+      - path: Shared/Focus
+    dependencies:
+      - sdk: FamilyControls.framework
+      - sdk: ManagedSettings.framework
+      - sdk: DeviceActivity.framework
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: app.theindie.FastTabMobile.FocusShieldAction
+      TARGETED_DEVICE_FAMILY: "1"
+      DEVELOPMENT_TEAM: 56S46Y7CKN
+      CODE_SIGN_STYLE: Automatic
+      CODE_SIGN_ENTITLEMENTS: FocusShieldAction/FocusShieldAction.entitlements
+      MARKETING_VERSION: 1.0.0
+      CURRENT_PROJECT_VERSION: 13
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_CFBundleDisplayName: FastTab Focus
+      SWIFT_VERSION: "5.9"
+      ENABLE_USER_SCRIPT_SANDBOXING: NO
+    info:
+      path: FocusShieldAction/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FocusShieldActionHandler
+    entitlements:
+      path: FocusShieldAction/FocusShieldAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.app.theindie.FastTab
+
   FastTabMobileTests:
     type: bundle.unit-test
     platform: iOS
@@ -267,6 +395,9 @@ schemes:
         FastTabMobile: all
         FastTabShare: all
         FastTabWidgets: all
+        FocusMonitor: all
+        FocusShieldConfig: all
+        FocusShieldAction: all
         FastTabMobileTests: [test]
     # Local test purchases in the simulator (Natural Voice monthly/yearly, 7-day trial).
     run:

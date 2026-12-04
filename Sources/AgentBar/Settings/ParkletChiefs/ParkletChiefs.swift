@@ -135,6 +135,26 @@ struct ParkletChiefDelivery: Codable, Equatable, Sendable {
     var woke: Bool
 
     var date: Date { Date(timeIntervalSince1970: at) }
+    /// The dashboard's dedupe key; keys the Send button's inline result.
+    var resendKey: String { "\(itemId)|\(tag)" }
+}
+
+/// `POST /api/parklet-chiefs/resend` when it went through (`ok: true`): where the note is now
+/// (`delivered`, `queued` with a reason, `failed`, or a no-op's current state).
+struct ParkletResendOutcome: Decodable, Equatable, Sendable {
+    var state: ParkletChiefDelivery.State?
+    var error: String?
+
+    /// One short line for the row.
+    var summary: String {
+        switch state {
+        case .delivered?: "Sent."
+        case .queued?: "Queued: \(error ?? "waiting")"
+        case .failed?: "Failed: \(error ?? "unknown reason")"
+        case .skipped?: "Still skipped: \(error ?? "no mapping")"
+        case .unknown?, nil: error ?? "Done."
+        }
+    }
 }
 
 /// `GET /api/parklet-chiefs` (200).
@@ -203,6 +223,8 @@ protocol ParkletChiefsSource: Sendable {
     func saveParkletChiefs(_ mappings: [ParkletChiefMapping]) async -> Result<[ParkletChiefMapping], ParkletChiefsFailure>
     /// `POST /api/parklet-chiefs/test` — a harmless test message to that tag's target.
     func testParkletChief(tag: String) async -> Result<Void, ParkletChiefsFailure>
+    /// `POST /api/parklet-chiefs/resend {itemId, tag}` — re-deliver one skipped note if its tag is mapped now.
+    func resendParkletNote(itemId: String, tag: String) async -> Result<ParkletResendOutcome, ParkletChiefsFailure>
 }
 
 extension ParkletChiefsSource {
@@ -211,6 +233,9 @@ extension ParkletChiefsSource {
         .failure(.unreachable)
     }
     func testParkletChief(tag: String) async -> Result<Void, ParkletChiefsFailure> { .failure(.unreachable) }
+    func resendParkletNote(itemId: String, tag: String) async -> Result<ParkletResendOutcome, ParkletChiefsFailure> {
+        .failure(.unreachable)
+    }
 }
 
 // MARK: - Dashboard
@@ -236,6 +261,15 @@ extension DashboardEndpoint {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONEncoder().encode(["tag": tag])
+        return request
+    }
+
+    /// `POST /api/parklet-chiefs/resend {itemId, tag}`.
+    func resendParkletNoteRequest(itemId: String, tag: String) -> URLRequest {
+        var request = Self.agentBarRequest(url: baseURL.appendingPathComponent("/api/parklet-chiefs/resend"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONEncoder().encode(["itemId": itemId, "tag": tag])
         return request
     }
 }
@@ -275,6 +309,11 @@ extension DashboardStatusSource {
     func testParkletChief(tag: String) async -> Result<Void, ParkletChiefsFailure> {
         await Self.parkletChiefsCall(endpoint.testParkletChiefRequest(tag: tag), transport: transport, as: Empty.self)
             .map { _ in () }
+    }
+
+    func resendParkletNote(itemId: String, tag: String) async -> Result<ParkletResendOutcome, ParkletChiefsFailure> {
+        await Self.parkletChiefsCall(endpoint.resendParkletNoteRequest(itemId: itemId, tag: tag), transport: transport,
+                                     as: ParkletResendOutcome.self)
     }
 
     fileprivate static func parkletChiefsCall<Payload: Decodable>(

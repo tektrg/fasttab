@@ -525,6 +525,170 @@
       "parse_plan_approval_block": null,
       "parse_permission_block": null,
       "parse_question_block": null
+    },
+    "subagent_edit_box": {
+      "screen": "⏺ Agent(Fix the parser)\n  ⎿  Update(PARENT_SHOULD_NOT_SHOW.py)\n\n✻ Waiting for 1 background agent to finish\n──────────────────────────────────────────────────────────────────────────────────────────\n Edit file · from the general-purpose agent\n dashboard/server/lib/classify_pane.py\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n 12  def parse(x):\n 13 -    return None\n 13 +    return x\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n Do you want to make this edit to classify_pane.py?\n ❯ 1. Yes\n   2. Yes, allow all edits during this session (shift+tab)\n   3. No\n\n Esc to cancel · Tab to amend\n──────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": {
+        "tool": "Update",
+        "detail": "dashboard/server/lib/classify_pane.py\n 12  def parse(x):\n 13 -    return None\n 13 +    return x",
+        "title": "Do you want to make this edit to classify_pane.py?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "Yes, allow all edits during this session (shift+tab)"
+          },
+          {
+            "index": 3,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose"
+      },
+      "parse_plan_approval_block": null,
+      "parse_permission_block": {
+        "tool": "Update",
+        "detail": "dashboard/server/lib/classify_pane.py\n 12  def parse(x):\n 13 -    return None\n 13 +    return x",
+        "title": "Do you want to make this edit to classify_pane.py?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "Yes, allow all edits during this session (shift+tab)"
+          },
+          {
+            "index": 3,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose"
+      },
+      "parse_question_block": null
+    },
+    "subagent_edit_box_with_hook": {
+      "screen": "──────────────────────────────────────────────────────────────────────────────────────────\n Edit file · from the Explore agent\n src/app.ts\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n 1 +const x = 1\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ Hook PreToolUse:Edit requires confirmation for this command:\n │ Sentinel edit reason, wrapped\n │ over two rows.\n\n Do you want to make this edit to app.ts?\n ❯ 1. Yes\n   2. Yes, allow all edits during this session (shift+tab)\n   3. No\n\n Esc to cancel · Tab to amend\n──────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": {
+        "tool": "Update",
+        "detail": "src/app.ts\n 1 +const x = 1",
+        "title": "Do you want to make this edit to app.ts?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "Yes, allow all edits during this session (shift+tab)"
+          },
+          {
+            "index": 3,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "Explore",
+        "hookReason": "Sentinel edit reason, wrapped over two rows."
+      },
+      "parse_plan_approval_block": null,
+      "parse_permission_block": {
+        "tool": "Update",
+        "detail": "src/app.ts\n 1 +const x = 1",
+        "title": "Do you want to make this edit to app.ts?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "Yes, allow all edits during this session (shift+tab)"
+          },
+          {
+            "index": 3,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "Explore",
+        "hookReason": "Sentinel edit reason, wrapped over two rows."
+      },
+      "parse_question_block": null
+    },
+    "subagent_create_file_box": {
+      "screen": "⏺ Agent(Write notes)\n\n──────────────────────────────────────────────────────────────────────────────────────────\n Create file · from the general-purpose agent\n notes/new.md\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n  1 # Title\n  2 body\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n Do you want to create new.md?\n ❯ 1. Yes\n   2. Yes, allow all edits during this session (shift+tab)\n   3. No\n\n Esc to cancel · Tab to amend\n──────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": {
+        "tool": "Write",
+        "detail": "notes/new.md\n  1 # Title\n  2 body",
+        "title": "Do you want to create new.md?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "Yes, allow all edits during this session (shift+tab)"
+          },
+          {
+            "index": 3,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose"
+      },
+      "parse_plan_approval_block": null,
+      "parse_permission_block": {
+        "tool": "Write",
+        "detail": "notes/new.md\n  1 # Title\n  2 body",
+        "title": "Do you want to create new.md?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "Yes, allow all edits during this session (shift+tab)"
+          },
+          {
+            "index": 3,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose"
+      },
+      "parse_question_block": null
+    },
+    "subagent_edit_box_without_path": {
+      "screen": "⏺ Update(PARENT_SHOULD_NOT_SHOW.py)\n\n──────────────────────────────────────────────────────────────────────────────────────────\n Edit file · from the general-purpose agent\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n 1 +x\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n Do you want to make this edit to a.py?\n ❯ 1. Yes\n   2. Yes, allow all edits during this session (shift+tab)\n   3. No\n\n Esc to cancel · Tab to amend\n──────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": null,
+      "parse_plan_approval_block": null,
+      "parse_permission_block": null,
+      "parse_question_block": null
+    },
+    "subagent_edit_box_hook_names_other_tool": {
+      "screen": "──────────────────────────────────────────────────────────────────────────────────────────\n Edit file · from the general-purpose agent\n a.py\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n 1 +x\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ Hook PreToolUse:Bash requires confirmation for this command:\n │ r\n\n Do you want to make this edit to a.py?\n ❯ 1. Yes\n   2. Yes, allow all edits during this session (shift+tab)\n   3. No\n\n Esc to cancel · Tab to amend\n──────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": null,
+      "parse_plan_approval_block": null,
+      "parse_permission_block": null,
+      "parse_question_block": null
+    },
+    "subagent_edit_box_source_wrapped": {
+      "screen": "⏺ Update(PARENT_SHOULD_NOT_SHOW.py)\n\n──────────────────────────────────────────────────────────────────────────────────────────\n Edit file\n · from the general-purpose agent\n a.py\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n 1 +x\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n Do you want to make this edit to a.py?\n ❯ 1. Yes\n   2. Yes, allow all edits during this session (shift+tab)\n   3. No\n\n Esc to cancel · Tab to amend\n──────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": null,
+      "parse_plan_approval_block": null,
+      "parse_permission_block": null,
+      "parse_question_block": null
     }
   }
 }

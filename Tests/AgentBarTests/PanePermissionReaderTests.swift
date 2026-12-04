@@ -82,6 +82,44 @@ struct PanePermissionReaderTests {
         #expect(PanePermissionReader.prompt(in: try screen("subagent box whose hook names another tool (no card)").lines) == nil)
     }
 
+    @Test func aSubagentEditBoxReadsPathAndDiffFromItsOwnRows() throws {
+        let read = try #require(PanePermissionReader.prompt(in: try screen("subagent Edit box (file path + diff from its own rows)").lines))
+        #expect(read.tool == "Update")
+        #expect(read.detail == "dashboard/server/lib/classify_pane.py\n 12  def parse(x):\n 13 -    return None\n 13 +    return x")
+        #expect(read.sourceAgent == "general-purpose")
+        #expect(read.hookReason == nil)
+        #expect(read.isFileEdit)
+        #expect(read.detailParts.headline == "dashboard/server/lib/classify_pane.py")
+        // Mapped as any edit box: "during this session" is not one of the dashboard's allow-always phrasings.
+        #expect(read.choices == [.allow, .deny])
+        #expect(read.option(for: .deny)?.index == 3)
+    }
+
+    @Test func aSubagentEditBoxCarriesItsHookReason() throws {
+        let read = try #require(PanePermissionReader.prompt(in: try screen("subagent Edit box with a PreToolUse hook ask").lines))
+        #expect(read.detail == "src/app.ts\n 1 +const x = 1")
+        #expect(read.sourceAgent == "Explore")
+        #expect(read.hookReason == "Sentinel edit reason, wrapped over two rows.")
+    }
+
+    @Test func aSubagentCreateFileBoxReadsAsAWrite() throws {
+        let read = try #require(PanePermissionReader.prompt(in: try screen("subagent Write box creating a new file").lines))
+        #expect(read.tool == "Write")
+        #expect(read.detail == "notes/new.md\n  1 # Title\n  2 body")
+        #expect(read.sourceAgent == "general-purpose")
+        #expect(read.isFileEdit)
+    }
+
+    @Test func anUnreadableSubagentFileBoxGivesNoCard() throws {
+        for name in [
+            "subagent Edit box with no file path row (no card)",
+            "subagent Edit box whose hook names another tool (no card)",
+            "subagent Edit box whose source wrapped to its own row (no card)",
+        ] {
+            #expect(PanePermissionReader.prompt(in: try screen(name).lines) == nil, "\(name)")
+        }
+    }
+
     // MARK: - File-edit boxes
 
     @Test func theRealEditBoxCaptureReadsAsFileAndDiffExcerptWithTheDashboardsOwnWords() throws {
@@ -113,8 +151,15 @@ struct PanePermissionReaderTests {
         #expect(wall.detail.contains("Review your answers"))
     }
 
-    @Test func aCreateFileTitleIsNotReadBecauseTheDashboardDoesNotReadIt() throws {
-        #expect(PanePermissionReader.prompt(in: try screen("create-file title is not recognised").lines) == nil)
+    @Test func aCreateFileBoxReadsAsAWriteOfThatFile() throws {
+        let read = try #require(PanePermissionReader.prompt(in: try screen("create-file box (main agent, Write receipt)").lines))
+        #expect(read.tool == "Write")
+        #expect(read.detail == "scripts/new.py")
+        #expect(read.isFileEdit)
+    }
+
+    @Test func aMainAgentEditBoxWithoutItsReceiptStillGivesNoCard() throws {
+        #expect(PanePermissionReader.prompt(in: try screen("edit box, no receipt").lines) == nil)
     }
 
     @Test func theReceiptLookbackIsSixtyLines() throws {

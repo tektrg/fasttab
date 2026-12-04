@@ -894,13 +894,15 @@ def question_cursor_on_exit(tail_lines):
 #: The edit-box wording ("Do you want to make this edit to <name>?") is a
 #: real capture (2026-09-19, pane wB:p3K — see the `edit_box` selftest
 #: fixture). "Do you want to create <file>?" (Write making a NEW file) is
-#: NOT added here — no real capture or existing fixture confirms its exact
-#: wording, and this file's own rule is "return null rather than a guess",
-#: so an unverified box shape stays unrecognized (None) until one is seen.
+#: read from Claude Code 2.1.336's own source (2026-12-04): Write's box asks
+#: "Do you want to create|overwrite|write to <name>?" (title "Create file" /
+#: "Overwrite file" / "Write file"). NotebookEdit's wording is not confirmed,
+#: so it stays unrecognized (None).
 PERMISSION_TITLE_RE = re.compile(
     r'^\s*(Do you want to proceed\?'
     r'|Would you like to proceed\?'
-    r'|Do you want to make this edit to .+\?)\s*$')
+    r'|Do you want to make this edit to .+\?'
+    r'|Do you want to (?:create|overwrite|write to) .+\?)\s*$')
 #: The `⏺ Tool(args)` receipt line Claude prints right before asking
 #: permission for that call, e.g. `⏺ Bash(rm -rf /tmp/...)`,
 #: `⏺ Write(scripts/foo.py)`, `⏺ Update(.claude/chief-mode)`. This is the one
@@ -1017,9 +1019,22 @@ def _permission_receipt_and_diff(lines, title_abs):
 #: The first row inside a tool box's top border: "<Tool> command", plus
 #: " · from the <X> agent" when a SUBAGENT raised it. Real capture (pane
 #: w1:pJT on the Pro, 2026-12-04; fixture `subagent_hook_box_real`):
-#: " Bash command · from the general-purpose agent".
+#: " Bash command · from the general-purpose agent". A file box's header is
+#: "Edit file" / "Create file" / "Overwrite file" / "Write file" (Claude Code
+#: 2.1.336 source; no live subagent capture yet), its path on the next row.
+#: Groups: 1 = command tool, 2 = file verb, 3 = source agent.
 PERMISSION_BOX_HEADER_RE = re.compile(
-    r'^\s*([A-Za-z]\w*) command(?:\s*·\s*from the (.+?) agent)?\s*$')
+    r'^\s*(?:([A-Za-z]\w*) command|(Edit|Create|Overwrite|Write) file)'
+    r'(?:\s*·\s*from the (.+?) agent)?\s*$')
+#: The source on a row of its own (Claude wraps it under a header too long
+#: for the width): a subagent box this reader does not parse (fail closed).
+PERMISSION_BOX_SOURCE_ROW_RE = re.compile(r'^\s*·\s*from (?:the .+ agent|a subagent)\s*$')
+#: A file box's tool as the main agent's receipt names it, and the tools a
+#: hook line inside that box may name.
+_FILE_BOX_TOOL = {'Edit': ('Update', ('Edit', 'MultiEdit')),
+                  'Create': ('Write', ('Write',)),
+                  'Overwrite': ('Write', ('Write',)),
+                  'Write': ('Write', ('Write',))}
 #: A row of the box's quoted text: the command, or the hook's reason.
 PERMISSION_QUOTE_ROW_RE = re.compile(r'^\s*│ ?(.*)$')
 #: The quoted row a PreToolUse hook's "ask" starts its reason with.
@@ -1055,20 +1070,44 @@ def _permission_box_header(lines, title_abs):
                if PERMISSION_BORDER_LINE_RE.match(lines[i])]
     if len(borders) < 2:
         return None
-    command_rows = lines[borders[0] + 1:borders[1]]
-    quoted = [PERMISSION_QUOTE_ROW_RE.match(r) for r in command_rows]
-    if not quoted or not all(quoted):
-        return None
-    detail = ' '.join(q.group(1).strip() for q in quoted).strip()
-    if not detail:
-        return None
-    tool = header.group(1)
+    if header.group(2):
+        # A main agent's file box keeps its receipt as the only source (no
+        # receipt = no card, as before); only a subagent's is read from rows.
+        if not header.group(3):
+            return None
+        # File box: exactly one path row between header and the first dashed
+        # row, then the diff (raw rows, capped like the receipt path's).
+        tool, hook_tools = _FILE_BOX_TOOL[header.group(2)]
+        path_rows = lines[header_i + 1:borders[0]]
+        if len(path_rows) != 1:
+            return None
+        path = path_rows[0].strip()
+        if (not path or PERMISSION_QUOTE_ROW_RE.match(path_rows[0])
+                or PERMISSION_BOX_SOURCE_ROW_RE.match(path_rows[0])):
+            return None
+        diff_lines = list(lines[borders[0] + 1:borders[1]])
+        if not diff_lines:
+            return None
+        shown = diff_lines[:PERMISSION_DIFF_EXCERPT_MAX_LINES]
+        detail = path + '\n' + '\n'.join(shown)
+        if len(diff_lines) > len(shown):
+            detail += f'\n… ({len(diff_lines) - len(shown)} more line(s) truncated)'
+    else:
+        command_rows = lines[borders[0] + 1:borders[1]]
+        quoted = [PERMISSION_QUOTE_ROW_RE.match(r) for r in command_rows]
+        if not quoted or not all(quoted):
+            return None
+        detail = ' '.join(q.group(1).strip() for q in quoted).strip()
+        if not detail:
+            return None
+        tool = header.group(1)
+        hook_tools = (tool,)
     reason_parts = None
     for r in lines[borders[1] + 1:title_abs]:
         q = PERMISSION_QUOTE_ROW_RE.match(r)
         if reason_parts is None:
             if q and PERMISSION_HOOK_ASK_RE.match(q.group(1).strip()):
-                if PERMISSION_HOOK_ASK_RE.match(q.group(1).strip()).group(1) != tool:
+                if PERMISSION_HOOK_ASK_RE.match(q.group(1).strip()).group(1) not in hook_tools:
                     return None
                 reason_parts = []
             continue
@@ -1078,7 +1117,7 @@ def _permission_box_header(lines, title_abs):
     return {
         'tool': tool,
         'detail': detail,
-        'sourceAgent': header.group(2),
+        'sourceAgent': header.group(3),
         'hookReason': ' '.join(p for p in reason_parts if p) or None
         if reason_parts is not None else None,
     }
@@ -1175,7 +1214,7 @@ def _is_subagent_header_above(lines, title_abs):
         if PERMISSION_RECEIPT_RE.match(lines[i]):
             return False
         m = PERMISSION_BOX_HEADER_RE.match(lines[i])
-        if m and m.group(2):
+        if (m and m.group(3)) or PERMISSION_BOX_SOURCE_ROW_RE.match(lines[i]):
             return True
     return False
 
@@ -1637,9 +1676,8 @@ def _selftest_parse():
         ' ❯ 1. Yes',
         '   2. No',
     ])
-    # No verified capture or fixture for "Do you want to create <file>?" —
-    # confirms it's structurally impossible to match today (PERMISSION_
-    # TITLE_RE has no such alternative), not just untested.
+    # Write's "Do you want to create <file>?" (wording from Claude Code
+    # 2.1.336 source, 2026-12-04): read like any receipt box.
     permission_create_box_unverified = '\n'.join([
         '⏺ Write(scripts/new.py)',
         '',
@@ -1714,8 +1752,12 @@ def _selftest_parse():
             'cursorIndex': 1,
             'labels': ['Yes', 'No'],
         }),
-        ('perm-create-box-unverified (must stay None)',
-         permission_create_box_unverified.splitlines(), None),
+        ('perm-create-box (Write receipt)',
+         permission_create_box_unverified.splitlines(), {
+            'tool': 'Write', 'detail': 'scripts/new.py',
+            'title': 'Do you want to create scripts/new.py?',
+            'cursorIndex': 1, 'labels': ['Yes', 'No'],
+        }),
         ('perm-must-not-parse-plan-approval-box (mutual exclusion)',
          plan_approval_box.splitlines(), None),
     ]

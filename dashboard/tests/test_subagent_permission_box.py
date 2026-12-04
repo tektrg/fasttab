@@ -64,4 +64,39 @@ for name in ("subagent_hook_box_real", "subagent_box_without_command_rows",
           if isinstance(cp.classify(FIXTURE[name]["screen"]), tuple)
           else cp.classify(FIXTURE[name]["screen"]), "NEEDS_HUMAN")
 
+# Subagent Edit / Write boxes: header "<Edit|Create|Overwrite|Write> file ·
+# from the <X> agent", the file path on the next row, the diff between the
+# dashed rows. Same detail shape as the main agent's edit box (path + diff).
+def parsed(name):
+    return cp.parse_permission_block(FIXTURE[name]["screen"].splitlines())
+
+
+edit = parsed("subagent_edit_box")
+check("subagent Edit: tool/detail/agent, never the parent's line",
+      edit and (edit["tool"], edit["detail"], edit.get("sourceAgent"), edit.get("hookReason")),
+      ("Update", "dashboard/server/lib/classify_pane.py\n 12  def parse(x):\n 13 -    return None\n 13 +    return x",
+       "general-purpose", None))
+check("subagent Edit: options as drawn", edit and [o["label"] for o in edit["options"]],
+      ["Yes", "Yes, allow all edits during this session (shift+tab)", "No"])
+
+hooked = parsed("subagent_edit_box_with_hook")
+check("subagent Edit + hook: reason joined",
+      hooked and (hooked["tool"], hooked["detail"], hooked.get("sourceAgent"), hooked.get("hookReason")),
+      ("Update", "src/app.ts\n 1 +const x = 1", "Explore", "Sentinel edit reason, wrapped over two rows."))
+
+create = parsed("subagent_create_file_box")
+check("subagent Write (create): tool Write, path + content",
+      create and (create["tool"], create["detail"], create["title"], create.get("sourceAgent")),
+      ("Write", "notes/new.md\n  1 # Title\n  2 body", "Do you want to create new.md?", "general-purpose"))
+
+for name in ("subagent_edit_box_without_path", "subagent_edit_box_hook_names_other_tool",
+             "subagent_edit_box_source_wrapped"):
+    check(f"{name}: no card", parsed(name), None)
+    c = cp.classify(FIXTURE[name]["screen"])
+    check(f"{name}: still NEEDS_HUMAN", c[0] if isinstance(c, tuple) else c, "NEEDS_HUMAN")
+
+# Main-agent edit box unchanged.
+check("main-agent edit box unchanged", parsed("edit_confirmation_box"),
+      FIXTURE["edit_confirmation_box"]["parse_permission_block"])
+
 sys.exit(fail)

@@ -538,7 +538,22 @@
    "❯ 1. Yes",
    "  2. No"
   ],
-  "expected": null
+  "expected": {
+   "tool": "Write",
+   "detail": "a.py",
+   "title": "Do you want to create a.py?",
+   "options": [
+    {
+     "index": 1,
+     "label": "Yes"
+    },
+    {
+     "index": 2,
+     "label": "No"
+    }
+   ],
+   "cursorIndex": 1
+  }
  },
  {
   "name": "empty screen",
@@ -1792,7 +1807,7 @@
   }
  },
  {
-  "name": "create-file title is not recognised",
+  "name": "create-file box (main agent, Write receipt)",
   "lines": [
    "⏺ Write(scripts/new.py)",
    "",
@@ -1800,7 +1815,22 @@
    "❯ 1. Yes",
    "  2. No"
   ],
-  "expected": null
+  "expected": {
+   "tool": "Write",
+   "detail": "scripts/new.py",
+   "title": "Do you want to create scripts/new.py?",
+   "options": [
+    {
+     "index": 1,
+     "label": "Yes"
+    },
+    {
+     "index": 2,
+     "label": "No"
+    }
+   ],
+   "cursorIndex": 1
+  }
  },
  {
   "name": "edit title with trailing text after the question mark",
@@ -2123,6 +2153,201 @@
    " Do you want to proceed?",
    " ❯ 1. Yes",
    "   2. No",
+   "",
+   " Esc to cancel · Tab to amend",
+   "──────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": null
+ },
+ {
+  "name": "subagent Edit box (file path + diff from its own rows)",
+  "lines": [
+   "⏺ Agent(Fix the parser)",
+   "  ⎿  Update(PARENT_SHOULD_NOT_SHOW.py)",
+   "",
+   "✻ Waiting for 1 background agent to finish",
+   "──────────────────────────────────────────────────────────────────────────────────────────",
+   " Edit file · from the general-purpose agent",
+   " dashboard/server/lib/classify_pane.py",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " 12  def parse(x):",
+   " 13 -    return None",
+   " 13 +    return x",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " Do you want to make this edit to classify_pane.py?",
+   " ❯ 1. Yes",
+   "   2. Yes, allow all edits during this session (shift+tab)",
+   "   3. No",
+   "",
+   " Esc to cancel · Tab to amend",
+   "──────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": {
+   "tool": "Update",
+   "detail": "dashboard/server/lib/classify_pane.py\n 12  def parse(x):\n 13 -    return None\n 13 +    return x",
+   "title": "Do you want to make this edit to classify_pane.py?",
+   "options": [
+    {
+     "index": 1,
+     "label": "Yes"
+    },
+    {
+     "index": 2,
+     "label": "Yes, allow all edits during this session (shift+tab)"
+    },
+    {
+     "index": 3,
+     "label": "No"
+    }
+   ],
+   "cursorIndex": 1,
+   "sourceAgent": "general-purpose"
+  }
+ },
+ {
+  "name": "subagent Edit box with a PreToolUse hook ask",
+  "lines": [
+   "──────────────────────────────────────────────────────────────────────────────────────────",
+   " Edit file · from the Explore agent",
+   " src/app.ts",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " 1 +const x = 1",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " │ Hook PreToolUse:Edit requires confirmation for this command:",
+   " │ Sentinel edit reason, wrapped",
+   " │ over two rows.",
+   "",
+   " Do you want to make this edit to app.ts?",
+   " ❯ 1. Yes",
+   "   2. Yes, allow all edits during this session (shift+tab)",
+   "   3. No",
+   "",
+   " Esc to cancel · Tab to amend",
+   "──────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": {
+   "tool": "Update",
+   "detail": "src/app.ts\n 1 +const x = 1",
+   "title": "Do you want to make this edit to app.ts?",
+   "options": [
+    {
+     "index": 1,
+     "label": "Yes"
+    },
+    {
+     "index": 2,
+     "label": "Yes, allow all edits during this session (shift+tab)"
+    },
+    {
+     "index": 3,
+     "label": "No"
+    }
+   ],
+   "cursorIndex": 1,
+   "sourceAgent": "Explore",
+   "hookReason": "Sentinel edit reason, wrapped over two rows."
+  }
+ },
+ {
+  "name": "subagent Write box creating a new file",
+  "lines": [
+   "⏺ Agent(Write notes)",
+   "",
+   "──────────────────────────────────────────────────────────────────────────────────────────",
+   " Create file · from the general-purpose agent",
+   " notes/new.md",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   "  1 # Title",
+   "  2 body",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " Do you want to create new.md?",
+   " ❯ 1. Yes",
+   "   2. Yes, allow all edits during this session (shift+tab)",
+   "   3. No",
+   "",
+   " Esc to cancel · Tab to amend",
+   "──────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": {
+   "tool": "Write",
+   "detail": "notes/new.md\n  1 # Title\n  2 body",
+   "title": "Do you want to create new.md?",
+   "options": [
+    {
+     "index": 1,
+     "label": "Yes"
+    },
+    {
+     "index": 2,
+     "label": "Yes, allow all edits during this session (shift+tab)"
+    },
+    {
+     "index": 3,
+     "label": "No"
+    }
+   ],
+   "cursorIndex": 1,
+   "sourceAgent": "general-purpose"
+  }
+ },
+ {
+  "name": "subagent Edit box with no file path row (no card)",
+  "lines": [
+   "⏺ Update(PARENT_SHOULD_NOT_SHOW.py)",
+   "",
+   "──────────────────────────────────────────────────────────────────────────────────────────",
+   " Edit file · from the general-purpose agent",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " 1 +x",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " Do you want to make this edit to a.py?",
+   " ❯ 1. Yes",
+   "   2. Yes, allow all edits during this session (shift+tab)",
+   "   3. No",
+   "",
+   " Esc to cancel · Tab to amend",
+   "──────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": null
+ },
+ {
+  "name": "subagent Edit box whose hook names another tool (no card)",
+  "lines": [
+   "──────────────────────────────────────────────────────────────────────────────────────────",
+   " Edit file · from the general-purpose agent",
+   " a.py",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " 1 +x",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " │ Hook PreToolUse:Bash requires confirmation for this command:",
+   " │ r",
+   "",
+   " Do you want to make this edit to a.py?",
+   " ❯ 1. Yes",
+   "   2. Yes, allow all edits during this session (shift+tab)",
+   "   3. No",
+   "",
+   " Esc to cancel · Tab to amend",
+   "──────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": null
+ },
+ {
+  "name": "subagent Edit box whose source wrapped to its own row (no card)",
+  "lines": [
+   "⏺ Update(PARENT_SHOULD_NOT_SHOW.py)",
+   "",
+   "──────────────────────────────────────────────────────────────────────────────────────────",
+   " Edit file",
+   " · from the general-purpose agent",
+   " a.py",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " 1 +x",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " Do you want to make this edit to a.py?",
+   " ❯ 1. Yes",
+   "   2. Yes, allow all edits during this session (shift+tab)",
+   "   3. No",
    "",
    " Esc to cancel · Tab to amend",
    "──────────────────────────────────────────────────────────────────────────────────────────"

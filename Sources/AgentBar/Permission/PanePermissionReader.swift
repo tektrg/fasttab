@@ -76,9 +76,11 @@ enum PanePermissionReader {
     private static func boxRows(in lines: [String], titleLine: Int) -> BoxRows? {
         let floor = max(-1, titleLine - 1 - receiptLookback)
         var found: (line: Int, tool: String, agent: String?)?
+        var fileVerb: String?
         for line in stride(from: titleLine - 1, to: floor, by: -1) {
-            if let parts = groups(boxHeaderPattern, lines[line]), parts.count == 2, line > 0, isBorderRow(lines[line - 1]) {
-                found = (line, parts[0], parts[1].isEmpty ? nil : parts[1])
+            if let parts = groups(boxHeaderPattern, lines[line]), parts.count == 3, line > 0, isBorderRow(lines[line - 1]) {
+                found = (line, parts[0].isEmpty ? parts[1] : parts[0], parts[2].isEmpty ? nil : parts[2])
+                fileVerb = parts[1].isEmpty ? nil : parts[1]
                 break
             }
             if matches(receiptPattern, lines[line]) { return nil }
@@ -86,16 +88,36 @@ enum PanePermissionReader {
         guard let header = found else { return nil }
         let borders = ((header.line + 1)..<titleLine).filter { isBorderRow(lines[$0]) }
         guard borders.count >= 2 else { return nil }
-        let quoted = lines[(borders[0] + 1)..<borders[1]].map(quotedText)
-        guard !quoted.isEmpty, !quoted.contains(where: { $0 == nil }) else { return nil }
-        let detail = quoted.map { trimmed($0 ?? "") }.joined(separator: " ").trimmingCharacters(in: pythonSpace)
-        guard !detail.isEmpty else { return nil }
+        let tool: String
+        let detail: String
+        let hookTools: [String]
+        if let fileVerb, let mapped = fileBoxTool[fileVerb] {
+            // Only a subagent's file box is read from its rows; a main agent's needs its receipt.
+            guard header.agent != nil else { return nil }
+            // Exactly one path row, then the diff (raw rows, capped like `receiptAndDetail`).
+            let pathRows = lines[(header.line + 1)..<borders[0]]
+            guard pathRows.count == 1, let pathRow = pathRows.first else { return nil }
+            let path = trimmed(pathRow)
+            guard !path.isEmpty, quotedText(pathRow) == nil, !matches(boxSourceRowPattern, pathRow) else { return nil }
+            let diff = Array(lines[(borders[0] + 1)..<borders[1]])
+            guard !diff.isEmpty else { return nil }
+            let shown = diff.prefix(diffExcerptMaxLines)
+            var text = path + "\n" + shown.joined(separator: "\n")
+            if diff.count > shown.count { text += "\n… (\(diff.count - shown.count) more line(s) truncated)" }
+            (tool, detail, hookTools) = (mapped.tool, text, mapped.hookTools)
+        } else {
+            let quoted = lines[(borders[0] + 1)..<borders[1]].map(quotedText)
+            guard !quoted.isEmpty, !quoted.contains(where: { $0 == nil }) else { return nil }
+            let command = quoted.map { trimmed($0 ?? "") }.joined(separator: " ").trimmingCharacters(in: pythonSpace)
+            guard !command.isEmpty else { return nil }
+            (tool, detail, hookTools) = (header.tool, command, [header.tool])
+        }
         var reasonParts: [String]?
         for row in lines[(borders[1] + 1)..<titleLine] {
             let text = quotedText(row)
             if reasonParts == nil {
                 if let text, let hookTool = groups(hookAskPattern, trimmed(text))?.first {
-                    guard hookTool == header.tool else { return nil }
+                    guard hookTools.contains(hookTool) else { return nil }
                     reasonParts = []
                 }
                 continue
@@ -104,7 +126,7 @@ enum PanePermissionReader {
             reasonParts?.append(trimmed(text))
         }
         let reason = reasonParts?.filter { !$0.isEmpty }.joined(separator: " ")
-        return BoxRows(tool: header.tool, detail: detail, sourceAgent: header.agent, hookReason: reason?.isEmpty == false ? reason : nil)
+        return BoxRows(tool: tool, detail: detail, sourceAgent: header.agent, hookReason: reason?.isEmpty == false ? reason : nil)
     }
 
     /// A "· from the <X> agent" header above the title (stopping at a receipt): a subagent box whose rows did
@@ -113,7 +135,8 @@ enum PanePermissionReader {
         let floor = max(-1, titleLine - 1 - receiptLookback)
         for line in stride(from: titleLine - 1, to: floor, by: -1) {
             if matches(receiptPattern, lines[line]) { return false }
-            if let parts = groups(boxHeaderPattern, lines[line]), parts.count == 2, !parts[1].isEmpty { return true }
+            if let parts = groups(boxHeaderPattern, lines[line]), parts.count == 3, !parts[2].isEmpty { return true }
+            if matches(boxSourceRowPattern, lines[line]) { return true }
         }
         return false
     }
@@ -208,10 +231,19 @@ enum PanePermissionReader {
 
     static let cursorOptionPattern = pattern(#"^\s*❯\s*(\d+)\.\s+"#)
     private static let optionPattern = pattern(#"^\s*(?:❯\s*)?(\d+)\.\s+(?:\[\s*([✔xX]?)\s*\]\s+)?(\S.*\S|\S)\s*$"#)
-    private static let titlePattern = pattern(#"^\s*(Do you want to proceed\?|Would you like to proceed\?|Do you want to make this edit to .+\?)\s*$"#)
+    private static let titlePattern = pattern(#"^\s*(Do you want to proceed\?|Would you like to proceed\?|Do you want to make this edit to .+\?|Do you want to (?:create|overwrite|write to) .+\?)\s*$"#)
     private static let submitRowPattern = pattern(#"^\s*(?:❯\s*)?(?:Submit|Next)\s*$"#)
     private static let receiptPattern = pattern(#"^\s*⏺\s*([A-Za-z]\w*)\((.*)\)\s*$"#)
-    private static let boxHeaderPattern = pattern(#"^\s*([A-Za-z]\w*) command(?:\s*·\s*from the (.+?) agent)?\s*$"#)
+    /// Groups: command tool, file verb (Edit/Create/Overwrite/Write), source agent (`PERMISSION_BOX_HEADER_RE`).
+    private static let boxHeaderPattern = pattern(#"^\s*(?:([A-Za-z]\w*) command|(Edit|Create|Overwrite|Write) file)(?:\s*·\s*from the (.+?) agent)?\s*$"#)
+    private static let boxSourceRowPattern = pattern(#"^\s*·\s*from (?:the .+ agent|a subagent)\s*$"#)
+    /// A file box's tool as the main agent's receipt names it, and the tools its hook row may name (`_FILE_BOX_TOOL`).
+    private static let fileBoxTool: [String: (tool: String, hookTools: [String])] = [
+        "Edit": ("Update", ["Edit", "MultiEdit"]),
+        "Create": ("Write", ["Write"]),
+        "Overwrite": ("Write", ["Write"]),
+        "Write": ("Write", ["Write"]),
+    ]
     private static let quoteRowPattern = pattern(#"^\s*│ ?(.*)$"#)
     private static let hookAskPattern = pattern(#"^Hook PreToolUse:([A-Za-z]\w*) requires confirmation\b"#)
 

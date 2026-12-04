@@ -35,6 +35,7 @@ struct PanePeekView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
+            DetailBackButton(action: model.backToList)
             Text(peek.label)
                 .font(.avenir(size: 14, weight: .semibold))
                 .lineLimit(1)
@@ -225,6 +226,11 @@ struct PanePeekView: View {
                 .onChange(of: model.peekDraftEdit) { _, edit in
                     guard let edit, edit.agentID == peek.agentID, draft == edit.from else { return }
                     draft = edit.to
+                }
+                .onChange(of: model.peekTyped) { _, typed in
+                    guard let typed, typed.agentID == peek.agentID, refusal == nil else { return }
+                    draft += typed.text
+                    inputFocused = true
                 }
                 .onExitCommand { model.closePeek() }
                 .focused($inputFocused)

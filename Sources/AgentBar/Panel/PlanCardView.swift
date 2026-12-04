@@ -12,6 +12,7 @@ struct PlanCardView: View {
     var copiedAgentID: String?
     var onCopy: () -> Void = {}
     var onOpen: () -> Void = {}
+    var onBack: (() -> Void)?
 
     static let feedbackFieldHeight: CGFloat = 62
 
@@ -19,7 +20,7 @@ struct PlanCardView: View {
         VStack(alignment: .leading, spacing: 0) {
             AgentCardHeader(
                 label: card.label, projectName: card.projectName, agentID: card.agentID,
-                copiedAgentID: copiedAgentID, onCopy: onCopy, onOpen: onOpen
+                copiedAgentID: copiedAgentID, onCopy: onCopy, onOpen: onOpen, onBack: onBack
             )
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

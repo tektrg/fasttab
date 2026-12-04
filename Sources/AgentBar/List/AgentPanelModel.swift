@@ -49,6 +49,14 @@ final class AgentPanelModel: ObservableObject {
         let serial: Int
     }
     private var peekDraftEditSerial = 0
+    /// Text typed while the peek shows but its box does not have the keyboard: the search box is hidden
+    /// on a detail screen (`AgentPanelChrome`), so the keys go into the peek's message box instead.
+    @Published var peekTyped: PeekTyped?
+    struct PeekTyped: Equatable {
+        let agentID: String
+        let text: String
+        let serial: Int
+    }
     /// Where each row's Done / Close pane press has got to (see `RowActionState`).
     @Published private(set) var rowActionStates: [String: RowActionState] = [:]
     /// The user's yes to the paid fallback account is on its way (`approvePendingFallback`).

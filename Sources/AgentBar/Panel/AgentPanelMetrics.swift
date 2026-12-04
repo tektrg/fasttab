@@ -108,8 +108,11 @@ enum AgentPanelMetrics {
         /// False ("Fixed height" in Settings › Appearance): the list area is always `maxListHeight`.
         fitsContent: Bool = true,
         /// Slash-command rows showing in place of the list (`AgentPanelModel.commandRows`).
-        commandRowCount: Int = 0
+        commandRowCount: Int = 0,
+        /// A card or the peek (`AgentPanelChrome.isDetail`): just the detail body and the footer.
+        isDetail: Bool = false
     ) -> CGFloat {
+        if isDetail { return detailBodyHeight(maxListHeight: maxListHeight) + footerHeight }
         let note = (presentation.showsBoardNote && !isComposing) ? noteHeight : 0
         let fieldHeight = searchFieldHeight(forLineCount: searchFieldLineCount)
         let routingRow = showsRoutingRow ? routingRowHeight : 0
@@ -137,7 +140,13 @@ enum AgentPanelMetrics {
     }
 
     static func peekBodyHeight(maxListHeight: CGFloat = maxListHeight) -> CGFloat {
-        fullBodyHeight(maxListHeight: maxListHeight)
+        detailBodyHeight(maxListHeight: maxListHeight)
+    }
+
+    /// A detail screen (card or peek, `AgentPanelChrome`): no page strip, no search box, so the body
+    /// takes their room too. Fixed (whether or not a strip exists) so the panel keeps one height.
+    static func detailBodyHeight(maxListHeight: CGFloat = maxListHeight) -> CGFloat {
+        fullBodyHeight(maxListHeight: maxListHeight) + pageStripHeight + dividerHeight + searchFieldHeight
     }
 
     /// Whole screen-text lines that fit in a peek of `bodyHeight`.

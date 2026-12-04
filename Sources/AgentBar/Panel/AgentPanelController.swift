@@ -84,6 +84,7 @@ final class AgentPanelController {
             self?.applySize(
                 for: presentation, listSettings: listSettings, isPeeking: isPeeking,
                 isAnswering: answerOpen || permissionOpen || messageOpen || newWorkerComposing == false,
+                isCardOpen: answerOpen || permissionOpen || messageOpen,
                 isComposing: isTagged || newWorkerComposing == true,
                 searchFieldLineCount: searchFieldLineCount, showsRoutingRow: showsRoutingRow
             )
@@ -110,6 +111,7 @@ final class AgentPanelController {
             for: model.presentation, listSettings: model.listSettings,
             isPeeking: model.peek != nil,
             isAnswering: model.isCardOpen || model.newWorker?.isComposing == false,
+            isCardOpen: model.isCardOpen,
             isComposing: model.taggedAgentID != nil || model.newWorker?.isComposing == true,
             searchFieldLineCount: AgentPanelMetrics.searchFieldLineCount(for: model.query),
             showsRoutingRow: model.routingState != nil
@@ -277,6 +279,7 @@ final class AgentPanelController {
         listSettings: AgentListSettings,
         isPeeking: Bool,
         isAnswering: Bool,
+        isCardOpen: Bool = false,
         isComposing: Bool = false,
         searchFieldLineCount: Int = 1,
         showsRoutingRow: Bool = false
@@ -290,7 +293,8 @@ final class AgentPanelController {
             isComposing: isComposing, searchFieldLineCount: searchFieldLineCount, showsRoutingRow: showsRoutingRow,
             showsPageStrip: !isComposing && model.showsPageStrip,
             fitsContent: listSettings.fitsContent,
-            commandRowCount: model.commandRows.count
+            commandRowCount: model.commandRows.count,
+            isDetail: AgentPanelChrome.isDetail(isCardOpen: isCardOpen, isPeeking: isPeeking, isEditingView: model.pages.editor != nil)
         )
         let size = CGSize(width: AgentPanelMetrics.width, height: height)
         panel.setFrame(frame(for: size, listSettings: listSettings), display: panel.isVisible, animate: false)

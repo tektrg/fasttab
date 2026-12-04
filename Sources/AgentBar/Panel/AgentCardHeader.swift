@@ -9,9 +9,12 @@ struct AgentCardHeader: View {
     var copiedAgentID: String?
     var onCopy: () -> Void = {}
     var onOpen: () -> Void = {}
+    /// The panel's "‹ Back" (nil in Focus mode and the corner card).
+    var onBack: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 8) {
+            if let onBack { DetailBackButton(action: onBack) }
             Text(label)
                 .font(.avenir(size: 14, weight: .semibold))
                 .lineLimit(1)
@@ -27,5 +30,24 @@ struct AgentCardHeader: View {
         }
         .padding(.horizontal, 18)
         .frame(height: AgentPanelMetrics.answerHeaderHeight)
+    }
+}
+
+/// "‹ Back" at the start of a detail screen's header (cards, peek): back to the list, same as Esc.
+/// Never focusable: the hidden search box keeps the keyboard (`AgentPanelChrome`).
+struct DetailBackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("Back", systemImage: "chevron.left")
+                .font(.avenir(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .help("Back to the list (Esc)")
+        .accessibilityLabel("Back to the list")
     }
 }

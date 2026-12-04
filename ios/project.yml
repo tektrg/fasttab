@@ -68,6 +68,8 @@ targets:
       # Generic metric events + time bucketing for the More tab's Statistics (FastTabMobile/Stats/).
       - package: IndieLibKit
         product: IndieMetrics
+      - package: IndieLibKit
+        product: IndieHangLog
       # Portfolio account (theindie, Sign in with Apple: FastTabMobile/Account/) — YouTube
       # transcripts need it. Sharing (FastTabMobile/Sharing/) is not wired at launch yet.
       - package: IndieLibKit

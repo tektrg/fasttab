@@ -112,6 +112,7 @@ if [[ -n "${latest_tag}" ]]; then
 fi
 
 if [[ "${SKIP_TESTS}" == "false" ]]; then
+  run bash scripts/lint-main-thread.sh
   run swift test
 else
   echo "Skipping tests by request."

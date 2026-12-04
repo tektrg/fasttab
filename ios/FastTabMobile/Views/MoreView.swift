@@ -12,7 +12,7 @@ public struct MoreView: View {
     private let intelligenceTip = IntelligenceTip()
     @State private var summaryPromptStore = ReaderSummaryPromptStore.shared
     @AppStorage(TranscriptCleanupPreference.defaultsKey) private var transcriptCleanupEnabled = false
-    @AppStorage(ReadingGoal.defaultsKey) private var dailyWordGoal = ReadingGoal.defaultDailyWords
+    @AppStorage(ReadingGoal.defaultsKey, store: ReadingGoal.sharedDefaults) private var dailyWordGoal = ReadingGoal.defaultDailyWords
 
     public init() {}
 

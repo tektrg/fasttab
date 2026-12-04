@@ -37,6 +37,8 @@ public struct FastTabMobileApp: App {
         FastTabTips.configure(onboardingCompleted: OnboardingCompletionStore().isCompleted)
         // Before the guide can finish: tells a returning user from a new install (What's New card).
         FastTabWhatsNew.noteLaunch()
+        // The word goal moved to the app group (Focus extensions read it); copy an old one over once.
+        ReadingGoal.migrate(from: .standard, to: ReadingGoal.sharedDefaults)
     }
 
     public var body: some Scene {

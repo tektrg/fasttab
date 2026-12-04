@@ -181,3 +181,43 @@ struct AgentListBuilderTests {
         ])
     }
 }
+
+struct AgentListRelevanceTests {
+    typealias F = AgentListFixtures
+
+    private func labels(_ agents: [AgentSnapshot], _ query: String) -> [String] {
+        let matching = AgentListBuilder.agents(agents, matching: query)
+        let rows = AgentListBuilder.flatRows(
+            for: matching, frecency: [:], now: F.now,
+            relevance: AgentListBuilder.relevance(of: matching, matching: query))
+        return rows.compactMap { if case .agent(let a, _) = $0 { a.label } else { nil } }
+    }
+
+    @Test func bestMatchFirstInsideASection() {
+        let agents = [
+            F.agent("a", label: "Github sync", section: .working),
+            F.agent("b", label: "Hub", section: .working),
+            F.agent("c", label: "The Hub bot", section: .working),
+        ]
+        #expect(labels(agents, "hub") == ["Hub", "The Hub bot", "Github sync"])
+    }
+
+    @Test func sectionsStayInOrderAndTiesKeepTheUsualOrder() {
+        let agents = [
+            F.agent("a", label: "hub one", section: .parked),
+            F.agent("b", label: "hub two", section: .needsYou),
+            F.agent("c", label: "hub three", section: .parked),
+        ]
+        #expect(labels(agents, "hub") == ["hub two", "hub one", "hub three"])
+    }
+
+    @Test func blankQueryChangesNothing() {
+        let agents = [F.agent("a", label: "x", section: .working), F.agent("b", label: "y", section: .working)]
+        #expect(AgentListBuilder.relevance(of: agents, matching: "").isEmpty)
+        #expect(labels(agents, "") == ["x", "y"])
+    }
+
+    @Test func joinedQueryFindsSeparatedLabel() {
+        #expect(labels([F.agent("a", label: "chief-aptus", section: .working)], "chiefaptus") == ["chief-aptus"])
+    }
+}

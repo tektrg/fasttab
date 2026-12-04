@@ -642,7 +642,8 @@ func sortBrowserSearchResults(_ results: [BrowserSearchResult]) -> [BrowserSearc
 ///   n=500 tabs that's ~500 lookups instead of ~9000.
 func sortBrowserSearchResults(
     _ results: [BrowserSearchResult],
-    frecencyScore: ((BrowserSearchResult) -> Double)?
+    frecencyScore: ((BrowserSearchResult) -> Double)?,
+    relevance: ((BrowserSearchResult) -> Int)? = nil
 ) -> [BrowserSearchResult] {
     if results.isEmpty { return results }
 
@@ -670,11 +671,11 @@ func sortBrowserSearchResults(
         }
     }
 
-    let sortedPinnedTabs = sortTabsTier(pinnedTabs, frecencyScore: frecencyScore)
-    let sortedSent = sortByTimestampTier(sent)
-    let sortedUnpinnedTabs = sortTabsTier(unpinnedTabs, frecencyScore: frecencyScore)
-    let sortedBookmarks = sortByTimestampTier(bookmarks)
-    let sortedHistory = sortByTimestampTier(history)
+    let sortedPinnedTabs = sortTabsTier(pinnedTabs, frecencyScore: frecencyScore, relevance: relevance)
+    let sortedSent = sortByTimestampTier(sent, relevance: relevance)
+    let sortedUnpinnedTabs = sortTabsTier(unpinnedTabs, frecencyScore: frecencyScore, relevance: relevance)
+    let sortedBookmarks = sortByTimestampTier(bookmarks, relevance: relevance)
+    let sortedHistory = sortByTimestampTier(history, relevance: relevance)
 
     // Concatenate in priority order — pinned tabs (top priority!) < sent(-1) < unpinned tabs(0) < bookmark(1) < history(2).
     var out: [BrowserSearchResult] = []
@@ -682,7 +683,7 @@ func sortBrowserSearchResults(
     out.append(contentsOf: sortedPinnedTabs)
     out.append(contentsOf: sortedSent)
     out.append(contentsOf: sortedUnpinnedTabs)
-    out.append(contentsOf: sortByTimestampTier(fastTabList))
+    out.append(contentsOf: sortByTimestampTier(fastTabList, relevance: relevance))
     out.append(contentsOf: sortedBookmarks)
     out.append(contentsOf: sortedHistory)
     return out
@@ -696,15 +697,16 @@ func sortBrowserSearchResults(
 /// frecency.
 private func sortTabsTier(
     _ tabs: [BrowserSearchResult],
-    frecencyScore: ((BrowserSearchResult) -> Double)?
+    frecencyScore: ((BrowserSearchResult) -> Double)?,
+    relevance: ((BrowserSearchResult) -> Int)?
 ) -> [BrowserSearchResult] {
     if tabs.count <= 1 { return tabs }
     guard let frecencyScore else {
-        return sortByTimestampTier(tabs)
+        return sortByTimestampTier(tabs, relevance: relevance)
     }
     // Decorate-sort-undecorate. Score lookup happens exactly once per tab.
-    let decorated: [(score: Double, result: BrowserSearchResult)] =
-        tabs.map { (frecencyScore($0), $0) }
+    let decorated: [(score: Double, relevance: Int, result: BrowserSearchResult)] =
+        tabs.map { (frecencyScore($0), relevance?($0) ?? 0, $0) }
     let sorted = decorated.sorted { lhs, rhs in
         if lhs.result.isPinned != rhs.result.isPinned {
             return lhs.result.isPinned
@@ -715,6 +717,8 @@ private func sortTabsTier(
         if lhs.result.isPinnedAudibleTab != rhs.result.isPinnedAudibleTab {
             return lhs.result.isPinnedAudibleTab
         }
+        // While searching: best match first; frecency and recency only break ties.
+        if lhs.relevance != rhs.relevance { return lhs.relevance > rhs.relevance }
         if lhs.score != rhs.score { return lhs.score > rhs.score }
         if lhs.result.timestamp != rhs.result.timestamp {
             return lhs.result.timestamp > rhs.result.timestamp
@@ -733,9 +737,18 @@ private func sortTabsTier(
 /// but this is also the quick-open (empty-query) path's sort for tabs, which
 /// never gets a frecency score, so it needs the same pin-to-top checks
 /// `sortTabsTier`'s frecency branch has.
-private func sortByTimestampTier(_ items: [BrowserSearchResult]) -> [BrowserSearchResult] {
+private func sortByTimestampTier(
+    _ items: [BrowserSearchResult],
+    relevance: ((BrowserSearchResult) -> Int)? = nil
+) -> [BrowserSearchResult] {
     if items.count <= 1 { return items }
-    return items.sorted { lhs, rhs in
+    let decorated = items.map { (relevance: relevance?($0) ?? 0, item: $0) }
+    return decorated.sorted { l, r in
+        let lhs = l.item, rhs = r.item
+        if lhs.isPinned == rhs.isPinned, lhs.isGhost == rhs.isGhost,
+           lhs.isPinnedAudibleTab == rhs.isPinnedAudibleTab, l.relevance != r.relevance {
+            return l.relevance > r.relevance
+        }
         if lhs.isPinned != rhs.isPinned {
             return lhs.isPinned
         }
@@ -752,7 +765,15 @@ private func sortByTimestampTier(_ items: [BrowserSearchResult]) -> [BrowserSear
             return lhs.browserName.localizedCompare(rhs.browserName) == .orderedAscending
         }
         return lhs.title.localizedCompare(rhs.title) == .orderedAscending
-    }
+    }.map(\.item)
+}
+
+/// The ranking to pass to `sortBrowserSearchResults` for a typed query: how well a row's title
+/// and URL fit (IndieSearch `SearchRelevance`). Nil when the query carries no ranking (blank,
+/// wildcard, regex), so those keep recency order.
+func searchRelevance(for query: SearchBoxQuery) -> ((BrowserSearchResult) -> Int)? {
+    guard case .words = query.kind else { return nil }
+    return { query.relevance(foldedKeys: [$0.normalizedTitleKey, $0.normalizedURLKey]) }
 }
 
 /// Key identifying "the same page" for cross-type duplicate collapsing: same

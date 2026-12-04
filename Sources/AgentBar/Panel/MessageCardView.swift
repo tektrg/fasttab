@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The message card: replaces the list while a line is being typed to an agent. Top to bottom:
-/// who, what the agent last said (for context), the text box, then the bar with the state of the
-/// send and the Send button. Fills exactly `bodyHeight`. Return sends (see `MultiLineAnswerField`,
+/// who, what the agent last said (for context), then ONE slot: a Desktop question's buttons while it is open
+/// ("Message" swaps in the box), else the glass text box with its send arrow; then the bar with the state of the send. Fills exactly `bodyHeight`. Return sends (see `MultiLineAnswerField`,
 /// the one place that owns the text focus), Esc goes back.
 struct MessageCardView: View {
     @ObservedObject var message: MessageCardModel
@@ -12,31 +12,40 @@ struct MessageCardView: View {
     var onCopy: () -> Void = {}
     var onOpen: () -> Void = {}
     /// False in Focus mode, whose left column already shows the last message: the text box then
-    /// takes the whole card height instead of the fixed `fieldHeight`.
+    /// takes the whole card height instead of growing with its text.
     var showsLastMessage = true
     /// Focus mode: the box, placeholder, notes and Send in large type, and no small header (Focus
     /// mode's own header names the agent). Nil = the panel card.
     var largeTextSize: CGFloat?
 
-    static let fieldHeight: CGFloat = 78
 
     var body: some View {
         if let card = message.card {
             VStack(alignment: .leading, spacing: 0) {
                 if largeTextSize == nil { header(card) }
-                if let question = card.wrapUpQuestion {
-                    WrapUpQuestionSection(question: question, isEnabled: card.phase == .editing) {
-                        message.pressWrapUpAction($0)
-                    }
-                }
                 if showsLastMessage {
                     ScrollView {
                         LastMessageSection(message: card.message)
                             .padding(.bottom, 4)
                     }
                 }
-                composer(card)
-                    .frame(maxHeight: showsLastMessage ? nil : .infinity)
+                // One slot at the bottom: the question's buttons while it is open, else the message box.
+                switch card.pane {
+                case .choices:
+                    if let question = card.wrapUpQuestion {
+                        WrapUpQuestionSection(
+                            question: question,
+                            isEnabled: card.phase == .editing,
+                            onAction: { message.pressWrapUpAction($0) },
+                            onMessage: { message.showComposer() }
+                        )
+                        .frame(maxHeight: showsLastMessage ? nil : .infinity, alignment: .bottom)
+                    }
+                case .composer:
+                    if card.canGoBackToChoices { backToChoices }
+                    composer(card)
+                        .frame(maxHeight: showsLastMessage ? nil : .infinity)
+                }
                 bottomBar(card)
             }
             .frame(height: bodyHeight)
@@ -64,30 +73,35 @@ struct MessageCardView: View {
         .frame(height: AgentPanelMetrics.answerHeaderHeight)
     }
 
-    /// The text box, then one line about the draft itself (why it cannot go, the line-break note, the counter).
+    /// "Back to choices": the box was opened over a still-open question.
+    private var backToChoices: some View {
+        Button { message.showChoices() } label: {
+            Label("Back to choices", systemImage: "chevron.left")
+                .font(.avenir(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Show the question's buttons again (Esc)")
+        .padding(.horizontal, 22)
+        .padding(.top, 6)
+    }
+
+    /// The glass message field (send arrow inside, trailing), then one line about the draft itself.
     private func composer(_ card: MessageCard) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            ZStack(alignment: .topLeading) {
-                MultiLineAnswerField(
-                    text: Binding(get: { card.draft }, set: { message.setDraft($0) }),
-                    onSubmit: { message.pressSend() },
-                    onLeave: { message.handleEscape() },
-                    onImages: card.acceptsImages ? { message.addImages($0) } : nil,
-                    fontSize: largeTextSize
-                )
-                if card.draft.isEmpty {
-                    Text(card.placeholder)
-                        .font(.avenir(size: largeTextSize ?? 13))
-                        .foregroundStyle(.tertiary)
-                        .padding(.top, 2)
-                        .allowsHitTesting(false)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .frame(minHeight: Self.fieldHeight, maxHeight: showsLastMessage ? Self.fieldHeight : .infinity)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.07)))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.15)))
+            GlassMessageField(
+                text: Binding(get: { card.draft }, set: { message.setDraft($0) }),
+                placeholder: card.placeholder,
+                canSend: message.canSend,
+                sendHelp: card.sendTitle,
+                isConfirming: card.isConfirming,
+                fills: !showsLastMessage,
+                fontSize: largeTextSize,
+                onSubmit: { message.pressSend() },
+                onLeave: { message.handleEscape() },
+                onImages: card.acceptsImages ? { message.addImages($0) } : nil
+            )
             if !card.images.isEmpty {
                 MessageImageChips(images: card.images, removable: card.phase == .editing) { message.removeImage($0) }
             }
@@ -129,11 +143,14 @@ struct MessageCardView: View {
         HStack(spacing: 10) {
             statusText(card)
             Spacer(minLength: 0)
-            Button(card.sendTitle) { message.pressSend() }
-                .disabled(!message.canSend)
-                .tint(card.isConfirming ? .orange : nil)
-                .keepsColorWhenInactive()
-                .controlSize(largeTextSize == nil ? .regular : .large)
+            // The arrow in the field sends; a non-plain send (Send anyway, Wake & send, Compact, Send again) is named here.
+            if card.pane == .composer, card.sendTitle != "Send" {
+                Text("↩ \(card.sendTitle)")
+                    .font(.avenir(size: 11, weight: .semibold))
+                    .foregroundStyle(card.isConfirming ? AnyShapeStyle(WarningTextColor.color) : AnyShapeStyle(.secondary))
+                    .lineLimit(1)
+                    .fixedSize()
+            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, largeTextSize == nil ? 6 : 12)

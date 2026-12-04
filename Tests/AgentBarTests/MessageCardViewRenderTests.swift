@@ -60,4 +60,17 @@ struct MessageCardViewRenderTests {
         await waitUntil { confirming.card?.mayHaveGoneThrough == true }
         #expect(render(confirming, name: "uncertain") != nil)
     }
+
+    @Test func theQuestionButtonsAndTheBoxOverThemDraw() async throws {
+        let model = MessageCardModel(loadSessionContext: { _ in
+            SessionContext(latestMessage: "Plan ready. Start slice 1?", planFile: nil)
+        })
+        model.statusSource = MessageFakeSource()
+        #expect(model.open(try #require(try WrapUpQuestionMapperTests.mapped(question: WrapUpQuestionMapperTests.question))))
+        await waitUntil { model.card?.message != .loading }
+        #expect(render(model, name: "choices") != nil)
+        model.showComposer()
+        model.setDraft(String(repeating: "a longer line that wraps ", count: 30))
+        #expect(render(model, name: "composer-over-question") != nil)
+    }
 }

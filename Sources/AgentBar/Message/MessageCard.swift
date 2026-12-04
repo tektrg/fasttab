@@ -49,8 +49,17 @@ struct MessageCard: Equatable, Sendable {
     var sessionContext: SessionContext?
     /// Local transcript, or the dashboard for a row on another machine.
     let messageSource: LatestMessageSource
-    /// The question the agent's turn ended on (Claude Desktop wrap_up): shown above the text box, one button per action.
-    let wrapUpQuestion: WrapUpQuestion?
+    /// The question the agent's turn ended on (Claude Desktop wrap_up): its buttons show IN PLACE of the text box
+    /// (`pane`). Follows the live row (`updateQuestion`), so the box comes back once the question is gone.
+    private(set) var wrapUpQuestion: WrapUpQuestion?
+    /// The user pressed "Message" on the buttons pane: the text box shows while the question is still open.
+    private(set) var prefersComposer = false
+
+    /// What the bottom of the card shows: the question's buttons, or the message box.
+    enum Pane: Equatable, Sendable {
+        case choices
+        case composer
+    }
 
     init(agent: AgentSnapshot, route: MessageRoute, rowId: String) {
         self.agentID = agent.id
@@ -151,7 +160,32 @@ struct MessageCard: Equatable, Sendable {
         return sessionContext.latestMessage.map(AnswerCard.Message.text) ?? .none
     }
 
+    /// Buttons while a question is open (unless the user asked for the box), else the box.
+    var pane: Pane { wrapUpQuestion != nil && !prefersComposer ? .choices : .composer }
+
+    /// The box is showing over an open question: offer the way back to the buttons.
+    var canGoBackToChoices: Bool { wrapUpQuestion != nil && prefersComposer }
+
     // MARK: - Changing
+
+    /// "Message" on the buttons pane.
+    mutating func showComposer() {
+        guard wrapUpQuestion != nil else { return }
+        prefersComposer = true
+    }
+
+    /// "Back to choices" (or Esc in the box) while the question is still open.
+    mutating func showChoices() {
+        prefersComposer = false
+    }
+
+    /// The live row's question. Gone → the box. A new question brings its buttons back, unless the user
+    /// is mid-draft in the box (never yank a half-typed message away).
+    mutating func updateQuestion(_ question: WrapUpQuestion?) {
+        guard question != wrapUpQuestion else { return }
+        wrapUpQuestion = question
+        if question == nil || draft.isEmpty { prefersComposer = false }
+    }
 
     /// An edit. Ignored while sending. It drops a pending confirmation and any old error: both
     /// were about the previous text.

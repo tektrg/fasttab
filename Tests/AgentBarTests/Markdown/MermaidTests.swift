@@ -89,7 +89,7 @@ struct MermaidTests {
 
     @Test func rendersFoldAndFocus() async {
         await renderLightDark(
-            ScrollView { LastMessageSection(message: .text(Self.message), startsExpanded: true).padding(12) },
+            ScrollView { LastMessageSection(message: .text(Self.message)).padding(12) },
             size: CGSize(width: 420, height: 380), name: "mermaid-fold")
         await renderLightDark(
             FocusContextView(agent: F.agent("a"), context: FocusContext(lastMessage: Self.message, hasTranscript: true)),

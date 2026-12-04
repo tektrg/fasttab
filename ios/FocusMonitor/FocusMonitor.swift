@@ -12,7 +12,7 @@ final class FocusMonitor: DeviceActivityMonitor {
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
         let store = FocusStore()
-        if activity == FocusShield.sessionActivity, let end = store.sessionEndsAt, end <= Date().addingTimeInterval(60) {
+        if activity == FocusShield.sessionActivity, let end = store.sessionEndsAt, FocusGate.hasEnded(end, now: Date()) {
             store.sessionEndsAt = nil
         }
         FocusShield.reapply(store)

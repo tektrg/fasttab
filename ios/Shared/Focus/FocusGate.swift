@@ -86,12 +86,18 @@ enum FocusGate {
     static let escapeMinutes = 15
     static let maxEscapesPerDay = 2
     static let sessionLengths = [25, 45, 60]
+    /// Screen Time can wake the monitor slightly before an interval's end. Anything ending within
+    /// this many seconds counts as ended, so that wake-up is never wasted.
+    static let wakeTolerance: TimeInterval = 60
+
+    /// Whether something ending at `end` is over at `now` (with the wake tolerance).
+    static func hasEnded(_ end: Date, now: Date) -> Bool { end <= now.addingTimeInterval(wakeTolerance) }
 
     static func evaluate(_ input: FocusInputs) -> FocusDecision {
         let today = FocusDay(input.now, calendar: input.calendar)
         var record = FocusDayRecord.current(input.record, today: today)
         if input.goalWords > 0, input.wordsToday >= Double(input.goalWords) { record.goalMet = true }
-        if let until = record.escapeUntil, until <= input.now { record.escapeUntil = nil }
+        if let until = record.escapeUntil, hasEnded(until, now: input.now) { record.escapeUntil = nil }
 
         guard input.powerUpEnabled, input.switchedOn else { return FocusDecision(state: .off, record: record) }
         guard input.auth == .approved else { return FocusDecision(state: .needsPermission, record: record) }
@@ -101,7 +107,7 @@ enum FocusGate {
         case .dailyGoal:
             if record.goalMet { return FocusDecision(state: .goalMet, record: record) }
         case .timedSession:
-            guard let end = input.sessionEndsAt, end > input.now else { return FocusDecision(state: .off, record: record) }
+            guard let end = input.sessionEndsAt, !hasEnded(end, now: input.now) else { return FocusDecision(state: .off, record: record) }
         case .whileReading:
             guard input.readerOpen else { return FocusDecision(state: .off, record: record) }
         }

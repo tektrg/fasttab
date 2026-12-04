@@ -23,6 +23,7 @@ struct FocusStore: @unchecked Sendable {
         static let sessionEndsAt = "focus.sessionEndsAt.v1"
         static let readerOpen = "focus.readerOpen.v1"
         static let readerHeartbeat = "focus.readerHeartbeat.v1"
+        static let shieldMayBeActive = "focus.shieldMayBeActive.v1"
     }
 
     /// What several processes write: today's record and the all-time "Back to reading" count.
@@ -81,6 +82,13 @@ struct FocusStore: @unchecked Sendable {
     var readerOpen: Bool {
         get { defaults.bool(forKey: Key.readerOpen) }
         nonmutating set { defaults.set(newValue, forKey: Key.readerOpen) }
+    }
+    /// Set while Focus is on (a shield or schedule may exist); lets an off launch skip all Screen
+    /// Time calls unless something may be left over. Missing on installs from before this key:
+    /// treated as "maybe" once, so a stale shield from an older build is still cleared.
+    var shieldMayBeActive: Bool {
+        get { defaults.object(forKey: Key.shieldMayBeActive) as? Bool ?? true }
+        nonmutating set { defaults.set(newValue, forKey: Key.shieldMayBeActive) }
     }
     /// Last time the app confirmed the reader is still open (every few minutes while it is).
     var readerHeartbeat: Date? {

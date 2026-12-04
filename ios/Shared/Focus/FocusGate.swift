@@ -167,3 +167,30 @@ enum FocusGate {
         }
     }
 }
+
+/// What the shield should be, so Screen Time is only called when it changes (each call costs IPC
+/// and can wake the whole Screen Time stack).
+enum FocusShieldPlan: Equatable, Sendable {
+    case clear
+    /// Shield the picked apps (`selectionData` is the encoded selection, so a new pick re-applies).
+    case shield(selectionData: Data?)
+
+    init(_ decision: FocusDecision, selectionData: Data?) {
+        self = decision.shouldShield ? .shield(selectionData: selectionData) : .clear
+    }
+}
+
+/// Remembers the last plan applied in this process; `next` says whether a new plan needs applying.
+struct FocusShieldDiff: Sendable {
+    private(set) var lastApplied: FocusShieldPlan?
+
+    /// True (and remembered) when `plan` differs from what was last applied.
+    mutating func next(_ plan: FocusShieldPlan) -> Bool {
+        guard plan != lastApplied else { return false }
+        lastApplied = plan
+        return true
+    }
+
+    /// Forget, so the next plan is applied (after an outside clear).
+    mutating func reset() { lastApplied = nil }
+}

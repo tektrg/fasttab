@@ -9,6 +9,8 @@ private final class FakeParkletChiefsSource: ParkletChiefsSource, @unchecked Sen
     var testReply: Result<Void, ParkletChiefsFailure> = .success(())
     private(set) var savedBodies: [[ParkletChiefMapping]] = []
     private(set) var testedTags: [String] = []
+    var resendReply: Result<ParkletResendOutcome, ParkletChiefsFailure> = .success(.init(state: .delivered, error: nil))
+    private(set) var resent: [String] = []
 
     func parkletChiefs() async -> Result<ParkletChiefsState, ParkletChiefsFailure> { load }
     func saveParkletChiefs(_ mappings: [ParkletChiefMapping]) async -> Result<[ParkletChiefMapping], ParkletChiefsFailure> {
@@ -18,6 +20,10 @@ private final class FakeParkletChiefsSource: ParkletChiefsSource, @unchecked Sen
     func testParkletChief(tag: String) async -> Result<Void, ParkletChiefsFailure> {
         testedTags.append(tag)
         return testReply
+    }
+    func resendParkletNote(itemId: String, tag: String) async -> Result<ParkletResendOutcome, ParkletChiefsFailure> {
+        resent.append("\(itemId)|\(tag)")
+        return resendReply
     }
 }
 
@@ -144,6 +150,46 @@ private let loadedState = ParkletChiefsState(
         #expect(source.testedTags == [side.tag, side.tag])
     }
 
+    private static let skipped = ParkletChiefDelivery(itemId: "i9", tag: "project/zz-test", chief: "-", project: nil,
+                                                      state: .skipped, at: 1, error: "no mapping", woke: false)
+
+    @Test func sendOnlyOnSkippedRows() async {
+        let (model, _) = await loadedModel()
+        #expect(model.canResend(Self.skipped))
+        var delivered = Self.skipped
+        delivered.state = .delivered
+        #expect(!model.canResend(delivered))
+    }
+
+    @Test func sendShowsDashboardErrorInline() async {
+        let source = FakeParkletChiefsSource()
+        source.resendReply = .failure(.message("no mapping for project/zz-test: map it to a session first"))
+        let (model, _) = await loadedModel(source)
+        await model.resend(Self.skipped)
+        #expect(model.resendResults[Self.skipped.resendKey] == .failed("no mapping for project/zz-test: map it to a session first"))
+        #expect(model.canResend(Self.skipped))
+        #expect(source.resent == ["i9|project/zz-test"])
+    }
+
+    @Test func sendSuccessReportsStateAndReloads() async {
+        let source = FakeParkletChiefsSource()
+        let (model, _) = await loadedModel(source)
+        await model.resend(Self.skipped)
+        #expect(model.resendResults[Self.skipped.resendKey] == .done("Sent."))
+        source.resendReply = .success(.init(state: .queued, error: "target not running"))
+        await model.resend(Self.skipped)
+        #expect(model.resendResults[Self.skipped.resendKey] == .done("Queued: target not running"))
+    }
+
+    @Test func sendIsSingleFlight() async {
+        let source = FakeParkletChiefsSource()
+        let (model, _) = await loadedModel(source)
+        async let a: Void = model.resend(Self.skipped)
+        async let b: Void = model.resend(Self.skipped)
+        _ = await (a, b)
+        #expect(source.resent.count == 1)
+    }
+
     @Test func unsavedRowCannotBeTested() async {
         let (model, _) = await loadedModel()
         model.add(suggestion: fastTab)
@@ -222,6 +268,23 @@ private let loadedState = ParkletChiefsState(
 
         let ok = ScriptedDashboardTransport { _ in .body(Data(#"{"ok": true, "error": null}"#.utf8)) }
         guard case .success = await source(ok).testParkletChief(tag: "project/sideapp") else { Issue.record("expected ok"); return }
+    }
+
+    @Test func resendPostsItemAndTag() async throws {
+        let transport = ScriptedDashboardTransport { _ in
+            .body(Data(#"{"ok": false, "state": "skipped", "error": "no mapping for project/zz-test"}"#.utf8))
+        }
+        let result = await source(transport).resendParkletNote(itemId: "i9", tag: "project/zz-test")
+        #expect(result == .failure(.message("no mapping for project/zz-test")))
+        let request = try #require(transport.requests.first)
+        #expect(request.url?.path == "/api/parklet-chiefs/resend")
+        #expect(request.httpMethod == "POST")
+        let body = try JSONDecoder().decode([String: String].self, from: try #require(request.httpBody))
+        #expect(body == ["itemId": "i9", "tag": "project/zz-test"])
+
+        let ok = ScriptedDashboardTransport { _ in .body(Data(#"{"ok": true, "state": "queued", "error": "target not running"}"#.utf8)) }
+        #expect(await source(ok).resendParkletNote(itemId: "i9", tag: "project/zz-test")
+                == .success(.init(state: .queued, error: "target not running")))
     }
 
     @Test func sessionMappingWireShape() throws {

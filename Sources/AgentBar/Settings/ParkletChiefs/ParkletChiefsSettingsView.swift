@@ -189,6 +189,11 @@ struct ParkletChiefsSettingsView: View {
                 Text("\(delivery.tag) → \(delivery.chief)")
                 Spacer()
                 Text(delivery.date, style: .relative).font(.caption).foregroundStyle(.secondary)
+                if delivery.state == .skipped {
+                    Button("Send") { Task { await model.resend(delivery) } }
+                        .disabled(!model.canResend(delivery))
+                        .help("Send this note now, if its tag is mapped to a session")
+                }
             }
             Text("Item \(delivery.itemId)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
             if let error = delivery.error {
@@ -196,6 +201,17 @@ struct ParkletChiefsSettingsView: View {
                     .foregroundStyle(errorColor)
                     .lineLimit(2)
             }
+            resendResultText(model.resendResults[delivery.resendKey])
+        }
+    }
+
+    @ViewBuilder
+    private func resendResultText(_ status: ParkletChiefsModel.ResendStatus?) -> some View {
+        switch status {
+        case nil: EmptyView()
+        case .running: Text("Sending…").font(.caption).foregroundStyle(.secondary)
+        case .done(let text): Text(text).font(.caption).foregroundStyle(.green)
+        case .failed(let text): Text("Not sent: \(text)").font(.caption).foregroundStyle(.red)
         }
     }
 

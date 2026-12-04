@@ -28,6 +28,14 @@ final class ParkletChiefsModel: ObservableObject {
         case failed(String)
     }
 
+    enum ResendStatus: Equatable {
+        case running
+        /// The dashboard took it; the text says where the note is now.
+        case done(String)
+        /// Nothing was sent (no mapping, unreachable…): shown inline, Send stays available.
+        case failed(String)
+    }
+
     /// A draft row. `id` is local so a row keeps its identity while its tag is being typed.
     struct Row: Identifiable, Equatable {
         let id: UUID
@@ -45,6 +53,8 @@ final class ParkletChiefsModel: ObservableObject {
     @Published private(set) var saveStatus: SaveStatus = .idle
     /// Keyed by tag; only saved tags can be tested.
     @Published private(set) var testResults: [String: TestStatus] = [:]
+    /// Send on a skipped Recent row, keyed by `ParkletChiefDelivery.resendKey`.
+    @Published private(set) var resendResults: [String: ResendStatus] = [:]
     @Published var rows: [Row] = [] {
         didSet { if saveStatus != .saving, rows != oldValue { saveStatus = .idle } }
     }
@@ -179,6 +189,26 @@ final class ParkletChiefsModel: ObservableObject {
         switch await source.testParkletChief(tag: tag) {
         case .success: testResults[tag] = .passed
         case .failure(let failure): testResults[tag] = .failed(failure.text)
+        }
+    }
+
+    // MARK: - Send a skipped note
+
+    func canResend(_ delivery: ParkletChiefDelivery) -> Bool {
+        delivery.state == .skipped && resendResults[delivery.resendKey] != .running
+    }
+
+    /// Single-flight per note: a second press while one is in flight does nothing.
+    func resend(_ delivery: ParkletChiefDelivery) async {
+        let key = delivery.resendKey
+        guard resendResults[key] != .running else { return }
+        resendResults[key] = .running
+        switch await source.resendParkletNote(itemId: delivery.itemId, tag: delivery.tag) {
+        case .success(let outcome):
+            resendResults[key] = .done(outcome.summary)
+            if let state = try? await source.parkletChiefs().get() { server.recent = state.recent }
+        case .failure(let failure):
+            resendResults[key] = .failed(failure.text)
         }
     }
 }

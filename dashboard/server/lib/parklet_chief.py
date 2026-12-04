@@ -264,6 +264,9 @@ class DeliveryLog:
     def queued(self):
         return [r for r in self._load().values() if isinstance(r, dict) and r.get("state") == "queued"]
 
+    def skipped(self):
+        return [r for r in self._load().values() if isinstance(r, dict) and r.get("state") == "skipped"]
+
 
 # ── chief inbox ────────────────────────────────────────────────────────────
 
@@ -480,6 +483,31 @@ class Deliverer:
                 out.append({"tag": tag, "result": "failed", "reason": str(e)[:300]})
         return out
 
+    def resend(self, item_id, tag, max_age=None):
+        """Re-deliver one SKIPPED record through the normal path (the note is re-read from
+        Parklet). {ok, state, error}: ok=False only when nothing was attempted (no record, no or
+        disabled mapping); a record that is no longer skipped is a no-op (ok, its state)."""
+        with self.log.lock:
+            prev = self.log.get(item_id, tag)
+        if not prev:
+            return {"ok": False, "state": None, "error": f"no skipped note {item_id} for {tag}"}
+        if prev.get("state") != "skipped":
+            return {"ok": True, "state": prev.get("state"), "error": prev.get("error")}
+        if max_age is not None and self.now() - (prev.get("at") or 0) > max_age:
+            return {"ok": False, "state": "skipped", "error": "older than the auto re-send window"}
+        m = next((m for m in self.mappings.load() if m.get("tag") == tag), None)  # fresh: may be gone now
+        if m is None:
+            return {"ok": False, "state": "skipped", "error": f"no mapping for {tag}: map it to a session first"}
+        if not m.get("enabled", True):
+            return {"ok": False, "state": "skipped", "error": f"mapping for {tag} is disabled: enable it first"}
+        try:
+            self._deliver_session(item_id, tag, m) if "session" in m else self._deliver(item_id, tag, m)
+        except Exception as e:  # the record stays queued; the retry loop picks it up
+            return {"ok": True, "state": "queued", "error": str(e)[:300]}
+        with self.log.lock:
+            cur = self.log.get(item_id, tag) or {}
+        return {"ok": True, "state": cur.get("state"), "error": cur.get("error")}
+
     def _skip(self, item_id, tag, reason):
         """A visible `skipped` row in Recent (never a silent drop). It never blocks a later
         delivery: `_redeliverable` lets the note through once a mapping exists."""
@@ -621,13 +649,15 @@ PREFIX = "/api/parklet-chiefs"
 class Service:
     def __init__(self, config_home, chiefs, chief_state, wake, mcp_factory=McpClient,
                  find=find_helper, now=time.time, tz=None, sessions=lambda: [], send=None,
-                 write_note=None):
+                 write_note=None, spawn=None):
         self.store = MappingStore(os.path.join(config_home, MAPPINGS_FILE))
         self.log = DeliveryLog(os.path.join(config_home, DELIVERIES_FILE), now)
         self.chiefs, self.chief_state, self.wake = chiefs, chief_state, wake
         self.mcp_factory, self.find, self.now, self.tz = mcp_factory, find, now, tz
         self.sessions, self.send, self.write_note = sessions, send, write_note
         self.attempt_lock = threading.Lock()
+        # Background runner for the auto re-send (tests pass a list.append to run jobs by hand).
+        self.spawn = spawn or (lambda job: threading.Thread(target=job, name="parklet-resend", daemon=True).start())
         self._ready = None  # (at, ready, problem)
 
     def deliverer(self):
@@ -684,8 +714,39 @@ class Service:
                                          self.chiefs())
         except MappingError as e:
             return {"ok": False, "error": str(e)}, 400
+        before = {m["tag"] for m in self.store.load() if m.get("enabled", True) and "tag" in m}
         self.store.save(mappings)
+        opened = {m["tag"] for m in mappings if m.get("enabled", True)} - before
+        if opened:  # UI never waits: the PUT answers now, the notes go out behind it
+            self.spawn(lambda: self.resend_skipped(opened))
         return {"ok": True, "mappings": mappings}, 200
+
+    def resend_skipped(self, tags, max_age=QUEUE_MAX_AGE_SEC):
+        """Auto: re-deliver every skipped record of `tags` from the last `max_age` seconds,
+        oldest first. The mapping is re-read per record (it may be deleted mid-run). Never raises."""
+        out = []
+        try:
+            d = self.deliverer()
+            cutoff = self.now() - max_age
+            recs = sorted((r for r in self.log.skipped() if r.get("tag") in tags and (r.get("at") or 0) >= cutoff),
+                          key=lambda r: r.get("at") or 0)
+            for r in recs:
+                try:
+                    out.append(d.resend(r["itemId"], r["tag"], max_age=max_age))
+                except Exception as e:
+                    out.append({"ok": False, "state": None, "error": str(e)[:200]})
+        except Exception as e:
+            out.append({"ok": False, "state": None, "error": str(e)[:200]})
+        return out
+
+    def resend(self, body):
+        """The Send button on a skipped row: no age limit."""
+        b = body if isinstance(body, dict) else {}
+        item_id, tag = b.get("itemId"), b.get("tag")
+        if not isinstance(item_id, str) or not item_id.strip() or len(item_id) > NAME_MAX \
+                or not isinstance(tag, str) or not TAG_RE.match(tag):
+            return {"ok": False, "error": "body must be {itemId: str, tag: \"project/...\"}"}, 400
+        return self.deliverer().resend(item_id, tag), 200
 
     def test(self, body):
         tag = (body or {}).get("tag") if isinstance(body, dict) else None
@@ -750,6 +811,8 @@ class Service:
                 return {"ok": False, "error": "body must be JSON"}, 400
             if method == "PUT" and path == PREFIX:
                 return self.put(body)
+            if method == "POST" and path == PREFIX + "/resend":
+                return self.resend(body)
             if method == "POST" and path == PREFIX + "/test":
                 return self.test(body)
             if method == "POST" and path == PREFIX + "/deliver":

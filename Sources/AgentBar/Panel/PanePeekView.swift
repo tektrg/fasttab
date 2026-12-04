@@ -35,7 +35,7 @@ struct PanePeekView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            DetailBackButton(action: model.backToList)
+            DetailBackButton(action: { model.backToList() })
             Text(peek.label)
                 .font(.avenir(size: 14, weight: .semibold))
                 .lineLimit(1)

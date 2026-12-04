@@ -32,6 +32,13 @@ struct AgentPanelView: View {
             : AgentPanelMetrics.fullBodyHeight(maxListHeight: maxListHeight)
     }
 
+    /// The cards' "‹ Back" (panel only; the corner card has its own bar).
+    private var cardBack: (() -> Void)? {
+        guard corner == nil else { return nil }
+        let model = model
+        return { model.backToList() }
+    }
+
     private var chrome: AgentPanelChrome.Visible {
         AgentPanelChrome.visible(
             isDetail: model.isDetailScreen, isCorner: corner != nil, hasPageStrip: model.showsPageStrip,
@@ -224,7 +231,7 @@ struct AgentPanelView: View {
                 copiedAgentID: model.copier.copiedAgentID,
                 onCopy: { model.copyOpenCardIdentity() },
                 onOpen: { model.openCardAgent() },
-                onBack: corner == nil ? model.backToList : nil
+                onBack: cardBack
             )
         } else if model.permission.isOpen {
             PermissionCardView(
@@ -233,7 +240,7 @@ struct AgentPanelView: View {
                 copiedAgentID: model.copier.copiedAgentID,
                 onCopy: { model.copyOpenCardIdentity() },
                 onOpen: { model.openCardAgent() },
-                onBack: corner == nil ? model.backToList : nil
+                onBack: cardBack
             )
         } else if corner != nil {
             // The blocker resolved between the corner's effect and this redraw (the controller drops
@@ -246,7 +253,7 @@ struct AgentPanelView: View {
                 copiedAgentID: model.copier.copiedAgentID,
                 onCopy: { model.copyOpenCardIdentity() },
                 onOpen: { model.openCardAgent() },
-                onBack: corner == nil ? model.backToList : nil
+                onBack: cardBack
             )
         } else if let peek = model.peek {
             PanePeekView(

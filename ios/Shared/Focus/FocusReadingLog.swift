@@ -39,9 +39,58 @@ enum FocusReadingLog {
         return out
     }
 
+    /// Only the timestamp, to find where today starts.
+    private struct Stamp: Decodable { var timestamp: Date }
+
+    /// Result of a backward scan: today's words, and how many lines were decoded (bounded by today's lines).
+    struct Scan: Equatable { var words: Double; var linesDecoded: Int }
+
+    /// Today's words from the log file, read backward from the end in fixed-size chunks and
+    /// stopping at the first event before today: memory stays bounded however long the history
+    /// (the monitor extension is capped at ~6 MB). The log is append-only in time order, so
+    /// everything before that line is older. Nil when the file is missing or unreadable.
+    static func scanToday(fileURL: URL, now: Date, calendar: Calendar, chunkSize: Int = 64 * 1024) -> Scan? {
+        guard let handle = try? FileHandle(forReadingFrom: fileURL) else { return nil }
+        defer { try? handle.close() }
+        guard var offset = try? handle.seekToEnd() else { return nil }
+        let start = calendar.startOfDay(for: now)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        let needle = Data("\"\(wordsMetric)\"".utf8)
+        var scan = Scan(words: 0, linesDecoded: 0)
+        var carry = Data()  // the partial first line of the chunk read last (continues into the next chunk)
+
+        /// Handles one complete line; false once a line before today is found.
+        func take(_ line: Data) -> Bool {
+            guard !line.allSatisfy({ $0 == 0x20 || $0 == 0x09 || $0 == 0x0D }) else { return true }
+            scan.linesDecoded += 1
+            if line.range(of: needle) != nil, let e = try? decoder.decode(Entry.self, from: line) {
+                if e.timestamp < start { return false }
+                if e.metric == wordsMetric, e.timestamp <= now { scan.words += e.value }
+                return true
+            }
+            guard let stamp = try? decoder.decode(Stamp.self, from: line) else { return true }  // partial / bad line
+            return stamp.timestamp >= start
+        }
+
+        while offset > 0 {
+            let size = UInt64(min(UInt64(chunkSize), offset))
+            offset -= size
+            do {
+                try handle.seek(toOffset: offset)
+                guard let chunk = try handle.read(upToCount: Int(size)) else { break }
+                var lines = (chunk + carry).split(separator: 0x0A, omittingEmptySubsequences: false)
+                // The first piece may continue in the previous chunk, unless we are at the file start.
+                carry = offset > 0 ? Data(lines.removeFirst()) : Data()
+                for line in lines.reversed() where !take(Data(line)) { return scan }
+            } catch { return nil }
+        }
+        if !carry.isEmpty { _ = take(carry) }
+        return scan
+    }
+
     /// Today's words from the log file; nil when the file is missing or unreadable.
     static func wordsToday(fileURL: URL, now: Date, calendar: Calendar) -> Double? {
-        guard let data = try? Data(contentsOf: fileURL, options: .alwaysMapped) else { return nil }
-        return wordsToday(wordEntries(jsonl: data), now: now, calendar: calendar)
+        scanToday(fileURL: fileURL, now: now, calendar: calendar)?.words
     }
 }

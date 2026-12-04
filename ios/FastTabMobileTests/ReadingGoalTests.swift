@@ -30,4 +30,18 @@ final class ReadingGoalTests: XCTestCase {
             XCTAssertEqual(ReadingGoal.dailyWords(in: group), ReadingGoal.defaultDailyWords)
         }
     }
+
+    /// Default is 15 min of reading (250 wpm), and the More stepper can land on it.
+    func testDefaultIsFifteenMinutesAndReachableByStepper() {
+        XCTAssertEqual(ReadingGoal.defaultDailyWords, 3_750)
+        XCTAssertEqual(FocusGate.goalMinutes(words: ReadingGoal.defaultDailyWords), 15)
+        XCTAssertEqual((ReadingGoal.defaultDailyWords - ReadingGoal.range.lowerBound) % ReadingGoal.step, 0)
+    }
+
+    func testSavedGoalIsKept() {
+        withTestDefaults("ReadingGoalSaved") { group in
+            group.set(3_000, forKey: ReadingGoal.defaultsKey)
+            XCTAssertEqual(ReadingGoal.dailyWords(in: group), 3_000)
+        }
+    }
 }

@@ -6,10 +6,11 @@ import Foundation
 /// app's own defaults: `migrate` copies it over once.
 enum ReadingGoal {
     static let defaultsKey = "FastTabMobile.readingDailyWordGoal"
-    /// About 12 minutes of reading at 250 words a minute.
-    static let defaultDailyWords = 3_000
+    /// 15 minutes of reading at 250 words a minute. Only for users who never set a goal.
+    static let defaultDailyWords = 3_750
     static let range = 500...20_000
-    static let step = 500
+    /// 250 words = 1 minute, so every whole-minute goal (incl. the 3,750 default) is reachable.
+    static let step = 250
     /// Same id as `SyncConstants.appGroupIdentifier` (the extensions don't link FastTabSync; a test checks they match).
     static let appGroupIdentifier = "group.app.theindie.FastTab"
 

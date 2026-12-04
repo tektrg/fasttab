@@ -18,7 +18,11 @@ final class FocusShieldActionHandler: ShieldActionDelegate {
     private func respond(_ action: ShieldAction) -> ShieldActionResponse {
         switch action {
         case .primaryButtonPressed:
-            FocusStore().resistTemptation(now: Date(), calendar: .current)
+            do {
+                try FocusStore().resistTemptation(now: Date(), calendar: .current)
+            } catch {
+                FocusShield.logger.error("Temptation tap not counted: \(error.localizedDescription, privacy: .public)")
+            }
             return .close
         case .secondaryButtonPressed:
             return .close

@@ -11,6 +11,12 @@ enum FocusShield {
     static let dailyActivity = DeviceActivityName("focus.daily")
     static let escapeActivity = DeviceActivityName("focus.escape")
     static let sessionActivity = DeviceActivityName("focus.session")
+    /// While-reading safety net: re-armed by the app on every reader heartbeat; if the app dies, it
+    /// ends ≤15 min later and the monitor sees the stale heartbeat and unshields.
+    static let readerActivity = DeviceActivityName("focus.reader")
+
+    /// Outcome of an escape request, for the app to tell the user.
+    enum EscapeOutcome: Equatable, Sendable { case granted, notAllowed, failed(String) }
     private static let settings = ManagedSettingsStore(named: ManagedSettingsStore.Name("focus"))
     static let logger = Logger(subsystem: "app.theindie.FastTabMobile", category: "Focus")
 
@@ -39,13 +45,21 @@ enum FocusShield {
     }
 
     /// Re-evaluates, saves today's record and shields or clears. Safe to call any time, from any process:
-    /// the record is read and saved under the store's cross-process lock.
+    /// the record is read and saved under the store's cross-process lock. Blocking (file lock, log
+    /// recount): never call on the main thread. Nil when the lock timed out: the shield is left as
+    /// it was (logged); the next wake-up or foreground tries again.
     @discardableResult
-    static func reapply(_ store: FocusStore = FocusStore(), now: Date = Date(), calendar: Calendar = .current) -> FocusDecision {
-        let d = store.updateShared { s -> FocusDecision in
-            let fresh = decision(store, record: s.record, now: now, calendar: calendar)
-            s.record = fresh.record
-            return fresh
+    static func reapply(_ store: FocusStore = FocusStore(), now: Date = Date(), calendar: Calendar = .current) -> FocusDecision? {
+        let d: FocusDecision
+        do {
+            d = try store.updateShared { s -> FocusDecision in
+                let fresh = decision(store, record: s.record, now: now, calendar: calendar)
+                s.record = fresh.record
+                return fresh
+            }
+        } catch {
+            logger.error("Focus re-check skipped, shield left as is: \(error.localizedDescription, privacy: .public)")
+            return nil
         }
         if d.shouldShield {
             let s = selection(store)
@@ -59,40 +73,45 @@ enum FocusShield {
         return d
     }
 
-    /// Unblocks for 15 min (max 2 a day). Called only from the app (never from the shield): the
-    /// re-shield schedule is started first, and if Screen Time refuses it the escape is not spent,
-    /// so apps are never left unblocked with nothing to wake the monitor. False when not allowed or
-    /// the schedule failed (logged).
-    @discardableResult
-    static func useEscape(_ store: FocusStore = FocusStore(), now: Date = Date()) -> Bool {
+    /// Unblocks for 15 min (max 2 a day). Called only from the app, off the main thread (never from
+    /// the shield): the re-shield schedule is started first, and if Screen Time refuses it the escape
+    /// is not spent, so apps are never left unblocked with nothing to wake the monitor.
+    static func useEscape(_ store: FocusStore = FocusStore(), now: Date = Date()) -> EscapeOutcome {
         do {
             let record = try store.useEscape(decide: { decision(store, record: $0, now: now) }, now: now) { next in
                 guard let until = next.escapeUntil else { return }
                 try startOneOff(escapeActivity, from: now, to: until)
             }
-            guard record != nil else { return false }
+            guard record != nil else { return .notAllowed }
         } catch {
-            logger.error("Escape refused: could not schedule the re-shield: \(error.localizedDescription, privacy: .public)")
-            return false
+            logger.error("Escape refused: \(error.localizedDescription, privacy: .public)")
+            return .failed(error.localizedDescription)
         }
         reapply(store, now: now)
-        return true
+        return .granted
     }
 
     /// Daily wake-up at midnight so a new day re-shields with the app closed. Monitoring needs approval.
-    static func startDailyMonitoring() {
+    @discardableResult
+    static func startDailyMonitoring() -> Bool {
         let schedule = DeviceActivitySchedule(
             intervalStart: DateComponents(hour: 0, minute: 0), intervalEnd: DateComponents(hour: 23, minute: 59), repeats: true
         )
         do {
             try DeviceActivityCenter().startMonitoring(dailyActivity, during: schedule)
+            return true
         } catch {
             logger.error("Daily Focus monitoring failed to start: \(error.localizedDescription, privacy: .public)")
+            return false
         }
     }
 
+    static func stopMonitoring(_ name: DeviceActivityName) {
+        DeviceActivityCenter().stopMonitoring([name])
+    }
+
     static func stopAllMonitoring() {
-        DeviceActivityCenter().stopMonitoring([dailyActivity, escapeActivity, sessionActivity])
+        DeviceActivityCenter().stopMonitoring([dailyActivity, escapeActivity, sessionActivity, readerActivity])
     }
 
     /// One interval ending at `end` (Screen Time's minimum is 15 min); its end wakes the monitor.

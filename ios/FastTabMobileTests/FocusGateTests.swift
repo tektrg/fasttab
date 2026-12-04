@@ -120,11 +120,16 @@ final class FocusGateTests: XCTestCase {
         XCTAssertEqual(FocusGate.evaluate(i).state, .off)
     }
 
-    func testWhileReadingShieldsOnlyWithReaderOpen() {
+    func testWhileReadingShieldsOnlyWithReaderOpenAndFreshHeartbeat() {
         var i = input(mode: .whileReading)
         XCTAssertEqual(FocusGate.evaluate(i).state, .off)
         i.readerOpen = true
+        XCTAssertEqual(FocusGate.evaluate(i).state, .off, "no heartbeat yet")
+        i.readerHeartbeat = i.now.addingTimeInterval(-FocusGate.readerHeartbeatEvery)
         XCTAssertTrue(FocusGate.evaluate(i).shouldShield)
+        // App killed with the reader open: the 15-min safety wake-up finds a stale beat and unshields.
+        i.readerHeartbeat = i.now.addingTimeInterval(-15 * 60)
+        XCTAssertEqual(FocusGate.evaluate(i).state, .off)
     }
 
     func testTemptationsCountPerDay() {

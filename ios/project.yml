@@ -36,6 +36,8 @@ targets:
       - path: Shared/Widgets
       # AppMode (reader only vs Mac companion), also read by the share extension.
       - path: Shared/AppMode
+      # Focus reading rules + app-group store, also compiled into the three Focus extensions.
+      - path: Shared/Focus
     dependencies:
       - target: FastTabShare
         embed: true

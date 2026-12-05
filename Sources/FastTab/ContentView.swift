@@ -377,11 +377,14 @@ struct ContentView: View {
         if visible {
             wasOpenedByHover = appState.wasOpenedByHover
             resetForCommandBarOpen()
+            if wasOpenedByHover { Breadcrumb.note("hover open: reset done") }
             if wasOpenedByHover {
                 viewStore.resetForHoverOpen()
             }
             triggerFetch(deferTail: true)
+            if wasOpenedByHover { Breadcrumb.note("hover open: fetch armed") }
             syncCustomViewPage()
+            if wasOpenedByHover { Breadcrumb.note("hover open: handler done") }
             DispatchQueue.main.async {
                 isSearchFocused = true
                 listScrollToTop.request(animation: .spring(response: 0.3, dampingFraction: 0.88))

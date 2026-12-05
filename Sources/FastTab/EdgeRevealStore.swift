@@ -109,6 +109,8 @@ final class CommandBarRevealProgress: ObservableObject {
 
     @Published private(set) var depth: Double = 0
     @Published private(set) var spread: Double = 0
+    /// False only while a hover open is growing: the heavy results list waits for the spring to land.
+    @Published private(set) var contentMounted = true
     /// Bumped by every call so a late hop or completion never undoes a newer motion.
     private var generation = 0
 
@@ -122,30 +124,43 @@ final class CommandBarRevealProgress: ObservableObject {
     /// Full size now, no motion (shortcut / menu-bar opens, animation off, Reduce Motion).
     func snapFull() {
         generation += 1
+        mountContent()
         set(1)
     }
 
     /// Grows out of the sliver in one continuous spring.
-    func open() {
+    /// `gatesContent`: hold the results list back until the spring lands (edge/notch hover opens).
+    func open(gatesContent: Bool) {
         generation += 1
-        guard isAnimated else { return set(1) }
+        guard isAnimated else { mountContent(); return set(1) }
+        let current = generation
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { contentMounted = !gatesContent }
         if EdgeRevealMotion.restsCollapsed(depth: depth, spread: spread) {
-            springOpen()
+            springOpen(generation: current)
             return
         }
         // Not collapsed (first open, or the last close was instant): snap to the sliver, spring next turn.
         set(0)
-        let current = generation
         DispatchQueue.main.async { [weak self] in
             guard let self, self.generation == current else { return }
-            self.springOpen()
+            self.springOpen(generation: current)
         }
+    }
+
+    private func mountContent() {
+        guard !contentMounted else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { contentMounted = true }
     }
 
     /// One quicker spring back into the edge, then `completion` once the motion has really stopped
     /// (`.removed`: a spring's logical end would cut its tail off). The bar stays collapsed.
     func close(completion: @escaping @MainActor () -> Void) {
         generation += 1
+        mountContent()
         let current = generation
         guard isAnimated else { return completion() }
         withAnimation(.spring(duration: 0.24, bounce: 0), completionCriteria: .removed) {
@@ -157,10 +172,17 @@ final class CommandBarRevealProgress: ObservableObject {
         }
     }
 
-    private func springOpen() {
+    private func springOpen(generation current: Int) {
         Breadcrumb.note("hover open: spring start")
-        withAnimation(CommandBarLayout.revealDepthSpring) { depth = 1 }
         withAnimation(CommandBarLayout.revealSpreadSpring) { spread = 1 }
+        // Mount the list when the depth spring is done (`.removed`: after its tail).
+        withAnimation(CommandBarLayout.revealDepthSpring, completionCriteria: .removed) {
+            depth = 1
+        } completion: { [weak self] in
+            guard let self, self.generation == current else { return }
+            Breadcrumb.note("hover open: content mount")
+            self.mountContent()
+        }
     }
 
     private func set(_ value: Double) {

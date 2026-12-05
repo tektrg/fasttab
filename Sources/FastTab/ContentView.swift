@@ -599,7 +599,7 @@ struct ContentView: View {
                             // expression in reasonable time").
                             Group {
                                 let withVisibilityChange: AnyView = AnyView(
-                                    resultsSection()
+                                    gatedResultsSection()
                                         .onChange(of: appState.isVisible) { _, visible in
                                             handleCommandBarVisibilityChange(visible)
                                         }

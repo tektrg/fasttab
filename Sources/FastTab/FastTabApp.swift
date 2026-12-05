@@ -259,9 +259,18 @@ class AppState: ObservableObject {
         pendingInitialView = initialView
         pendingRevealStyle = revealStyle
         pendingOpenTrigger = openedBy
-        LicenseService.shared.refreshTimeSensitiveState()
-        SyncService.shared.fetchLatestChanges()
-        SentLinkInbox.shared.reloadFromDisk()
+        // Refreshes the card does not need to draw. A hover open runs them after the grow has landed:
+        // they touch disk, iCloud and preferences on the main thread and froze the open.
+        let refreshOnOpen = {
+            LicenseService.shared.refreshTimeSensitiveState()
+            SyncService.shared.fetchLatestChanges()
+            SentLinkInbox.shared.reloadFromDisk()
+        }
+        if revealStyle != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { refreshOnOpen() }
+        } else {
+            refreshOnOpen()
+        }
 
         guard let commandWindow else {
             pendingShowAfterAttach = true
@@ -278,10 +287,13 @@ class AppState: ObservableObject {
         // selection until the mouse really moves.
         resetPointerSelection()
         browserService.updateCurrentFlowSourceApp(bundleIdentifier: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+        if revealStyle != nil { Breadcrumb.note("hover open: window config") }
         commandWindow.configureCommandBarOverlayBehavior()
         // How this open was triggered + where the pointer is: the one input the card places itself from.
         CommandBarOpenSession.shared.begin(revealStyle: revealStyle)
+        if revealStyle != nil { Breadcrumb.note("hover open: fit canvas") }
         commandWindow.fitCommandBarCanvasToVisibleScreen(preferMouseScreen: true)
+        if revealStyle != nil { Breadcrumb.note("hover open: canvas fitted") }
 
         // Keyboard / menu-bar opens: the pointer rests anywhere, so closing on leave waits for it to
         // have been on the bar first. Before ordering front: the monitor starts with the window.

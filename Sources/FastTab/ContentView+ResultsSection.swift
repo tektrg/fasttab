@@ -55,20 +55,6 @@ extension ContentView {
         )
     }
 
-    /// The results list is the heavy part of the card (every row's layout, on the main thread). While a
-    /// hover open is still growing, an empty box of the same height stands in, so the spring runs on a
-    /// free main thread and the list mounts the moment it lands (`CommandBarRevealProgress.contentMounted`).
-    @ViewBuilder
-    func gatedResultsSection() -> some View {
-        if reveal.contentMounted {
-            resultsSection()
-        } else {
-            Color.clear.frame(
-                height: CommandBarLayout.resultsHeight(for: commandBarAnchor, rowStyle: rowStyle, rowCount: resultsSizingRowCount)
-            )
-        }
-    }
-
     @ViewBuilder
     func resultsSection() -> some View {
         let showWindowName = shouldShowWindowName

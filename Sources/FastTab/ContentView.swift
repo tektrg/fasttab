@@ -3,7 +3,6 @@ import AppKit
 import IndieCommandBar
 import IndieEdgeReveal
 import IndieEdgeRevealUI
-import IndieHangLog
 import IndieUpdate
 
 private struct SearchHeaderFrameKey: PreferenceKey {
@@ -370,18 +369,14 @@ struct ContentView: View {
     }
 
     private func handleCommandBarVisibilityChange(_ visible: Bool) {
-        if visible, appState.wasOpenedByHover { Breadcrumb.note("hover open: visibility handler") }
         if visible {
             wasOpenedByHover = appState.wasOpenedByHover
             resetForCommandBarOpen()
-            if wasOpenedByHover { Breadcrumb.note("hover open: reset done") }
             if wasOpenedByHover {
                 viewStore.resetForHoverOpen()
             }
             triggerFetch(deferTail: true)
-            if wasOpenedByHover { Breadcrumb.note("hover open: fetch armed") }
             syncCustomViewPage()
-            if wasOpenedByHover { Breadcrumb.note("hover open: handler done") }
             DispatchQueue.main.async {
                 isSearchFocused = true
                 listScrollToTop.request(animation: .spring(response: 0.3, dampingFraction: 0.88))
@@ -596,7 +591,7 @@ struct ContentView: View {
                             // expression in reasonable time").
                             Group {
                                 let withVisibilityChange: AnyView = AnyView(
-                                    gatedResultsSection()
+                                    resultsSection()
                                         .onChange(of: appState.isVisible) { _, visible in
                                             handleCommandBarVisibilityChange(visible)
                                         }

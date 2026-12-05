@@ -74,7 +74,11 @@ final class StatsViewModel: ObservableObject {
         do {
             // Only the charted weeks: topics are resolved (and maybe inferred) per article.
             let windowStart = ReadingStatsSummary.windowStart(now: Date(), calendar: calendar)
-            readingEvents = try await recorder.log.loadEvents().filter { $0.timestamp >= windowStart }
+            let log = recorder.log
+            // Decoded and filtered off main; only the charted window comes back.
+            readingEvents = try await Task.detached(priority: .userInitiated) {
+                try await log.loadEvents().filter { $0.timestamp >= windowStart }
+            }.value
         } catch {
             logger.error("Reading log unreadable: \(error.localizedDescription, privacy: .public)")
             readingEvents = []

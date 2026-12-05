@@ -39,15 +39,20 @@ final class ParadeeG2PTests: XCTestCase {
 
     // MARK: - Match rates
 
-    private func assertMatchRates(_ accent: ParadeeAccent, file: StaticString = #filePath, line: UInt = #line) throws {
+    private func assertMatchRates(_ accent: ParadeeAccent, file: StaticString = #filePath, line: UInt = #line) async throws {
         let rows = try golden()
+        // 313 sentences of G2P take ~1 s: off main, like the app's renderer (the freeze log fails the
+        // iOS run on any main-thread stall >250 ms, and the app never phonemizes on main).
+        let texts = rows.map(\.text)
+        let phonemes = await Task.detached(priority: .userInitiated) {
+            texts.map { Self.g2p.phonemes(for: $0, accent: accent) }
+        }.value
         XCTAssertGreaterThanOrEqual(rows.count, 300)
         var exact = 0, clean = 0, cleanExact = 0, words = 0, wordHits = 0
         var misses: [String] = []
-        for row in rows {
+        for (row, got) in zip(rows, phonemes) {
             let expected = accent == .american ? row.us : row.gb
             let fallback = accent == .american ? row.us_fallback : row.gb_fallback
-            let got = Self.g2p.phonemes(for: row.text, accent: accent)
             let ref = expected.split(separator: " "), hyp = got.split(separator: " ")
             words += ref.count
             wordHits += lcs(ref, hyp)
@@ -68,9 +73,9 @@ final class ParadeeG2PTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(wordRate, 0.97, "per-word match", file: file, line: line)
     }
 
-    func testAmericanMatchesMisaki() throws { try assertMatchRates(.american) }
+    func testAmericanMatchesMisaki() async throws { try await assertMatchRates(.american) }
 
-    func testBritishMatchesMisaki() throws { try assertMatchRates(.british) }
+    func testBritishMatchesMisaki() async throws { try await assertMatchRates(.british) }
 
     // MARK: - Must-pass sentences
 

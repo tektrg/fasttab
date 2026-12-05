@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import IndieHangLog
 
 /// Bundle id, also the UserDefaults domain for AgentBar's own settings.
 enum AgentBarIdentity {
@@ -15,6 +16,9 @@ final class AgentBarAppDelegate: NSObject, NSApplicationDelegate {
         // Menu-bar-less background app: no dock icon, no menu bar.
         NSApp.setActivationPolicy(.accessory)
         CrashLog.install()
+        // Freeze log: main-thread stalls >250 ms → ~/Library/Logs/AgentBar/hangs.log with the last actions.
+        HangWatchdog.start(logURL: HangWatchdog.defaultLogURL(app: "AgentBar"))
+        Breadcrumb.note("launch")
         CleanQuitMarker.standard.markLaunched()
         KeyboardDebugLog.start()
         ClaudeWindowRaiser.warmUp()

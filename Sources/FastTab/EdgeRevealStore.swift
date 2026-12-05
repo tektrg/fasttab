@@ -4,7 +4,6 @@ import Combine
 import IndieCommandBar
 import IndieEdgeReveal
 import IndieEdgeRevealUI
-import IndieHangLog
 import SwiftUI
 
 /// `EdgeRevealStyle` itself lives in IndieLibKit (`IndieEdgeReveal`); its `rawValue` is the
@@ -112,9 +111,6 @@ final class CommandBarRevealProgress: ObservableObject {
     /// SwiftUI-driven progress: floating cards only. 1 for every edge/notch open.
     @Published private(set) var depth: Double = 1
     @Published private(set) var spread: Double = 1
-    /// False only while a hover open is growing: the heavy results list waits for the motion to land,
-    /// so the card's first layout is cheap and draws before the grow is over.
-    @Published private(set) var contentMounted = true
     /// Last laid-out card size, reported by `ContentView`; sizes the sliver of the next open.
     var surfaceSize: CGSize = .zero
     /// Bumped by every call so a late completion never undoes a newer motion.
@@ -141,7 +137,6 @@ final class CommandBarRevealProgress: ObservableObject {
     /// still runs on the window server.
     func snapFull(edge: (view: NSView, pivot: CGPoint, sliver: CGSize)? = nil) {
         begin()
-        mountContent()
         set(1)
         edgeMotion = edge.map { EdgeMotion(view: $0.view, pivot: $0.pivot, sliver: $0.sliver) }
         if let edge { EdgeRevealLayerMotion.reset(edge.view) }
@@ -157,24 +152,16 @@ final class CommandBarRevealProgress: ObservableObject {
         guard isAnimated else {
             edgeMotion = nil
             EdgeRevealLayerMotion.reset(view)
-            mountContent()
             return
         }
-        setContentMounted(false)
-        let current = generation
         edgeMotion = EdgeMotion(view: view, pivot: pivot, sliver: sliver)
-        Breadcrumb.note("hover open: grow start")
         EdgeRevealLayerMotion.animate(
             view, pivot: pivot,
             from: wasCollapsing ? nil : sliver,   // reopened mid-collapse: turn around where it is
             to: CGSize(width: 1, height: 1),
             xSpring: sideways ? EdgeRevealMotion.depthSpringCurve : EdgeRevealMotion.spreadSpringCurve,
             ySpring: sideways ? EdgeRevealMotion.spreadSpringCurve : EdgeRevealMotion.depthSpringCurve
-        ) { [weak self] in
-            guard let self, self.generation == current else { return }
-            Breadcrumb.note("hover open: content mount")
-            self.mountContent()
-        }
+        )
     }
 
     /// Floating card: fades and grows in on SwiftUI springs (no edge to grow from).
@@ -198,7 +185,6 @@ final class CommandBarRevealProgress: ObservableObject {
         guard !isClosing else { return }   // a second dismiss path while one is running
         generation += 1
         isClosing = true
-        mountContent()
         let current = generation
         let finish: @MainActor () -> Void = { [weak self] in
             guard let self, self.generation == current else { return }
@@ -211,7 +197,6 @@ final class CommandBarRevealProgress: ObservableObject {
         }
         guard isAnimated else { return finish() }
         if let motion = edgeMotion {
-            Breadcrumb.note("hide: collapse start")
             EdgeRevealLayerMotion.animate(
                 motion.view, pivot: motion.pivot, to: motion.sliver,
                 xSpring: EdgeRevealMotion.dismissSpringCurve, ySpring: EdgeRevealMotion.dismissSpringCurve
@@ -228,15 +213,6 @@ final class CommandBarRevealProgress: ObservableObject {
     private func begin() {
         generation += 1
         isClosing = false
-    }
-
-    private func mountContent() { setContentMounted(true) }
-
-    private func setContentMounted(_ value: Bool) {
-        guard contentMounted != value else { return }
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { contentMounted = value }
     }
 
     private func set(_ value: Double) {

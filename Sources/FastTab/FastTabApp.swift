@@ -256,7 +256,6 @@ class AppState: ObservableObject {
         initialView: CommandBarView? = nil,
         openedBy: CommandBarOpenTrigger = .mouse
     ) {
-        if revealStyle != nil { Breadcrumb.note("hover open: show") }
         pendingInitialView = initialView
         pendingRevealStyle = revealStyle
         pendingOpenTrigger = openedBy
@@ -288,13 +287,10 @@ class AppState: ObservableObject {
         // selection until the mouse really moves.
         resetPointerSelection()
         browserService.updateCurrentFlowSourceApp(bundleIdentifier: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
-        if revealStyle != nil { Breadcrumb.note("hover open: window config") }
         commandWindow.configureCommandBarOverlayBehavior()
         // How this open was triggered + where the pointer is: the one input the card places itself from.
         CommandBarOpenSession.shared.begin(revealStyle: revealStyle)
-        if revealStyle != nil { Breadcrumb.note("hover open: fit canvas") }
         commandWindow.fitCommandBarCanvasToVisibleScreen(preferMouseScreen: true)
-        if revealStyle != nil { Breadcrumb.note("hover open: canvas fitted") }
 
         // Keyboard / menu-bar opens: the pointer rests anywhere, so closing on leave waits for it to
         // have been on the bar first. Before ordering front: the monitor starts with the window.
@@ -325,7 +321,6 @@ class AppState: ObservableObject {
         }
 
         commandWindow.orderFrontRegardless()
-        if revealStyle != nil { Breadcrumb.note("hover open: ordered front") }
         commandWindow.makeKey()
         isVisible = commandWindow.isVisible
         presentPendingLicenseActivationIfNeeded()
@@ -361,13 +356,11 @@ class AppState: ObservableObject {
         // Keep the window on screen for the shrink; `finishHidingAfterDismissAnimation()` orders it
         // out once that finishes. Started here, not from a SwiftUI `onChange`: that waited behind
         // the card's own update passes (same lag the open had).
-        Breadcrumb.note("hide: start")
         CommandBarRevealProgress.shared.close { [self] in finishHidingAfterDismissAnimation() }
     }
 
     /// Called once the shrink-out animation completes.
     func finishHidingAfterDismissAnimation() {
-        Breadcrumb.note("hide: ordered out")
         commandWindow?.orderOut(nil)
         isVisible = false
         wasOpenedByHover = false

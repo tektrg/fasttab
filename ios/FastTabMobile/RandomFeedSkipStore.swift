@@ -24,8 +24,20 @@ public final class RandomFeedSkipStore: ObservableObject {
 
     public init(customFileURL: URL? = nil) {
         self.fileURL = customFileURL ?? AppGroupContainer.fileURL(forFileNamed: Self.fileName)
-        loadFromDisk()
+        let url = fileURL
+        loadTask = Task { [weak self] in
+            let record = await Task.detached(priority: .userInitiated) { Self.readDisk(url) }.value
+            self?.finishLoading(record)
+        }
     }
+
+    // Read off main (UI-never-waits). A skip made before the file lands is kept: the two sets merge.
+    private var loadTask: Task<Void, Never>?
+    private var isLoaded = false
+    private var saveAfterLoad = false
+
+    /// Waits for the file (tests).
+    func waitUntilLoaded() async { await loadTask?.value }
 
     public func isSkipped(_ id: String) -> Bool {
         skippedIDs.contains(id)
@@ -37,21 +49,32 @@ public final class RandomFeedSkipStore: ObservableObject {
     }
 
     public func resetToday() {
+        // Also drops what the file still holds when the reset beats the load.
+        loadedSkipsCleared = true
+        if !isLoaded { saveAfterLoad = true }
         guard !skippedIDs.isEmpty else { return }
         skippedIDs.removeAll()
         saveToDisk()
     }
 
-    private func loadFromDisk() {
-        guard let data = try? Data(contentsOf: fileURL),
-              let record = try? JSONDecoder().decode(RandomFeedSkipRecord.self, from: data) else {
-            return
+    private var loadedSkipsCleared = false
+
+    nonisolated private static func readDisk(_ url: URL) -> RandomFeedSkipRecord? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(RandomFeedSkipRecord.self, from: data)
+    }
+
+    private func finishLoading(_ record: RandomFeedSkipRecord?) {
+        isLoaded = true
+        if let record, record.day == Self.todayKey(), !loadedSkipsCleared {
+            let merged = skippedIDs.union(record.skippedIDs)
+            if merged != skippedIDs { skippedIDs = merged }
         }
-        guard record.day == Self.todayKey() else { return }
-        skippedIDs = record.skippedIDs
+        if saveAfterLoad { saveAfterLoad = false; saveToDisk() }
     }
 
     private func saveToDisk() {
+        guard isLoaded else { saveAfterLoad = true; return }
         let record = RandomFeedSkipRecord(day: Self.todayKey(), skippedIDs: skippedIDs)
         do {
             let dir = fileURL.deletingLastPathComponent()
@@ -91,10 +114,31 @@ public final class RandomFeedHiddenStore: ObservableObject {
 
     public init(customFileURL: URL? = nil) {
         self.fileURL = customFileURL ?? AppGroupContainer.fileURL(forFileNamed: "random_feed_hidden.json")
-        if let data = try? Data(contentsOf: fileURL),
-           let decoded = try? JSONDecoder().decode(Record.self, from: data) {
-            record = decoded
+        let url = fileURL
+        loadTask = Task { [weak self] in
+            let decoded = await Task.detached(priority: .userInitiated) { () -> Record? in
+                guard let data = try? Data(contentsOf: url) else { return nil }
+                return try? JSONDecoder().decode(Record.self, from: data)
+            }.value
+            self?.finishLoading(decoded)
         }
+    }
+
+    // Read off main (UI-never-waits). Hides made before the file lands are kept: the sets merge.
+    private var loadTask: Task<Void, Never>?
+    private var isLoaded = false
+    private var saveAfterLoad = false
+
+    /// Waits for the file (tests).
+    func waitUntilLoaded() async { await loadTask?.value }
+
+    private func finishLoading(_ decoded: Record?) {
+        isLoaded = true
+        if let decoded {
+            let merged = Record(urls: record.urls.union(decoded.urls), folders: record.folders.union(decoded.folders))
+            if merged.urls != record.urls || merged.folders != record.folders { record = merged }
+        }
+        if saveAfterLoad { saveAfterLoad = false; save() }
     }
 
     nonisolated public static func folderKey(browserName: String, profileName: String, folderPath: String) -> String {
@@ -126,6 +170,7 @@ public final class RandomFeedHiddenStore: ObservableObject {
     }
 
     private func save() {
+        guard isLoaded else { saveAfterLoad = true; return }
         do {
             try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(record).write(to: fileURL, options: .atomic)

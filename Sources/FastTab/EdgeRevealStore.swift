@@ -100,6 +100,13 @@ final class CommandBarRevealTrigger: ObservableObject {
     func fireFadeIn() {
         fadeInToken += 1
     }
+
+    /// Bumped on every non-hover open: the card must be at full size (a closed card rests collapsed).
+    @Published private(set) var instantToken: Int = 0
+
+    func fireInstant() {
+        instantToken += 1
+    }
 }
 
 /// Arms the SwiftUI-native shrink-to-edge animation played on every dismiss

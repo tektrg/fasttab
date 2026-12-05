@@ -126,7 +126,8 @@ final class ReadingStatsRecorder {
         let weekStart = calendar.dateInterval(of: .weekOfYear, for: now())?.start ?? dayStart
         let previous = lastWrite
         let log = log
-        let read = Task { @MainActor in
+        // Read and summed off main (UI-never-waits); only two numbers come back.
+        let read = Task.detached(priority: .userInitiated) {
             await previous?.value
             let events = (try? await log.loadEvents()) ?? []
             let words = events.filter { $0.metric == ReadingMetric.words && $0.timestamp >= weekStart }

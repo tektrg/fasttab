@@ -99,7 +99,9 @@ final class WidgetSnapshotPublisher {
         readingReload = Task {
             let recorder = ReadingStatsRecorder.shared
             await recorder.waitForPendingWrites()
-            let events = (try? await recorder.log.loadEvents()) ?? []
+            let log = recorder.log
+            // Decoded in the log's actor; only the result comes back to main.
+            let events = await Task.detached(priority: .utility) { (try? await log.loadEvents()) ?? [] }.value
             guard !Task.isCancelled else { return }
             let reading = WidgetSnapshotBuilder.reading(
                 from: events, dailyWordGoal: ReadingGoal.dailyWords, now: Date(), calendar: calendar
@@ -190,9 +192,12 @@ final class WidgetSnapshotPublisher {
     /// Only the current card's thumbnail is ever needed.
     private func pruneThumbnails(keeping fileName: String?) {
         let directory = WidgetSnapshotStore.thumbnailDirectoryURL
-        let files = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        for file in files where file != fileName {
-            try? FileManager.default.removeItem(at: directory.appendingPathComponent(file))
+        // Folder scan + deletes off main (UI-never-waits); nothing waits on the result.
+        Task.detached(priority: .utility) {
+            let files = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+            for file in files where file != fileName {
+                try? FileManager.default.removeItem(at: directory.appendingPathComponent(file))
+            }
         }
     }
 }

@@ -346,8 +346,14 @@ class AppState: ObservableObject {
             offset: commandBarPointerOffset(position: position, pointer: CommandBarOpenSession.shared.pointer,
                                             surfaceSize: surfaceSize)
         )
-        return (view, pivot, CommandBarLayout.revealInitialScale(for: anchor, surfaceSize: surfaceSize),
-                CommandBarLayout.isCompact(anchor))
+        let sideways = CommandBarLayout.isCompact(anchor)
+        let landmarkSliver = CommandBarLayout.revealInitialScale(for: anchor, surfaceSize: surfaceSize)
+        // Only a physical notch hides the sliver; anywhere else a sliver is a visible mini panel that
+        // popped in before the grow and lingered after the collapse, so it starts/ends flat instead.
+        let hiddenByNotch = anchor == .notch && CommandBarLayout.notchClearanceScreen != nil
+        let sliver = hiddenByNotch ? landmarkSliver
+            : EdgeRevealLayerMotion.vanished(landmarkSliver, depthIsHorizontal: sideways)
+        return (view, pivot, sliver, sideways)
     }
 
     func hideCommandBar() {

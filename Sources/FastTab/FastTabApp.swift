@@ -255,6 +255,7 @@ class AppState: ObservableObject {
         initialView: CommandBarView? = nil,
         openedBy: CommandBarOpenTrigger = .mouse
     ) {
+        if revealStyle != nil { Breadcrumb.note("hover open: show") }
         pendingInitialView = initialView
         pendingRevealStyle = revealStyle
         pendingOpenTrigger = openedBy
@@ -307,6 +308,7 @@ class AppState: ObservableObject {
         }
 
         commandWindow.orderFrontRegardless()
+        if revealStyle != nil { Breadcrumb.note("hover open: ordered front") }
         commandWindow.makeKey()
         isVisible = commandWindow.isVisible
         presentPendingLicenseActivationIfNeeded()

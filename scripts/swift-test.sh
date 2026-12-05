@@ -4,6 +4,8 @@
 # Build products are deleted afterwards (Air disk). Same shape as IndieLibKit/scripts/swift-test.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# iPhone and Mac must share one iCloud environment, or they never see each other.
+bash scripts/check-cloudkit-env.sh
 filter="$(IFS='|'; echo "$*")"
 trap 'rm -rf .build' EXIT
 leak=../IndieLibKit/scripts/prefs-leak-check

@@ -35,6 +35,9 @@ if [[ ! -d "${dd}/SourcePackages" && -d "${seed}" ]]; then
   mkdir -p "${dd}" && cp -c -R "${seed}" "${dd}/SourcePackages" || exit 1
 fi
 
+# iPhone and Mac must share one iCloud environment, or they never see each other.
+bash "${root}/scripts/check-cloudkit-env.sh" "${root}" || exit 1
+
 # UI-never-waits rule 3: refuse a diff that adds slow work on the main thread (before the long build).
 bash "${root}/scripts/lint-main-thread.sh" || exit 1
 

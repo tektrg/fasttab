@@ -39,6 +39,8 @@
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${repo_root}"
+# iPhone and Mac must share one iCloud environment, or they never see each other.
+bash scripts/check-cloudkit-env.sh
 
 PRO="${MAC_PRO_SSH:-mac-1}"
 PRO_REPO="${MAC_PRO_REPO:-/Users/dev/01_Project/command-bar-macos}"

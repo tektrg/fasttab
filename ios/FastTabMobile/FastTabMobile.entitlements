@@ -11,7 +11,7 @@
 	<key>com.apple.developer.family-controls</key>
 	<true/>
 	<key>com.apple.developer.icloud-container-environment</key>
-	<string>Development</string>
+	<string>Production</string>
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>iCloud.app.theindie.FastTab</string>

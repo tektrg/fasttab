@@ -81,6 +81,16 @@ struct AgentBarSettingsTests {
         #expect(AgentBarSettings(defaults: defaults).hoverSpot == .bottomRightCorner)
     }
 
+    @Test func openAnimationIsOnByDefaultAndPersistsUnderTheSharedKey() {
+        let defaults = makeScratchDefaults()
+        #expect(AgentBarSettings(defaults: defaults).animatesOpen)
+        AgentBarSettings(defaults: defaults).setAnimatesOpen(false)
+        #expect(!AgentBarSettings(defaults: defaults).animatesOpen)
+        #expect(defaults.object(forKey: "edgeReveal.animate") as? Bool == false)
+        AgentBarSettings(defaults: defaults).setAnimatesOpen(true)
+        #expect(AgentBarSettings(defaults: defaults).animatesOpen)
+    }
+
     @Test func choosingOffIsKeptAsOff() {
         let defaults = makeScratchDefaults()
         AgentBarSettings(defaults: defaults).setHoverSpot(.off)

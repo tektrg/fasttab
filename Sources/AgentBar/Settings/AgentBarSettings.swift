@@ -15,6 +15,8 @@ final class AgentBarSettings: ObservableObject {
     /// the bottom-right corner, where the corner tab always was.
     static let hoverSpot = EdgeRevealStyleSetting(key: "hoverSpot")
     static let defaultHoverSpot: EdgeRevealStyle = .bottomRightCorner
+    /// Whether the panel slides out of the hover spot (shared `EdgeRevealAnimator` reads this key). On by default.
+    static let animation = EdgeRevealAnimationSetting.standard
     nonisolated static let usesAvenirFontKey = "usesAvenirFont"
     nonisolated static let fontScaleKey = "fontScale"
     nonisolated static let fontScaleRange = 0.8...1.4
@@ -34,6 +36,7 @@ final class AgentBarSettings: ObservableObject {
     /// there (shared `EdgeRevealService`). `.off` = no hover open; the tab then keeps the bottom-right
     /// for arrivals. Only acts while `showsCornerTab` is on.
     @Published private(set) var hoverSpot: EdgeRevealStyle
+    @Published private(set) var animatesOpen: Bool
     /// Text face: Avenir Next (default) or the system font. Read by `Font.avenir`.
     @Published private(set) var usesAvenirFont: Bool
     @Published private(set) var fontScale: Double
@@ -55,6 +58,7 @@ final class AgentBarSettings: ObservableObject {
         showsMenuBarIcon = defaults.object(forKey: Self.showsMenuBarIconKey) as? Bool ?? true
         showsCornerTab = defaults.object(forKey: Self.showsCornerTabKey) as? Bool ?? true
         hoverSpot = Self.hoverSpot.load(from: defaults, fallback: Self.defaultHoverSpot)
+        animatesOpen = Self.animation.load(from: defaults)
         usesAvenirFont = defaults.object(forKey: Self.usesAvenirFontKey) as? Bool ?? true
         fontScale = Double(Self.currentFontScale(defaults))
         sounds = SoundSettings.load(from: defaults)
@@ -88,6 +92,12 @@ final class AgentBarSettings: ObservableObject {
         guard spot != hoverSpot else { return }
         hoverSpot = spot
         Self.hoverSpot.save(spot, to: defaults)
+    }
+
+    func setAnimatesOpen(_ on: Bool) {
+        guard on != animatesOpen else { return }
+        animatesOpen = on
+        Self.animation.save(on, to: defaults)
     }
 
     func setUsesAvenirFont(_ uses: Bool) {

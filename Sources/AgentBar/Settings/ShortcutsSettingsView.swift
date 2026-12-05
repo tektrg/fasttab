@@ -20,6 +20,11 @@ struct ShortcutsSettingsView: View {
                     set: { settings.setHoverSpot($0) }
                 ))
                 .disabled(!settings.showsCornerTab)
+                EdgeRevealAnimationToggle(isOn: Binding(
+                    get: { settings.animatesOpen },
+                    set: { settings.setAnimatesOpen($0) }
+                ))
+                .disabled(!settings.showsCornerTab)
                 LabeledContent("Open AgentBar") {
                     ShortcutRecorderField(
                         shortcut: settings.hotkey.viewShortcut,
@@ -43,6 +48,7 @@ struct ShortcutsSettingsView: View {
                         apply(.standard)
                     }
                 }
+                SettingsFootnote(EdgeRevealAnimationToggle.footnote)
                 SettingsFootnote(Self.hoverFootnote(spot: settings.hoverSpot, cornerTabOn: settings.showsCornerTab))
             }
 

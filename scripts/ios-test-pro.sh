@@ -63,12 +63,30 @@ grep -A30 '^Failing tests:' "${log}" | sed '/^$/q'
 grep -m3 -E 'error:|BUILD FAILED|signal trap' "${log}"
 grep -m1 '^!! storekit' "${log}"
 grep -E 'Executed [0-9]+ tests, with' "${log}" | tail -1
-# Freeze log (IndieHangLog): under tests the app prints every main-thread stall >250 ms.
-# Baseline 2026-12-05: ~10 stalls (0.4-7 s, mostly launch) per run, so the hard fail is opt-in
-# (IOS_TEST_FAIL_ON_STALL=1) until that baseline is fixed; then make it the default.
+# Freeze log (IndieHangLog): under tests the app prints every main-thread stall >250 ms with a stack
+# sample of the frozen main thread (innermost frames + the app's and XCTest's own frames).
+# FAILS the run: any stall whose stack holds app code (FastTabMobile frames other than the entry point):
+#   the app itself blocked main (UI-never-waits), whatever the size.
+# Ignored, proven by the stack (test-host only, never the app's code):
+#   - XCTest bootstrap: `XCTestCore` frames and no app/test frame (enumerating every test class, ~0.6 s cold).
+#   - a failing assertion's call-stack symbolication (`CoreSymbolication`): the test already fails.
+#   - the Swift runtime's one-time conformance scan of every loaded image (innermost frame
+#     `swift_conformsToProtocolMaybeInstantiateSuperclasses`): lands in whichever dynamic cast runs
+#     first after a fresh install of the debug build (seen: TipKit's `@Parameter` init, 0.8 s, 1 run in 3).
+# Reported, not failing: stalls with no app frame at all (framework render/layout, first WKWebView in
+#   the process, cold text system right after a fresh install). Not attributable here; measure on a
+#   real device (Library/Logs/hangs.log). A one-off run can tolerate everything: IOS_TEST_ALLOW_STALL=1.
 if grep -q 'INDIE_HANG_STALL' "${log}"; then
-  echo "main-thread stalls during the test run (UI-never-waits): $(grep -c INDIE_HANG_STALL "${log}")"
-  grep 'INDIE_HANG_STALL' "${log}" | head -10
-  [[ -n "${IOS_TEST_FAIL_ON_STALL:-}" && "${rc}" -eq 0 ]] && rc=1
+  app_stalls="$(grep 'INDIE_HANG_STALL' "${log}" | python3 -c '
+import re, sys
+for line in sys.stdin:
+    if "CoreSymbolication`" in line: continue
+    if re.search(r"stack=\[libswiftCore\.dylib`\S*swift_conformsToProtocolMaybeInstantiateSuperclasses", line): continue
+    frames = [f for f in line.split(" <- ") if re.search(r"FastTabMobile(\.debug\.dylib)?`", f)]
+    if any("FastTabMobileApp.$main" not in f and "_entry_point" not in f for f in frames):
+        print(line, end="")')"
+  echo "main-thread stalls during the test run (UI-never-waits): $(grep -c INDIE_HANG_STALL "${log}") total, $(printf '%s' "${app_stalls}" | grep -c INDIE_HANG_STALL) in app code (these fail the run)"
+  grep 'INDIE_HANG_STALL' "${log}" | cut -c1-1500 | head -20
+  [[ -n "${app_stalls}" && -z "${IOS_TEST_ALLOW_STALL:-}" && "${rc}" -eq 0 ]] && rc=1
 fi
 exit "${rc}"

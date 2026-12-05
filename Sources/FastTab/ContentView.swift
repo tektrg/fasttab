@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import IndieCommandBar
 import IndieEdgeReveal
+import IndieEdgeRevealUI
 import IndieUpdate
 
 private struct SearchHeaderFrameKey: PreferenceKey {
@@ -795,6 +796,11 @@ struct ContentView: View {
                 .onChange(of: revealTrigger.fadeInToken) { _, _ in
                     playRevealAnimation()
                 }
+                // Non-hover opens: full size now, no motion.
+                .onChange(of: revealTrigger.instantToken) { _, _ in
+                    revealDepthProgress = 1
+                    revealSpreadProgress = 1
+                }
                 .onChange(of: dismissTrigger.token) { _, _ in
                     playDismissAnimation()
                 }
@@ -870,18 +876,30 @@ struct ContentView: View {
             revealSpreadProgress = 1
             return
         }
-        revealDepthProgress = 0
-        revealSpreadProgress = 0
-        DispatchQueue.main.async {
-            // Two springs with damping carry the expansion smoothly from the notch / screen edge to 1:
-            // Depth springs out with a snappy tactile overshoot (~5-7%) and quick damped settle (~260-280ms);
-            // Spread widens along the edge slightly trailing depth so the reveal expands fluidly.
-            withAnimation(CommandBarLayout.revealDepthSpring) {
-                revealDepthProgress = 1
-            }
-            withAnimation(CommandBarLayout.revealSpreadSpring) {
-                revealSpreadProgress = 1
-            }
+        let restsCollapsed = EdgeRevealMotion.restsCollapsed(depth: revealDepthProgress, spread: revealSpreadProgress)
+        if !restsCollapsed {
+            revealDepthProgress = 0
+            revealSpreadProgress = 0
+        }
+        // One continuous motion: a closed bar rests at the collapsed size (`playDismissAnimation`
+        // leaves it there), so the spring starts in this same turn. The old hop to the next run-loop
+        // turn put a rendered frame at the notch-sized sliver, and any main-thread work in between
+        // showed as a stop there before the bar grew.
+        if restsCollapsed {
+            springOpen()
+        } else {
+            DispatchQueue.main.async { springOpen() }
+        }
+    }
+
+    /// Depth springs out with a snappy tactile overshoot (~5-7%) and quick damped settle (~260-280ms);
+    /// spread widens along the edge slightly trailing depth so the reveal expands fluidly.
+    private func springOpen() {
+        withAnimation(CommandBarLayout.revealDepthSpring) {
+            revealDepthProgress = 1
+        }
+        withAnimation(CommandBarLayout.revealSpreadSpring) {
+            revealSpreadProgress = 1
         }
     }
 
@@ -910,11 +928,8 @@ struct ContentView: View {
             revealSpreadProgress = 0
         } completion: {
             appState.finishHidingAfterDismissAnimation()
-            // Ready for the next open: a non-hover open (keyboard shortcut,
-            // menu bar icon) never calls `playRevealAnimation`, so it needs
-            // to find these already at 1 or the bar would appear pre-shrunk.
-            revealDepthProgress = 1
-            revealSpreadProgress = 1
+            // Stays collapsed: the next hover open springs from here at once. A non-hover open
+            // (shortcut, menu bar) snaps it to full size via `CommandBarRevealTrigger.fireInstant`.
         }
     }
 }

@@ -298,6 +298,8 @@ class AppState: ObservableObject {
             wasOpenedByHover = false
             if CommandBarOpenSession.shared.position.anchor.isFloating {
                 CommandBarRevealTrigger.shared.fireFadeIn()
+            } else {
+                CommandBarRevealTrigger.shared.fireInstant()
             }
             if openedBy == .shortcut {
                 CommandBarPanelController.shared.armShortcutOpenGracePeriod()

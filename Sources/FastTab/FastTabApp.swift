@@ -317,14 +317,16 @@ class AppState: ObservableObject {
 
     func hideCommandBar() {
         guard isVisible || (commandWindow?.isVisible ?? false) else { return }
-        // Keep the window on screen and let `ContentView` play the shrink
-        // animation; it calls `finishHidingAfterDismissAnimation()` once that
-        // finishes, which is what actually orders the window out.
-        CommandBarDismissTrigger.shared.fire()
+        // Keep the window on screen for the shrink; `finishHidingAfterDismissAnimation()` orders it
+        // out once that finishes. Started here, not from a SwiftUI `onChange`: that waited behind
+        // the card's own update passes (same lag the open had).
+        Breadcrumb.note("hide: start")
+        CommandBarRevealProgress.shared.close { [self] in finishHidingAfterDismissAnimation() }
     }
 
-    /// Called by `ContentView` after the shrink-out animation completes.
+    /// Called once the shrink-out animation completes.
     func finishHidingAfterDismissAnimation() {
+        Breadcrumb.note("hide: ordered out")
         commandWindow?.orderOut(nil)
         isVisible = false
         wasOpenedByHover = false

@@ -42,7 +42,8 @@ public final class ReaderExtractor: NSObject {
 
     private var activeSessions: [ObjectIdentifier: (WKWebView, ExtractionDelegate)] = [:]
     private var imageSessions: [ObjectIdentifier: (WKWebView, TwitterImageDelegate)] = [:]
-    private var readabilityJS: String?
+    /// Readability.js (~100 KB) is read off main once; extraction awaits it.
+    private let readabilityJSTask = Task.detached(priority: .userInitiated) { ReaderExtractor.readReadabilityJS() }
 
     private static let extractionTimeoutSeconds: TimeInterval = 20
 
@@ -50,7 +51,6 @@ public final class ReaderExtractor: NSObject {
 
     private override init() {
         super.init()
-        loadReadabilityJS()
     }
 
     // MARK: - Public API
@@ -218,8 +218,7 @@ public final class ReaderExtractor: NSObject {
     // MARK: - WKWebView Full Extraction (non-Twitter and oEmbed fallback)
 
     private func extractViaWebView(url: URL) async throws -> ReaderArticle {
-        if readabilityJS == nil { loadReadabilityJS() }
-        guard let js = readabilityJS else {
+        guard let js = await readabilityJSTask.value else {
             throw ExtractionError.readabilityJSNotFound
         }
 
@@ -461,12 +460,11 @@ public final class ReaderExtractor: NSObject {
 
     // MARK: - Private
 
-    private func loadReadabilityJS() {
+    nonisolated private static func readReadabilityJS() -> String? {
         let fileURL = Bundle.main.url(forResource: "Readability", withExtension: "js") ??
                       Bundle.main.url(forResource: "Readability", withExtension: "js", subdirectory: "Resources")
-        guard let url = fileURL,
-              let source = try? String(contentsOf: url, encoding: .utf8) else { return }
-        readabilityJS = source
+        guard let url = fileURL else { return nil }
+        return try? String(contentsOf: url, encoding: .utf8)
     }
 }
 

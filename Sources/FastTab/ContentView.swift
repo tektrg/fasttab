@@ -3,6 +3,7 @@ import AppKit
 import IndieCommandBar
 import IndieEdgeReveal
 import IndieEdgeRevealUI
+import IndieHangLog
 import IndieUpdate
 
 private struct SearchHeaderFrameKey: PreferenceKey {
@@ -370,6 +371,7 @@ struct ContentView: View {
     }
 
     private func handleCommandBarVisibilityChange(_ visible: Bool) {
+        if visible, appState.wasOpenedByHover { Breadcrumb.note("hover open: visibility handler") }
         if visible {
             wasOpenedByHover = appState.wasOpenedByHover
             resetForCommandBarOpen()
@@ -895,6 +897,7 @@ struct ContentView: View {
     /// Depth springs out with a snappy tactile overshoot (~5-7%) and quick damped settle (~260-280ms);
     /// spread widens along the edge slightly trailing depth so the reveal expands fluidly.
     private func springOpen() {
+        Breadcrumb.note("hover open: spring start")
         withAnimation(CommandBarLayout.revealDepthSpring) {
             revealDepthProgress = 1
         }

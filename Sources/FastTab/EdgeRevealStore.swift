@@ -3,6 +3,9 @@ import AppKit
 import Combine
 import IndieCommandBar
 import IndieEdgeReveal
+import IndieEdgeRevealUI
+import IndieHangLog
+import SwiftUI
 
 /// `EdgeRevealStyle` itself lives in IndieLibKit (`IndieEdgeReveal`); its `rawValue` is the
 /// persisted `FastTab.edgeReveal.style` value (`off`/`notch`/`leftEdge`/`rightEdge` predate
@@ -92,20 +95,81 @@ final class CommandBarRevealTrigger: ObservableObject {
     func fire() {
         token += 1
     }
+}
 
-    /// Bumped when a floating card opens without hover (shortcut, menu bar), so it fades in
-    /// too. Separate from `token`, which also switches the bar into its hover-open state.
-    @Published private(set) var fadeInToken: Int = 0
+/// The bar's open/close progress (0 = collapsed sliver, 1 = full size): the ONE owner, driven by
+/// `AppState` itself rather than by a SwiftUI `onChange`. A freshly shown window spends its first
+/// SwiftUI passes on a heavy layout; an `onChange`-started spring began only after those (about
+/// 0.4 s after the window appeared), so the bar sat at the notch-sized sliver, then grew. Setting the
+/// target in the same turn as ordering the window front lets the first pass already carry the
+/// spring. A closed bar rests collapsed so that target is a real change.
+@MainActor
+final class CommandBarRevealProgress: ObservableObject {
+    static let shared = CommandBarRevealProgress()
 
-    func fireFadeIn() {
-        fadeInToken += 1
+    @Published private(set) var depth: Double = 0
+    @Published private(set) var spread: Double = 0
+    /// Bumped by every call so a late hop or completion never undoes a newer motion.
+    private var generation = 0
+
+    private init() {}
+
+    private var isAnimated: Bool {
+        EdgeRevealAnimationSetting.standard
+            .transition(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion).isAnimated
     }
 
-    /// Bumped on every non-hover open: the card must be at full size (a closed card rests collapsed).
-    @Published private(set) var instantToken: Int = 0
+    /// Full size now, no motion (shortcut / menu-bar opens, animation off, Reduce Motion).
+    func snapFull() {
+        generation += 1
+        set(1)
+    }
 
-    func fireInstant() {
-        instantToken += 1
+    /// Grows out of the sliver in one continuous spring.
+    func open() {
+        generation += 1
+        guard isAnimated else { return set(1) }
+        if EdgeRevealMotion.restsCollapsed(depth: depth, spread: spread) {
+            springOpen()
+            return
+        }
+        // Not collapsed (first open, or the last close was instant): snap to the sliver, spring next turn.
+        set(0)
+        let current = generation
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.generation == current else { return }
+            self.springOpen()
+        }
+    }
+
+    /// One quicker spring back into the edge, then `completion` once the motion has really stopped
+    /// (`.removed`: a spring's logical end would cut its tail off). The bar stays collapsed.
+    func close(completion: @escaping @MainActor () -> Void) {
+        generation += 1
+        let current = generation
+        guard isAnimated else { return completion() }
+        withAnimation(.spring(duration: 0.24, bounce: 0), completionCriteria: .removed) {
+            depth = 0
+            spread = 0
+        } completion: { [weak self] in
+            guard let self, self.generation == current else { return }
+            completion()
+        }
+    }
+
+    private func springOpen() {
+        Breadcrumb.note("hover open: spring start")
+        withAnimation(CommandBarLayout.revealDepthSpring) { depth = 1 }
+        withAnimation(CommandBarLayout.revealSpreadSpring) { spread = 1 }
+    }
+
+    private func set(_ value: Double) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            depth = value
+            spread = value
+        }
     }
 }
 

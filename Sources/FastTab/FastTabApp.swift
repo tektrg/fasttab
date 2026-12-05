@@ -295,12 +295,13 @@ class AppState: ObservableObject {
         if let revealStyle {
             wasOpenedByHover = true
             CommandBarPanelController.shared.playRevealAnimation()
+            CommandBarRevealProgress.shared.open()
         } else {
             wasOpenedByHover = false
             if CommandBarOpenSession.shared.position.anchor.isFloating {
-                CommandBarRevealTrigger.shared.fireFadeIn()
+                CommandBarRevealProgress.shared.open()   // a floating card fades in
             } else {
-                CommandBarRevealTrigger.shared.fireInstant()
+                CommandBarRevealProgress.shared.snapFull()
             }
             if openedBy == .shortcut {
                 CommandBarPanelController.shared.armShortcutOpenGracePeriod()

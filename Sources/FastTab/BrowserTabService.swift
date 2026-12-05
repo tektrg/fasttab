@@ -1969,6 +1969,11 @@ class BrowserTabService: ObservableObject {
     /// Browsers FastTab can open a pinned tab in (active browser backends first,
     /// followed by any other installed browser source, never Finder).
     var availableBrowserNames: [String] {
+        // Called once per result row while the bar draws, and the installed-app lookup is slow
+        // (LaunchServices): cache it. A browser installed mid-session shows up within the TTL.
+        let installed = installedSourceNames.value {
+            SearchSource.allCases.filter { $0 != .finder && $0.isInstalled }.map(\.displayName)
+        }
         var names: [String] = []
         var seen = Set<String>()
         for backend in backends where backend.appName != "Finder" {
@@ -1976,13 +1981,13 @@ class BrowserTabService: ObservableObject {
                 names.append(backend.appName)
             }
         }
-        for source in SearchSource.allCases where source != .finder && source.isInstalled {
-            if seen.insert(source.displayName).inserted {
-                names.append(source.displayName)
-            }
+        for name in installed where seen.insert(name).inserted {
+            names.append(name)
         }
         return names
     }
+
+    private var installedSourceNames = ExpiringValue<[String]>(ttl: 30)
 
     /// Opens `result` in `targetBrowserName`: switches to an already-open tab in
     /// that browser when the URL matches, otherwise opens a new tab there.

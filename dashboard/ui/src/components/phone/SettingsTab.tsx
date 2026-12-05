@@ -31,7 +31,7 @@ export function SettingsTab({ state }: { state: FullState }) {
                 setFontPref(next);
               }}
             >
-              <option value="avenir">Avenir Next</option>
+              <option value="inter">Inter</option>
               <option value="system">System</option>
             </select>
           </dd>

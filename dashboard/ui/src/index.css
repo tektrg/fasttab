@@ -1,62 +1,56 @@
 /* Ported from PAGE_HTML in scripts/chief-dashboard-server.py — same
    information, same meaning. The /legacy page keeps the original dark
    look on purpose (a plain-HTML fallback, not this design system). */
-/* ── Design tokens: AgentBar Remote design system ────────────────────────
-   One source of truth per value. Light by default; the dark block below is
-   applied by MantineProvider's defaultColorScheme="auto" (src/main.tsx),
-   which tracks the OS light/dark setting live. theme.ts mirrors the ink
-   ramp into Mantine (it needs literal hex) and maps Mantine's own
-   body/text/border/error variables onto these tokens. */
+/* ── Design tokens: aliases onto the portfolio design system ─────────────
+   Values come from @tektrg/design-tokens (IndieLibKit tokens/indie.tokens.json,
+   imported in main.tsx): shared warm base + Agent Bar's own accent (cobalt,
+   picked by <html data-indie-accent="cobalt"> in index.html). Dark follows the
+   OS through the package's prefers-color-scheme block, the same signal
+   MantineProvider's defaultColorScheme="auto" tracks. This block only renames
+   tokens for the component CSS below: no raw colors anywhere in src/
+   (__tests__/no-raw-colors.test.ts). */
 :root {
-  /* Neutrals: ink with a faint cool bias (monochrome identity). */
-  --canvas: #f4f5f7; --paper: #ffffff; --sunken: #eceef2; --hair: #e2e4e9;
-  --ink: #0d0f14; --ink-2: #3a3f4b; --ink-3: #5c6270; --ink-4: #9aa0ad;
+  /* Neutrals */
+  --canvas: var(--indie-surface-canvas); --paper: var(--indie-surface-raised);
+  --sunken: var(--indie-surface-sunken); --hair: var(--indie-border-default);
+  --ink: var(--indie-text-primary); --ink-2: var(--indie-text-secondary);
+  --ink-3: var(--indie-text-muted); --ink-4: var(--indie-text-faint);
   /* Semantic status — never used as brand decoration. need = blocked /
      destructive, ask = question / attention / selection, run = working,
      warn = stale / disagree (text-safe amber), park = parked. */
-  --need: #c4271b; --need-bg: #fef1ef;
-  --ask: #2459d6;  --ask-bg: #eef3ff;
-  --run: #0e743d;  --run-bg: #ebf8f0;
-  --warn: #b54708; --warn-bg: #fff6e5;
-  --park: #5b6475; --park-bg: #eff1f4;
+  --need: var(--indie-status-need); --need-bg: var(--indie-status-need-bg);
+  --ask: var(--indie-status-ask);   --ask-bg: var(--indie-status-ask-bg);
+  --run: var(--indie-status-run);   --run-bg: var(--indie-status-run-bg);
+  --warn: var(--indie-status-warn); --warn-bg: var(--indie-status-warn-bg);
+  --park: var(--indie-status-park); --park-bg: var(--indie-status-park-bg);
   /* A captured terminal stays a dark box in both schemes. */
-  --term-bg: #11141b; --term-fg: #d6dbe4; --term-hair: #262b38;
-  --focus: #2459d6;
-  --scrim: rgba(13,15,20,.35);
-  --shadow-sheet: 0 -8px 32px rgba(13,15,20,.14);
-  --shadow-float: 0 1px 2px rgba(13,15,20,.06), 0 4px 12px rgba(13,15,20,.06);
-  --shadow-drag: 0 4px 16px rgba(36,89,214,.25);
-  /* Text stays Avenir; mono is for terminal output, commands/diffs, ids
-     and counts only (loaded in index.html). */
-  --sans: 'Avenir Next', 'Avenir', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --term-bg: var(--indie-surface-terminal); --term-fg: var(--indie-text-terminal);
+  --term-hair: var(--indie-border-terminal);
+  --accent: var(--indie-accent); --on-accent: var(--indie-accent-on);
+  --focus: var(--indie-accent);
+  --scrim: var(--indie-surface-scrim);
+  --shadow-sheet: var(--indie-shadow-sheet);
+  --shadow-float: var(--indie-shadow-float);
+  --shadow-popover: var(--indie-shadow-popover);
+  --shadow-drag: 0 4px 16px color-mix(in srgb, var(--indie-accent) 25%, transparent);
+  /* Inter for chrome and data; mono is for terminal output, commands/diffs,
+     ids and counts only. Both vendored in the package (fonts.css). */
+  --sans: var(--indie-font-sans);
+  --mono: var(--indie-font-mono);
   /* Meta / caption text; raised to 13px at phone width (media block below). */
-  --fs-meta: 11px;
+  --fs-meta: var(--indie-font-size-xs);
   /* 4pt space scale */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
-  --r-sm: 6px; --r-md: 12px; --r-lg: 20px; --r-full: 999px;
-}
-:root[data-mantine-color-scheme='dark'] {
-  color-scheme: dark;
-  --canvas: #0b0c10; --paper: #15171d; --sunken: #1d2028; --hair: #2a2e38;
-  --ink: #f1f3f7; --ink-2: #c3c8d2; --ink-3: #8d94a3; --ink-4: #626978;
-  --need: #ff6b5e; --need-bg: #2d1512;
-  --ask: #7aa2ff;  --ask-bg: #152036;
-  --run: #4ad08a;  --run-bg: #10261a;
-  --warn: #f5b44a; --warn-bg: #2c200c;
-  --park: #9aa3b5; --park-bg: #1f232c;
-  --term-bg: #07080b; --term-fg: #d6dbe4;
-  --focus: #7aa2ff;
-  --scrim: rgba(0,0,0,.6);
-  --shadow-sheet: 0 -8px 32px rgba(0,0,0,.5);
-  --shadow-float: 0 0 0 1px #2a2e38;
-  --shadow-drag: 0 4px 16px rgba(0,0,0,.5);
+  --s1: var(--indie-space-1); --s2: var(--indie-space-2); --s3: var(--indie-space-3);
+  --s4: var(--indie-space-4); --s5: var(--indie-space-5); --s6: var(--indie-space-6);
+  --s8: var(--indie-space-8); --s10: var(--indie-space-10);
+  --r-sm: var(--indie-radius-sm); --r-md: var(--indie-radius-lg);
+  --r-lg: var(--indie-radius-xl); --r-full: var(--indie-radius-full);
 }
 * { box-sizing: border-box; }
 /* Settings > Font = System (data-font set on <html> by fontPref.ts). */
-:root[data-font="system"] { --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+:root[data-font="system"] { --sans: var(--indie-font-system); }
 
-/* Avenir for chrome and data; --mono only where the text is machine output. */
+/* Inter for chrome and data; --mono only where the text is machine output. */
 body { margin:0; background:var(--canvas); color:var(--ink);
   font-family: var(--sans);
   font-size: 13px; }
@@ -446,7 +440,7 @@ body.rp-resizing .rp-resize { background:var(--ask); }
   top: max(12px, env(safe-area-inset-top));
   display: flex; align-items: center; gap: 4px; padding: 4px;
   border: 1px solid var(--hair); border-radius: var(--r-md, 12px);
-  background: var(--paper); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  background: var(--paper); box-shadow: var(--shadow-popover);
 }
 .mmz-toolbar button {
   min-width: 36px; height: 36px; padding: 0 8px; font-size: 18px; line-height: 1;
@@ -486,8 +480,8 @@ body.rp-resizing .rp-resize { background:var(--ask); }
 .image-attach-thumb { position:relative; width:40px; height:40px; }
 .image-attach-thumb img { width:40px; height:40px; object-fit:cover; border-radius:5px; border:1px solid var(--hair); }
 .image-attach-thumb button { position:absolute; top:-6px; right:-6px; width:18px; height:18px; border-radius:50%;
-  border:none; background:rgba(0,0,0,.65); color:#fff; font-size:12px; line-height:18px; padding:0; cursor:pointer; }
-.image-attach-error { font-size:12px; color:var(--mantine-color-red-6, #e03131); }
+  border:none; background:var(--indie-surface-inverse); color:var(--indie-text-inverse); font-size:12px; line-height:18px; padding:0; cursor:pointer; }
+.image-attach-error { font-size:12px; color:var(--need); }
 
 /* Voice input (VoiceRecorderBar): mic button, recording timer, transcribing state. */
 .voice-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px; font-size:13px; }
@@ -496,12 +490,12 @@ body.rp-resizing .rp-resize { background:var(--ask); }
   cursor:pointer; min-height:32px; min-width:32px; }
 .voice-button:disabled { opacity:.5; cursor:default; }
 @media (pointer: coarse) { .voice-button { min-height:44px; min-width:44px; } }
-.voice-stop { background:var(--mantine-color-red-6, #e03131); border-color:transparent; color:#fff; font-weight:600; }
-.voice-dot { width:10px; height:10px; border-radius:50%; background:var(--mantine-color-red-6, #e03131);
+.voice-stop { background:var(--need); border-color:transparent; color:var(--indie-surface-raised); font-weight:600; }
+.voice-dot { width:10px; height:10px; border-radius:50%; background:var(--need);
   animation:voice-pulse 1.2s ease-in-out infinite; }
 @keyframes voice-pulse { 50% { opacity:.35; } }
 @media (prefers-reduced-motion: reduce) { .voice-dot { animation:none; } }
 .voice-clock { font-variant-numeric:tabular-nums; font-weight:600; }
-.voice-countdown { font-variant-numeric:tabular-nums; color:var(--mantine-color-red-6, #e03131); }
+.voice-countdown { font-variant-numeric:tabular-nums; color:var(--need); }
 .voice-working { color:var(--ink-3); }
-.voice-error { flex-basis:100%; font-size:12px; color:var(--mantine-color-red-6, #e03131); }
+.voice-error { flex-basis:100%; font-size:12px; color:var(--need); }

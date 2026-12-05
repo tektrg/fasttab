@@ -1,13 +1,13 @@
-// Font preference (Settings tab): Avenir Next (default) or the system font.
+// Font preference (Settings tab): Inter (default, the portfolio web font) or the system font.
 // Stored per browser; index.css switches --sans on <html data-font="system">.
-export type FontPref = "avenir" | "system";
+export type FontPref = "inter" | "system";
 const KEY = "agentbar.font";
 
 export function getFontPref(): FontPref {
   try {
-    return localStorage.getItem(KEY) === "system" ? "system" : "avenir";
+    return localStorage.getItem(KEY) === "system" ? "system" : "inter";
   } catch {
-    return "avenir";
+    return "inter";
   }
 }
 

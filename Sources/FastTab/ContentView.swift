@@ -30,9 +30,11 @@ struct ContentView: View {
     @ObservedObject var dismissTrigger = CommandBarDismissTrigger.shared
     /// Reveal progress on the axis growing out of the anchored edge, and on the
     /// axis spreading along it. 0 is the pre-reveal sliver, 1 is fully open;
-    /// each is driven by its own spring (see `playRevealAnimation`).
-    @State var revealDepthProgress: Double = 1
-    @State var revealSpreadProgress: Double = 1
+    /// each is driven by its own spring (see `CommandBarRevealProgress`).
+    /// Driven by `AppState` (`CommandBarRevealProgress`), not by this view.
+    @ObservedObject var reveal = CommandBarRevealProgress.shared
+    var revealDepthProgress: Double { reveal.depth }
+    var revealSpreadProgress: Double { reveal.spread }
     /// The search query. Owned by IndieCommandBar's `CommandBarController`
     /// (`appState.commandBar.query`); kept under this name for Fast Tab's
     /// many readers.
@@ -792,19 +794,9 @@ struct ContentView: View {
                     // the session and switch to the hover default view.
                     wasOpenedByHover = true
                     viewStore.resetForHoverOpen()
-                    playRevealAnimation()
-                }
-                // Floating card opened by shortcut / menu bar: fade in (hover opens use the token above).
-                .onChange(of: revealTrigger.fadeInToken) { _, _ in
-                    playRevealAnimation()
-                }
-                // Non-hover opens: full size now, no motion.
-                .onChange(of: revealTrigger.instantToken) { _, _ in
-                    revealDepthProgress = 1
-                    revealSpreadProgress = 1
                 }
                 .onChange(of: dismissTrigger.token) { _, _ in
-                    playDismissAnimation()
+                    reveal.close { appState.finishHidingAfterDismissAnimation() }
                 }
         )
 
@@ -866,73 +858,4 @@ struct ContentView: View {
         }
     }
 
-    /// Snaps the surface to its shrunk pre-reveal scale, then springs it open
-    /// on the next run-loop turn — the window is ordered front synchronously
-    /// right after this is armed (`AppState.showCommandBar`), so the first
-    /// rendered frame must already be shrunk or the bar flashes at full size
-    /// before shrinking.
-    private func playRevealAnimation() {
-        // Animation off (Settings > General > Trigger) or Reduce Motion: appear at full size.
-        guard EdgeRevealAnimationSetting.standard.transition(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion).isAnimated else {
-            revealDepthProgress = 1
-            revealSpreadProgress = 1
-            return
-        }
-        let restsCollapsed = EdgeRevealMotion.restsCollapsed(depth: revealDepthProgress, spread: revealSpreadProgress)
-        if !restsCollapsed {
-            revealDepthProgress = 0
-            revealSpreadProgress = 0
-        }
-        // One continuous motion: a closed bar rests at the collapsed size (`playDismissAnimation`
-        // leaves it there), so the spring starts in this same turn. The old hop to the next run-loop
-        // turn put a rendered frame at the notch-sized sliver, and any main-thread work in between
-        // showed as a stop there before the bar grew.
-        if restsCollapsed {
-            springOpen()
-        } else {
-            DispatchQueue.main.async { springOpen() }
-        }
-    }
-
-    /// Depth springs out with a snappy tactile overshoot (~5-7%) and quick damped settle (~260-280ms);
-    /// spread widens along the edge slightly trailing depth so the reveal expands fluidly.
-    private func springOpen() {
-        Breadcrumb.note("hover open: spring start")
-        withAnimation(CommandBarLayout.revealDepthSpring) {
-            revealDepthProgress = 1
-        }
-        withAnimation(CommandBarLayout.revealSpreadSpring) {
-            revealSpreadProgress = 1
-        }
-    }
-
-    /// Mirror of `playRevealAnimation` for closing. One spring drives both
-    /// axes together — a shrink reads fine landing in lockstep, it's only the
-    /// *open* that needs depth settling before spread to read as weighted —
-    /// and it's noticeably quicker than the ~0.4s open with no overshoot, so
-    /// the bar visibly retreats instead of just vanishing or bouncing on the
-    /// way out. `AppState.hideCommandBar()` fires the trigger that calls
-    /// this but doesn't order the window out itself; it stays on screen for
-    /// this animation and `finishHidingAfterDismissAnimation()` orders it out
-    /// once this completes.
-    private func playDismissAnimation() {
-        guard EdgeRevealAnimationSetting.standard.transition(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion).isAnimated else {
-            appState.finishHidingAfterDismissAnimation()
-            return
-        }
-        // `.removed` rather than the default `.logicallyComplete`: a spring is
-        // only *logically* done once it reaches its target, while a low-amplitude
-        // tail is still playing. Ordering the window out on the logical
-        // completion therefore cut that tail off mid-motion, which is exactly
-        // what made the last few frames of the collapse land hard. `.removed`
-        // waits for the motion to actually stop.
-        withAnimation(.spring(duration: 0.24, bounce: 0), completionCriteria: .removed) {
-            revealDepthProgress = 0
-            revealSpreadProgress = 0
-        } completion: {
-            appState.finishHidingAfterDismissAnimation()
-            // Stays collapsed: the next hover open springs from here at once. A non-hover open
-            // (shortcut, menu bar) snaps it to full size via `CommandBarRevealTrigger.fireInstant`.
-        }
-    }
 }

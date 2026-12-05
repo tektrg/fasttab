@@ -1,6 +1,7 @@
 import IndieAgentSessions
 import IndieCommandBar
 import AppKit
+import IndieHangLog
 import Combine
 
 /// Wires AgentBar together: status feed -> panel model, hotkeys -> cycle
@@ -118,12 +119,14 @@ final class AgentBarCoordinator {
     /// Launching the app again (e.g. `open AgentBar.app`) summons the panel;
     /// the fallback when the global shortcut could not be registered.
     func showPanel() {
+        Breadcrumb.note("show panel")
         panelController.show()
     }
 
     /// `agentbar://session/<rowId>` (another app asking to show a session): the panel opens as on a
     /// summon, with that row selected so the user can answer, message or approve it.
     func openSessionLink(_ url: URL) {
+        Breadcrumb.note("open session link")
         guard let sessionID = AgentSessionLink().sessionID(from: url) else { return }
         panelController.show()
         model.revealSession(id: sessionID)
@@ -242,6 +245,7 @@ final class AgentBarCoordinator {
     }
 
     private func toggleFocusMode() {
+        Breadcrumb.note("toggle focus mode")
         if focusOverlay.isVisible { focusOverlay.hide() } else { openFocusMode() }
     }
 

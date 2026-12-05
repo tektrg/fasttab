@@ -157,6 +157,9 @@ targets:
           - audio
           - remote-notification
         # `fasttab://` deep links from the home-screen widgets (Shared/Widgets/WidgetDeepLink.swift).
+        # Which iCloud database this build uses, shown in sync status and stamped on the
+        # device heartbeat. Must equal icloud-container-environment (check-cloudkit-env.sh).
+        FastTabCloudKitEnvironment: Production
         CFBundleURLTypes:
           - CFBundleURLName: app.theindie.FastTabMobile
             CFBundleURLSchemes:
@@ -169,10 +172,12 @@ targets:
         com.apple.developer.icloud-services:
           - CloudKit
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
-        com.apple.developer.icloud-container-environment: Development
-        # Must match `icloud-container-environment` above: a Development
-        # container pushes over sandbox APNs, and a mismatch delivers nothing
-        # with no error anywhere. Flip both together when moving to Production.
+        # Production in EVERY build (Xcode debug included): the Mac app is on Production, and
+        # the two databases never see each other ("Mac offline", 2026-12-05). Guarded by
+        # scripts/check-cloudkit-env.sh; FastTabCloudKitEnvironment (Info key) must match.
+        com.apple.developer.icloud-container-environment: Production
+        # Left at development on purpose (owner 2026-12-05): Xcode-signed builds get sandbox
+        # APNs; App Store/TestFlight export rewrites it to production.
         aps-environment: development
         com.apple.security.application-groups:
           - group.app.theindie.FastTab
@@ -212,7 +217,7 @@ targets:
           - iCloud.app.theindie.FastTab
         com.apple.developer.icloud-services:
           - CloudKit
-        com.apple.developer.icloud-container-environment: Development
+        com.apple.developer.icloud-container-environment: Production
         com.apple.security.application-groups:
           - group.app.theindie.FastTab
 

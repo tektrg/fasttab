@@ -11,6 +11,7 @@
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+bash "${repo_root}/scripts/check-cloudkit-env.sh" "${repo_root}"
 notes_file="$(cd "${repo_root}" && realpath "${1:?usage: $0 <notes.txt>}")"
 
 APP_ID=6828689539 # FastTab Reader (app.theindie.FastTabMobile)

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+# iPhone and Mac must share one iCloud environment, or they never see each other.
+bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/check-cloudkit-env.sh"
 
 # Builds a fresh release binary and refreshes dist/FastTab.app in place.
 # Preserves the existing bundle's Info.plist, Resources (icon) and embedded

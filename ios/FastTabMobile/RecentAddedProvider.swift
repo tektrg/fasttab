@@ -131,25 +131,38 @@ public final class RecentAddedProvider: ObservableObject {
     }
 
     /// Drains any pending share sheet files left in the AppGroup directory by `ShareViewController`.
-    public func drainPendingShares() {
-        let groupURL = AppGroupContainer.directoryURL
-        let pendingDir = groupURL.appendingPathComponent("pending_shares", isDirectory: true)
-
-        guard FileManager.default.fileExists(atPath: pendingDir.path) else { return }
-
-        do {
-            let files = try FileManager.default.contentsOfDirectory(at: pendingDir, includingPropertiesForKeys: nil)
-            for file in files where file.pathExtension == "json" {
-                if let data = try? Data(contentsOf: file),
-                   let command = try? JSONDecoder().decode(SyncCommand.self, from: data) {
-                    LocalCache.shared.recordSentCommand(command)
-                    logger.info("Ingested pending share command: \(command.id, privacy: .public)")
-                }
-                try? FileManager.default.removeItem(at: file)
+    /// The folder scan and file reads run off main; the commands are recorded back on main.
+    /// Drains are chained so two calls never ingest (and delete) the same file twice.
+    @discardableResult
+    public func drainPendingShares() -> Task<Void, Never> {
+        let previous = drainTask
+        let task = Task { [weak self] in
+            await previous?.value
+            let commands = await Task.detached(priority: .userInitiated) { Self.takePendingShareCommands() }.value
+            for command in commands {
+                LocalCache.shared.recordSentCommand(command)
+                self?.logger.info("Ingested pending share command: \(command.id, privacy: .public)")
             }
-        } catch {
-            logger.error("Failed to drain pending_shares: \(error.localizedDescription, privacy: .public)")
         }
+        drainTask = task
+        return task
+    }
+
+    private var drainTask: Task<Void, Never>?
+
+    nonisolated private static func takePendingShareCommands() -> [SyncCommand] {
+        let pendingDir = AppGroupContainer.directoryURL.appendingPathComponent("pending_shares", isDirectory: true)
+        guard FileManager.default.fileExists(atPath: pendingDir.path) else { return [] }
+        let files = (try? FileManager.default.contentsOfDirectory(at: pendingDir, includingPropertiesForKeys: nil)) ?? []
+        var commands: [SyncCommand] = []
+        for file in files where file.pathExtension == "json" {
+            if let data = try? Data(contentsOf: file),
+               let command = try? JSONDecoder().decode(SyncCommand.self, from: data) {
+                commands.append(command)
+            }
+            try? FileManager.default.removeItem(at: file)
+        }
+        return commands
     }
 
     private var bookmarksTask: Task<Void, Never>?

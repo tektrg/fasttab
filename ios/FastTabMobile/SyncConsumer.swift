@@ -168,37 +168,63 @@ public final class SyncConsumer: NSObject, ObservableObject {
         hasStarted = true
 
         loadDirectSnapshotPrecedence()
-        setupSyncEngine()
         observeAccountChanges()
         observeLocalReaderChanges()
         // Armed here as well as on the scene-phase change: SwiftUI does not
         // deliver an `onChange` for the phase the app launches into, so a cold
         // launch would otherwise never start polling.
         startForegroundRefresh()
-        // One ordered sequence: the account verdict must land before a send or
-        // fetch can publish health, otherwise a no-op success can mask
-        // "signed out". Anything the outbox restored goes out here too, even if
-        // the user never touches the app again this launch.
-        Task { await refreshNow() }
+        // The saved engine state, scope stamp and provisioning profile are read off main
+        // (UI-never-waits); the engine starts once they are in. Until then fetches and sends
+        // are no-ops and a sent command waits in the durable outbox (restored at setup).
+        let stateURL = stateFileURL
+        let stampURL = AppGroupContainer.fileURL(forFileNamed: CloudKitScope.stampFileName)
+        Task {
+            let disk = await Task.detached(priority: .userInitiated) {
+                EngineDisk.read(stateURL: stateURL, stampURL: stampURL)
+            }.value
+            setupSyncEngine(disk)
+            // One ordered sequence: the account verdict must land before a send or
+            // fetch can publish health, otherwise a no-op success can mask
+            // "signed out". Anything the outbox restored goes out here too, even if
+            // the user never touches the app again this launch.
+            await refreshNow()
+        }
+    }
+
+    /// What engine setup needs from disk, gathered off main.
+    struct EngineDisk: Sendable {
+        var current: CloudKitScope
+        var stored: CloudKitScope?
+        var savedState: Data?
+
+        nonisolated static func read(stateURL: URL, stampURL: URL) -> EngineDisk {
+            EngineDisk(
+                current: CloudKitScope(containerID: SyncConstants.containerIdentifier,
+                                       environment: SyncConsumer.currentCloudKitEnvironment()),
+                stored: CloudKitScope.load(from: stampURL),
+                savedState: try? Data(contentsOf: stateURL))
+        }
     }
 
     /// Saved sync progress and cached records from another CloudKit environment/container
     /// (an Xcode build installed over TestFlight, or back) are dropped here. The fresh engine
     /// then reports a sign-in, which resets ledgers, sweep tokens and the Mac directory.
-    private func resetSyncStateIfScopeChanged() {
+    /// Returns whether the saved state was dropped.
+    private func resetSyncStateIfScopeChanged(_ disk: EngineDisk) -> Bool {
         let stampURL = AppGroupContainer.fileURL(forFileNamed: CloudKitScope.stampFileName)
-        let current = CloudKitScope(containerID: SyncConstants.containerIdentifier,
-                                    environment: Self.currentCloudKitEnvironment())
-        let stored = CloudKitScope.load(from: stampURL)
-        if CloudKitScope.requiresReset(stored: stored, current: current,
-                                       hasSavedState: FileManager.default.fileExists(atPath: stateFileURL.path)) {
+        let current = disk.current, stored = disk.stored
+        var reset = false
+        if CloudKitScope.requiresReset(stored: stored, current: current, hasSavedState: disk.savedState != nil) {
+            reset = true
             Self.syncTrace("CloudKit scope changed (\(stored?.environment.rawValue ?? "unstamped") -> \(current.environment.rawValue)): starting sync fresh")
             try? FileManager.default.removeItem(at: stateFileURL)
             resetZoneSweepTokens()
             resetMacDirectorySnapshot()
             LocalCache.shared.clearServerMirror()
         }
-        current.save(to: stampURL)
+        if stored != current { current.save(to: stampURL) }
+        return reset
     }
 
     /// iOS cannot read its own entitlements; the embedded profile tells. Xcode and
@@ -222,13 +248,11 @@ public final class SyncConsumer: NSObject, ObservableObject {
         )
     }
 
-    private func setupSyncEngine() {
-        resetSyncStateIfScopeChanged()
+    private func setupSyncEngine(_ disk: EngineDisk) {
+        let wasReset = resetSyncStateIfScopeChanged(disk)
         var lastStateSerialization: CKSyncEngine.State.Serialization?
-        if FileManager.default.fileExists(atPath: stateFileURL.path) {
-            if let data = try? Data(contentsOf: stateFileURL) {
-                lastStateSerialization = try? PropertyListDecoder().decode(CKSyncEngine.State.Serialization.self, from: data)
-            }
+        if !wasReset, let data = disk.savedState {
+            lastStateSerialization = try? PropertyListDecoder().decode(CKSyncEngine.State.Serialization.self, from: data)
         }
 
         let config = CKSyncEngine.Configuration(

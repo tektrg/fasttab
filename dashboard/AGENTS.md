@@ -46,6 +46,7 @@ The agent-supervision dashboard: a stdlib-only Python HTTP server that polls her
 27. Screen quirks: OpenCode's question picker REPLACES its prompt box; a narrow OpenCode footer cuts `15.3K (1%)` to `15.3K (1%`; Codex shows no context % (use rollout `token_count`); permission-box wording for both is a guess.
 
 ### Cross-repo and external coupling
+- **UI colors/fonts come from `@tektrg/design-tokens`** (`file:` dep on the sibling `IndieLibKit/ts/design-tokens`; source `IndieLibKit/tokens/indie.tokens.json`). Change a value there, rebuild it, then `bun install` here (the dep is copied, not live). `ui/src/index.css` only aliases `--indie-*`; raw hex/rgb anywhere in `ui/src` fails `no-raw-colors.test.ts`.
 28. **`server/lib/agent_tree.py` is a verbatim copy of SideApp's `scripts/lib/agent_tree.py`** (both write `~/.claude/agent-tree.json`, prune rules must match). `tests/test_agent_tree_upstream_parity.py` fails on drift: sync by copying SideApp's file, never edit this copy. Desktop chief merging goes in `agent_tree_desktop.py`. Upstream tests are ported by hand.
 29. **`GET /api/deliver/pass` must stay byte-compatible** with SideApp's: its chief calls it (`chief_pass` MCP tool) at the start of every supervision round.
 30. **Jev routing duplicates Swift**: `tests/test_jev_route.py` reads `Sources/AgentBar/Routing/OpenRouterJevClient.swift` and fails on drift. Key lives in `~/.config/agent-dashboard/openrouter-key` (0600); AgentBar's Keychain copy is unreadable here.

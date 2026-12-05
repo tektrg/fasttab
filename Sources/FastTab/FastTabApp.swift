@@ -295,11 +295,11 @@ class AppState: ObservableObject {
         if let revealStyle {
             wasOpenedByHover = true
             CommandBarPanelController.shared.playRevealAnimation()
-            CommandBarRevealProgress.shared.open()
+            CommandBarRevealProgress.shared.open(gatesContent: true)
         } else {
             wasOpenedByHover = false
             if CommandBarOpenSession.shared.position.anchor.isFloating {
-                CommandBarRevealProgress.shared.open()   // a floating card fades in
+                CommandBarRevealProgress.shared.open(gatesContent: false)   // a floating card fades in
             } else {
                 CommandBarRevealProgress.shared.snapFull()
             }

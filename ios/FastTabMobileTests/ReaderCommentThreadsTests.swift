@@ -58,7 +58,9 @@ final class ReaderCommentThreadsTests: XCTestCase {
         XCTAssertEqual(thread.state, .open, "a reply reopens a resolved thread")
 
         // Written in MDLY's format: the log reads back through the shared library.
-        let events = try CommentLog(directory: directory).events(docId: ReaderCommentThreads.docId(urlKey: h.urlKey))
+        // Off main: CommentLog reads are guarded (MainThreadGuard trips on the main thread).
+        let dir: URL = self.directory, docId = ReaderCommentThreads.docId(urlKey: h.urlKey)
+        let events = try await Task.detached { try CommentLog(directory: dir).events(docId: docId) }.value
         XCTAssertEqual(events.count, 4, "opened, replied, resolved, replied")
     }
 

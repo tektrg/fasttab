@@ -113,6 +113,7 @@ final class CommandBarRevealProgress: ObservableObject {
     @Published private(set) var contentMounted = true
     /// Bumped by every call so a late hop or completion never undoes a newer motion.
     private var generation = 0
+    private var isClosing = false
 
     private init() {}
 
@@ -124,6 +125,7 @@ final class CommandBarRevealProgress: ObservableObject {
     /// Full size now, no motion (shortcut / menu-bar opens, animation off, Reduce Motion).
     func snapFull() {
         generation += 1
+        isClosing = false
         mountContent()
         set(1)
     }
@@ -132,6 +134,7 @@ final class CommandBarRevealProgress: ObservableObject {
     /// `gatesContent`: hold the results list back until the spring lands (edge/notch hover opens).
     func open(gatesContent: Bool) {
         generation += 1
+        isClosing = false
         guard isAnimated else { mountContent(); return set(1) }
         let current = generation
         var transaction = Transaction()
@@ -159,15 +162,18 @@ final class CommandBarRevealProgress: ObservableObject {
     /// One quicker spring back into the edge, then `completion` once the motion has really stopped
     /// (`.removed`: a spring's logical end would cut its tail off). The bar stays collapsed.
     func close(completion: @escaping @MainActor () -> Void) {
+        guard !isClosing else { return }   // a second dismiss path while one is running
+        isClosing = true
         generation += 1
         mountContent()
         let current = generation
-        guard isAnimated else { return completion() }
+        guard isAnimated else { isClosing = false; return completion() }
         withAnimation(.spring(duration: 0.24, bounce: 0), completionCriteria: .removed) {
             depth = 0
             spread = 0
         } completion: { [weak self] in
             guard let self, self.generation == current else { return }
+            self.isClosing = false
             completion()
         }
     }

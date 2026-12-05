@@ -27,7 +27,6 @@ struct ContentView: View {
     @ObservedObject var revealTrigger = CommandBarRevealTrigger.shared
     /// How this open was triggered + the pointer then (hover spot / shortcut): see `CommandBarOpenSession`.
     @ObservedObject var openSession = CommandBarOpenSession.shared
-    @ObservedObject var dismissTrigger = CommandBarDismissTrigger.shared
     /// Reveal progress on the axis growing out of the anchored edge, and on the
     /// axis spreading along it. 0 is the pre-reveal sliver, 1 is fully open;
     /// each is driven by its own spring (see `CommandBarRevealProgress`).
@@ -797,9 +796,6 @@ struct ContentView: View {
                     // the session and switch to the hover default view.
                     wasOpenedByHover = true
                     viewStore.resetForHoverOpen()
-                }
-                .onChange(of: dismissTrigger.token) { _, _ in
-                    reveal.close { appState.finishHidingAfterDismissAnimation() }
                 }
         )
 

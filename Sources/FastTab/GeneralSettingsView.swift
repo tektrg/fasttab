@@ -1,6 +1,7 @@
 import SwiftUI
 import IndieCommandBar
 import IndieEdgeReveal
+import IndieEdgeRevealUI
 
 /// "General" tab of Settings: how the app starts and how it's triggered.
 struct GeneralSettingsView: View {
@@ -20,6 +21,7 @@ struct GeneralSettingsView: View {
     @AppStorage(CommandBarAppearance.menuBarIconVisibleKey) private var showMenuBarIcon: Bool = true
     @AppStorage(CommandBarAppearance.helperPanelVisibleKey) private var showHelperPanel: Bool = true
     @AppStorage(CommandBarAppearance.guideBarVisibleKey) private var showGuideBar: Bool = true
+    @AppStorage(EdgeRevealAnimationSetting.standard.key) private var animateOpen: Bool = true
 
     var body: some View {
         Form {
@@ -74,6 +76,12 @@ struct GeneralSettingsView: View {
                 .pickerStyle(.menu)
 
                 if edgeReveal.style != .off {
+                    EdgeRevealAnimationToggle(isOn: $animateOpen)
+                    Text(EdgeRevealAnimationToggle.footnote)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
                     Picker("Hover opens", selection: Binding(
                         get: { viewStore.hoverDefaultView },
                         set: { viewStore.setHoverDefaultView($0) }

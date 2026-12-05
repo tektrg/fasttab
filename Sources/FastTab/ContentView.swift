@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import IndieCommandBar
+import IndieEdgeReveal
 import IndieUpdate
 
 private struct SearchHeaderFrameKey: PreferenceKey {
@@ -863,6 +864,12 @@ struct ContentView: View {
     /// rendered frame must already be shrunk or the bar flashes at full size
     /// before shrinking.
     private func playRevealAnimation() {
+        // Animation off (Settings > General > Trigger) or Reduce Motion: appear at full size.
+        guard EdgeRevealAnimationSetting.standard.transition(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion).isAnimated else {
+            revealDepthProgress = 1
+            revealSpreadProgress = 1
+            return
+        }
         revealDepthProgress = 0
         revealSpreadProgress = 0
         DispatchQueue.main.async {
@@ -888,6 +895,10 @@ struct ContentView: View {
     /// this animation and `finishHidingAfterDismissAnimation()` orders it out
     /// once this completes.
     private func playDismissAnimation() {
+        guard EdgeRevealAnimationSetting.standard.transition(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion).isAnimated else {
+            appState.finishHidingAfterDismissAnimation()
+            return
+        }
         // `.removed` rather than the default `.logicallyComplete`: a spring is
         // only *logically* done once it reaches its target, while a low-amplitude
         // tail is still playing. Ordering the window out on the logical

@@ -10,7 +10,7 @@ import FastTabSync
 enum SyncWarningPolicy {
     static func shouldWarn(health: SyncHealth, mac: SyncedDevice?, now: Date = Date()) -> Bool {
         if SyncStatusCopy.healthBadge(for: health)?.severity == .blocked { return true }
-        return SyncStatusCopy.macFreshness(device: mac, now: now).isOffline
+        return SyncStatusCopy.macFreshness(device: mac, ownEnvironment: SyncConsumer.cloudKitEnvironment, now: now).isOffline
     }
 }
 

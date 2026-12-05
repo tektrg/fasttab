@@ -345,7 +345,8 @@ final class SyncService: NSObject, ObservableObject {
             lastSeenAt: publishedAt,
             appVersion: appVersion,
             kind: .mac,
-            capabilities: SyncedDeviceCapability.currentMac
+            capabilities: SyncedDeviceCapability.currentMac,
+            cloudKitEnvironment: Self.currentCloudKitEnvironment()
         )
 
         let recordID = CKRecord.ID(recordName: device.id, zoneID: SyncConstants.stateZoneID)

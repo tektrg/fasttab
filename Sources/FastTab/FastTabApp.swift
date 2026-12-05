@@ -5,6 +5,7 @@ import Combine
 import IndieCommandBar
 import IndieFeedbackUI
 import IndieEdgeReveal
+import IndieEdgeRevealUI
 import IndieUpdate
 import IndieHangLog
 
@@ -304,16 +305,19 @@ class AppState: ObservableObject {
         // Arm the grow animation before the window is ordered front: it must
         // already be in its shrunk presentation state for the first rendered
         // frame, or the bar flashes at full size for a frame before shrinking.
-        if let revealStyle {
+        let edge = edgeRevealGeometry(in: commandWindow)
+        if revealStyle != nil, let edge {
             wasOpenedByHover = true
             CommandBarPanelController.shared.playRevealAnimation()
-            CommandBarRevealProgress.shared.open(gatesContent: true)
+            CommandBarRevealProgress.shared.growFromEdge(view: edge.view, pivot: edge.pivot,
+                                                         sliver: edge.sliver, sideways: edge.sideways)
         } else {
-            wasOpenedByHover = false
-            if CommandBarOpenSession.shared.position.anchor.isFloating {
-                CommandBarRevealProgress.shared.open(gatesContent: false)   // a floating card fades in
+            wasOpenedByHover = revealStyle != nil
+            if revealStyle != nil { CommandBarPanelController.shared.playRevealAnimation() }
+            if edge == nil {
+                CommandBarRevealProgress.shared.fadeIn()   // a floating card has no edge to grow from
             } else {
-                CommandBarRevealProgress.shared.snapFull()
+                CommandBarRevealProgress.shared.snapFull(edge: edge.map { ($0.view, $0.pivot, $0.sliver) })
             }
             if openedBy == .shortcut {
                 CommandBarPanelController.shared.armShortcutOpenGracePeriod()
@@ -325,6 +329,25 @@ class AppState: ObservableObject {
         commandWindow.makeKey()
         isVisible = commandWindow.isVisible
         presentPendingLicenseActivationIfNeeded()
+    }
+
+    /// Where an edge/notch card grows from and collapses into, for the window-server motion
+    /// (`EdgeRevealLayerMotion`). Nil for a floating card. Read after the canvas is fitted.
+    private func edgeRevealGeometry(in window: NSWindow)
+        -> (view: NSView, pivot: CGPoint, sliver: CGSize, sideways: Bool)? {
+        let position = CommandBarOpenSession.shared.position
+        let anchor = position.anchor
+        guard !anchor.isFloating, let view = window.contentView else { return nil }
+        let surfaceSize = CommandBarRevealProgress.shared.surfaceSize
+        // The card sits flush in the canvas at its hugged edge, slid by the pointer offset
+        // (`ContentView` places it the same way), so this is the point its edge-anchor lands on.
+        let pivot = EdgeRevealLayerMotion.pivot(
+            unit: CommandBarLayout.revealAnchorUnitPoint(for: anchor), canvas: view.bounds.size,
+            offset: commandBarPointerOffset(position: position, pointer: CommandBarOpenSession.shared.pointer,
+                                            surfaceSize: surfaceSize)
+        )
+        return (view, pivot, CommandBarLayout.revealInitialScale(for: anchor, surfaceSize: surfaceSize),
+                CommandBarLayout.isCompact(anchor))
     }
 
     func hideCommandBar() {

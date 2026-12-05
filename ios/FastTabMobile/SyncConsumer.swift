@@ -227,10 +227,17 @@ public final class SyncConsumer: NSObject, ObservableObject {
         return reset
     }
 
-    /// iOS cannot read its own entitlements; the embedded profile tells. Xcode and
-    /// development builds carry one allowing a debugger (CloudKit Development);
-    /// TestFlight / App Store builds carry none or a distribution one (Production).
+    /// iOS cannot read its own entitlements. The build declares its environment in the
+    /// `FastTabCloudKitEnvironment` Info key, kept equal to the entitlement by
+    /// scripts/check-cloudkit-env.sh; iOS honours a Production entitlement even in an
+    /// Xcode build (unlike macOS). Without the key, the embedded profile decides.
+    /// Read once: the build's environment cannot change while it runs.
+    nonisolated static let cloudKitEnvironment = currentCloudKitEnvironment()
+
     nonisolated static func currentCloudKitEnvironment() -> CloudKitScope.Environment {
+        if let declared = Bundle.main.object(forInfoDictionaryKey: "FastTabCloudKitEnvironment") as? String {
+            return CloudKitScope.Environment(entitlementValue: declared)
+        }
         guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: url),
               let start = data.range(of: Data("<?xml".utf8)),

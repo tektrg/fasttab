@@ -48,6 +48,10 @@ public struct SyncedDevice: Identifiable, Codable, Hashable, Sendable {
     public let kind: SyncedDeviceKind
     /// See `SyncedDeviceCapability`. Empty for records from older builds.
     public let capabilities: [String]
+    /// Which iCloud database the publishing build believes it uses. Only `.development` is
+    /// ever written to CloudKit (see `cloudKitEnvironmentRecordKey`), so a record read back
+    /// with `nil` is Production or an older build.
+    public let cloudKitEnvironment: CloudKitScope.Environment?
 
     public init(
         id: String,
@@ -56,7 +60,8 @@ public struct SyncedDevice: Identifiable, Codable, Hashable, Sendable {
         lastSeenAt: Date = Date(),
         appVersion: String,
         kind: SyncedDeviceKind = .mac,
-        capabilities: [String] = []
+        capabilities: [String] = [],
+        cloudKitEnvironment: CloudKitScope.Environment? = nil
     ) {
         self.id = id
         self.name = name
@@ -65,6 +70,7 @@ public struct SyncedDevice: Identifiable, Codable, Hashable, Sendable {
         self.appVersion = appVersion
         self.kind = kind
         self.capabilities = capabilities
+        self.cloudKitEnvironment = cloudKitEnvironment
     }
 
     public func supports(_ capability: String) -> Bool { capabilities.contains(capability) }
@@ -72,7 +78,7 @@ public struct SyncedDevice: Identifiable, Codable, Hashable, Sendable {
     public var isMac: Bool { kind == .mac }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, modelName, lastSeenAt, appVersion, kind, capabilities
+        case id, name, modelName, lastSeenAt, appVersion, kind, capabilities, cloudKitEnvironment
     }
 
     /// Hand-written so caches saved before `kind` existed still load: the
@@ -87,6 +93,7 @@ public struct SyncedDevice: Identifiable, Codable, Hashable, Sendable {
         self.appVersion = try container.decode(String.self, forKey: .appVersion)
         self.kind = try container.decodeIfPresent(SyncedDeviceKind.self, forKey: .kind) ?? .legacyDefault
         self.capabilities = try container.decodeIfPresent([String].self, forKey: .capabilities) ?? []
+        self.cloudKitEnvironment = try container.decodeIfPresent(CloudKitScope.Environment.self, forKey: .cloudKitEnvironment)
     }
 }
 
@@ -97,6 +104,10 @@ extension SyncedDevice {
     static let kindRecordKey = "deviceKind"
     /// Additive field: old builds ignore it; a record without it supports nothing new.
     static let capabilitiesRecordKey = "capabilities"
+    /// Written ONLY for `.development`: Development creates fields on first save, but the
+    /// Production schema rejects a record carrying a field it has never been deployed with,
+    /// which would silently drop every heartbeat. Absent = Production (or an older build).
+    static let cloudKitEnvironmentRecordKey = "cloudKitEnvironment"
 
     /// Every field `init(from:)` reads: the `desiredKeys` a partial fetch
     /// must request to still decode a device.
@@ -117,6 +128,8 @@ extension SyncedDevice {
         self.appVersion = appVersion
         self.kind = SyncedDeviceKind(recordValue: record[Self.kindRecordKey] as? String)
         self.capabilities = record[Self.capabilitiesRecordKey] as? [String] ?? []
+        self.cloudKitEnvironment = (record[Self.cloudKitEnvironmentRecordKey] as? String)
+            .flatMap(CloudKitScope.Environment.init(rawValue:))
     }
 
     public func toRecord(zoneID: CKRecordZone.ID) -> CKRecord {
@@ -134,6 +147,9 @@ extension SyncedDevice {
         record[Self.kindRecordKey] = kind.rawValue as NSString
         // CloudKit rejects an empty list field, so an empty set is "absent".
         record[Self.capabilitiesRecordKey] = capabilities.isEmpty ? nil : capabilities as NSArray
+        if cloudKitEnvironment == .development {
+            record[Self.cloudKitEnvironmentRecordKey] = CloudKitScope.Environment.development.rawValue as NSString
+        }
         return record
     }
 }

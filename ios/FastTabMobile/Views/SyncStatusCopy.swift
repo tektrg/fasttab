@@ -87,9 +87,18 @@ enum SyncStatusCopy {
     private static let quietWindow: TimeInterval = heartbeatInterval * 5
     private static let oneDay: TimeInterval = 24 * 60 * 60
 
-    static func macFreshness(device: SyncedDevice?, now: Date = Date()) -> MacFreshness {
+    /// `ownEnvironment` is this build's iCloud database (`SyncConsumer.cloudKitEnvironment`).
+    /// When given, a silent Mac stamped with the other environment is reported as that, not
+    /// "offline", and "no Mac"/"offline" name the phone's environment so a mismatch is
+    /// visible. A Mac record without a stamp is Production (see `SyncedDevice`).
+    static func macFreshness(
+        device: SyncedDevice?,
+        ownEnvironment: CloudKitScope.Environment? = nil,
+        now: Date = Date()
+    ) -> MacFreshness {
+        let envSuffix = ownEnvironment.map { " · this iPhone: iCloud \(environmentName($0))" } ?? ""
         guard let device else {
-            return MacFreshness(text: "No Mac connected", tint: .secondary, isStale: true, isOffline: true)
+            return MacFreshness(text: "No Mac connected" + envSuffix, tint: .secondary, isStale: true, isOffline: true)
         }
 
         let elapsed = now.timeIntervalSince(device.lastSeenAt)
@@ -101,13 +110,27 @@ enum SyncStatusCopy {
         if elapsed < quietWindow {
             return MacFreshness(text: "Last seen \(age)", tint: .secondary, isStale: false)
         }
+        let macEnvironment = device.cloudKitEnvironment ?? .production
+        if let ownEnvironment, macEnvironment != ownEnvironment {
+            return MacFreshness(
+                text: "Mac is on a different iCloud environment (Mac: \(environmentName(macEnvironment)), "
+                    + "iPhone: \(environmentName(ownEnvironment)))",
+                tint: DS.Tint.destructive, isStale: true, isOffline: true)
+        }
         if elapsed < oneDay {
             // "May be" is not hedging for its own sake: asleep, quit and offline
             // are indistinguishable from here, and only one of them is worth
             // the user's attention.
             return MacFreshness(text: "Mac may be asleep — last seen \(age)", tint: DS.Tint.warning, isStale: true)
         }
-        return MacFreshness(text: "Mac offline — last seen \(age)", tint: DS.Tint.destructive, isStale: true, isOffline: true)
+        return MacFreshness(text: "Mac offline — last seen \(age)" + envSuffix, tint: DS.Tint.destructive, isStale: true, isOffline: true)
+    }
+
+    static func environmentName(_ environment: CloudKitScope.Environment) -> String {
+        switch environment {
+        case .development: return "Development"
+        case .production: return "Production"
+        }
     }
 
     // MARK: - Counts

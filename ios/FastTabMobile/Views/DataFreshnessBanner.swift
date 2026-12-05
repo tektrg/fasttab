@@ -26,7 +26,7 @@ public struct DataFreshnessBanner: View {
     }
 
     private var freshness: SyncStatusCopy.MacFreshness {
-        SyncStatusCopy.macFreshness(device: device)
+        SyncStatusCopy.macFreshness(device: device, ownEnvironment: SyncConsumer.cloudKitEnvironment)
     }
 
     /// Prefer the last proven round trip. `lastSyncedAt` (the cache's own write

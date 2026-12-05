@@ -21,7 +21,8 @@ extension SyncConsumer {
             name: deviceName,
             modelName: UIDevice.current.model,
             appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0",
-            lastSeenAt: publishedAt
+            lastSeenAt: publishedAt,
+            cloudKitEnvironment: Self.currentCloudKitEnvironment()
         )
         let record = Self.heartbeatRecord(for: device, serverRecord: ownDeviceServerRecord)
         pendingRecordsToSave[record.recordID] = record
@@ -71,7 +72,8 @@ extension SyncConsumer {
         name: String,
         modelName: String,
         appVersion: String,
-        lastSeenAt: Date
+        lastSeenAt: Date,
+        cloudKitEnvironment: CloudKitScope.Environment? = nil
     ) -> SyncedDevice {
         SyncedDevice(
             id: id,
@@ -79,7 +81,8 @@ extension SyncConsumer {
             modelName: modelName,
             lastSeenAt: lastSeenAt,
             appVersion: appVersion,
-            kind: .iphone
+            kind: .iphone,
+            cloudKitEnvironment: cloudKitEnvironment
         )
     }
 

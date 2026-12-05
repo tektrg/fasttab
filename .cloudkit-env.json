@@ -1,0 +1,9 @@
+{"checks": [
+  {"path": "ios/project.yml", "regex": "^\\s*com\\.apple\\.developer\\.icloud-container-environment:\\s*(\\S+)", "expect": "Production"},
+  {"path": "ios/project.yml", "regex": "^\\s*FastTabCloudKitEnvironment:\\s*(\\S+)", "expect": "Production"},
+  {"path": "ios/FastTabMobile/FastTabMobile.entitlements", "expect": "Production", "optional": true},
+  {"path": "ios/FastTabShare/FastTabShare.entitlements", "expect": "Production", "optional": true},
+  {"path": "ios/FastTabWidgets/FastTabWidgets.entitlements", "expect": "Production", "optional": true},
+  {"path": "ios/FastTabMobile/Info.plist", "plist_key": "FastTabCloudKitEnvironment", "expect": "Production", "optional": true},
+  {"path": "scripts/FastTab.entitlements", "expect": "Production"}
+]}

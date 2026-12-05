@@ -97,23 +97,37 @@ final class CommandBarRevealTrigger: ObservableObject {
     }
 }
 
-/// The bar's open/close progress (0 = collapsed sliver, 1 = full size): the ONE owner, driven by
-/// `AppState` itself rather than by a SwiftUI `onChange`. A freshly shown window spends its first
-/// SwiftUI passes on a heavy layout; an `onChange`-started spring began only after those (about
-/// 0.4 s after the window appeared), so the bar sat at the notch-sized sliver, then grew. Setting the
-/// target in the same turn as ordering the window front lets the first pass already carry the
-/// spring. A closed bar rests collapsed so that target is a real change.
+/// The bar's open/close motion: the ONE owner, driven by `AppState` in the same turn the window is
+/// ordered front / about to be ordered out (a SwiftUI `onChange` started it ~0.4 s late).
+///
+/// Edge and notch opens run on the window server (`EdgeRevealLayerMotion`): the whole spring is
+/// handed to Core Animation up front, so a busy main thread (disk, iCloud, the first heavy layout)
+/// can no longer park the bar at the notch-sized sliver on the way out or on the way back in
+/// (owner reports 2026-12-05). SwiftUI keeps the card at full size the whole time.
+/// A floating card has no edge to grow from; it keeps the SwiftUI fade-and-grow (`depth`/`spread`).
 @MainActor
 final class CommandBarRevealProgress: ObservableObject {
     static let shared = CommandBarRevealProgress()
 
-    @Published private(set) var depth: Double = 0
-    @Published private(set) var spread: Double = 0
-    /// False only while a hover open is growing: the heavy results list waits for the spring to land.
+    /// SwiftUI-driven progress: floating cards only. 1 for every edge/notch open.
+    @Published private(set) var depth: Double = 1
+    @Published private(set) var spread: Double = 1
+    /// False only while a hover open is growing: the heavy results list waits for the motion to land,
+    /// so the card's first layout is cheap and draws before the grow is over.
     @Published private(set) var contentMounted = true
-    /// Bumped by every call so a late hop or completion never undoes a newer motion.
+    /// Last laid-out card size, reported by `ContentView`; sizes the sliver of the next open.
+    var surfaceSize: CGSize = .zero
+    /// Bumped by every call so a late completion never undoes a newer motion.
     private var generation = 0
     private var isClosing = false
+
+    /// The edge motion in flight or held (window on screen), so the collapse retraces it.
+    private struct EdgeMotion {
+        let view: NSView
+        let pivot: CGPoint
+        let sliver: CGSize
+    }
+    private var edgeMotion: EdgeMotion?
 
     private init() {}
 
@@ -123,100 +137,115 @@ final class CommandBarRevealProgress: ObservableObject {
     }
 
     /// Full size now, no motion (shortcut / menu-bar opens, animation off, Reduce Motion).
-    func snapFull() {
-        generation += 1
-        isClosing = false
+    /// `edge`: where an edge-anchored bar would collapse into (view, pivot, sliver), so its close
+    /// still runs on the window server.
+    func snapFull(edge: (view: NSView, pivot: CGPoint, sliver: CGSize)? = nil) {
+        begin()
         mountContent()
         set(1)
+        edgeMotion = edge.map { EdgeMotion(view: $0.view, pivot: $0.pivot, sliver: $0.sliver) }
+        if let edge { EdgeRevealLayerMotion.reset(edge.view) }
     }
 
-    /// Grows out of the sliver in one continuous spring.
-    /// `gatesContent`: hold the results list back until the spring lands (edge/notch hover opens).
-    func open(gatesContent: Bool) {
-        generation += 1
-        isClosing = false
-        guard isAnimated else { mountContent(); return set(1) }
-        let current = generation
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { contentMounted = !gatesContent }
-        if EdgeRevealMotion.restsCollapsed(depth: depth, spread: spread) {
-            springOpen(generation: current)
+    /// Grows `view` (the window's root view) out of the hugged edge on the window server.
+    /// `pivot`: the canvas point the card grows from (top-left origin). `sliver`: start scale.
+    /// `sideways`: side edges and corners, where the depth spring runs horizontally.
+    func growFromEdge(view: NSView, pivot: CGPoint, sliver: CGSize, sideways: Bool) {
+        let wasCollapsing = isClosing && edgeMotion != nil
+        begin()
+        set(1)
+        guard isAnimated else {
+            edgeMotion = nil
+            EdgeRevealLayerMotion.reset(view)
+            mountContent()
             return
         }
-        // Not collapsed (first open, or the last close was instant): snap to the sliver, spring next turn.
-        set(0)
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.generation == current else { return }
-            self.springOpen(generation: current)
-        }
-    }
-
-    private func mountContent() {
-        guard !contentMounted else { return }
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { contentMounted = true }
-    }
-
-    /// One quicker spring back into the edge, then `completion` once the motion has really stopped
-    /// (`.removed`: a spring's logical end would cut its tail off). The bar stays collapsed.
-    func close(completion: @escaping @MainActor () -> Void) {
-        guard !isClosing else { return }   // a second dismiss path while one is running
-        isClosing = true
-        generation += 1
-        mountContent()
+        setContentMounted(false)
         let current = generation
-        guard isAnimated else { isClosing = false; return completion() }
-        withAnimation(.spring(duration: 0.24, bounce: 0), completionCriteria: .removed) {
-            depth = 0
-            spread = 0
-        } completion: { [weak self] in
-            guard let self, self.generation == current else { return }
-            self.isClosing = false
-            completion()
-        }
-    }
-
-    private func springOpen(generation current: Int) {
-        Breadcrumb.note("hover open: spring start")
-        withAnimation(CommandBarLayout.revealSpreadSpring) { spread = 1 }
-        // Mount the list when the depth spring is done (`.removed`: after its tail).
-        withAnimation(CommandBarLayout.revealDepthSpring, completionCriteria: .removed) {
-            depth = 1
-        } completion: { [weak self] in
+        edgeMotion = EdgeMotion(view: view, pivot: pivot, sliver: sliver)
+        Breadcrumb.note("hover open: grow start")
+        EdgeRevealLayerMotion.animate(
+            view, pivot: pivot,
+            from: wasCollapsing ? nil : sliver,   // reopened mid-collapse: turn around where it is
+            to: CGSize(width: 1, height: 1),
+            xSpring: sideways ? EdgeRevealMotion.depthSpringCurve : EdgeRevealMotion.spreadSpringCurve,
+            ySpring: sideways ? EdgeRevealMotion.spreadSpringCurve : EdgeRevealMotion.depthSpringCurve
+        ) { [weak self] in
             guard let self, self.generation == current else { return }
             Breadcrumb.note("hover open: content mount")
             self.mountContent()
         }
     }
 
+    /// Floating card: fades and grows in on SwiftUI springs (no edge to grow from).
+    func fadeIn() {
+        begin()
+        edgeMotion = nil
+        guard isAnimated else { return set(1) }
+        let current = generation
+        set(0)
+        // Next turn, so the window's first frame is drawn at the start state.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.generation == current else { return }
+            withAnimation(EdgeRevealMotion.spreadSpring) { self.spread = 1 }
+            withAnimation(EdgeRevealMotion.depthSpring) { self.depth = 1 }
+        }
+    }
+
+    /// One quicker spring back into the edge (from wherever the bar is now), then `completion`
+    /// (orders the window out). The motion runs on the window server, so it cannot stall half-way.
+    func close(completion: @escaping @MainActor () -> Void) {
+        guard !isClosing else { return }   // a second dismiss path while one is running
+        generation += 1
+        isClosing = true
+        mountContent()
+        let current = generation
+        let finish: @MainActor () -> Void = { [weak self] in
+            guard let self, self.generation == current else { return }
+            self.isClosing = false
+            completion()
+            // Window is off screen now: drop the held sliver so the next open starts clean.
+            if let motion = self.edgeMotion { EdgeRevealLayerMotion.reset(motion.view) }
+            self.edgeMotion = nil
+            self.set(1)
+        }
+        guard isAnimated else { return finish() }
+        if let motion = edgeMotion {
+            Breadcrumb.note("hide: collapse start")
+            EdgeRevealLayerMotion.animate(
+                motion.view, pivot: motion.pivot, to: motion.sliver,
+                xSpring: EdgeRevealMotion.dismissSpringCurve, ySpring: EdgeRevealMotion.dismissSpringCurve
+            ) { finish() }
+            return
+        }
+        // Floating card (SwiftUI path).
+        withAnimation(EdgeRevealMotion.dismissSpring, completionCriteria: .removed) {
+            depth = 0
+            spread = 0
+        } completion: { finish() }
+    }
+
+    private func begin() {
+        generation += 1
+        isClosing = false
+    }
+
+    private func mountContent() { setContentMounted(true) }
+
+    private func setContentMounted(_ value: Bool) {
+        guard contentMounted != value else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { contentMounted = value }
+    }
+
     private func set(_ value: Double) {
+        guard depth != value || spread != value else { return }
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             depth = value
             spread = value
         }
-    }
-}
-
-/// Arms the SwiftUI-native shrink-to-edge animation played on every dismiss
-/// (regardless of how the bar was opened, or which of the several dismiss
-/// paths — Escape, outside click, hover-away, picking a result — triggered
-/// it). `AppState.hideCommandBar()` fires this instead of ordering the window
-/// out directly, so the window stays on screen for the shrink; `ContentView`
-/// orders it out itself once the animation finishes, via
-/// `AppState.finishHidingAfterDismissAnimation()`.
-@MainActor
-final class CommandBarDismissTrigger: ObservableObject {
-    static let shared = CommandBarDismissTrigger()
-
-    @Published private(set) var token: Int = 0
-
-    private init() {}
-
-    func fire() {
-        token += 1
     }
 }

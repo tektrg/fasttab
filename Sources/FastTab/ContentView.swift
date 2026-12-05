@@ -27,10 +27,8 @@ struct ContentView: View {
     @ObservedObject var revealTrigger = CommandBarRevealTrigger.shared
     /// How this open was triggered + the pointer then (hover spot / shortcut): see `CommandBarOpenSession`.
     @ObservedObject var openSession = CommandBarOpenSession.shared
-    /// Reveal progress on the axis growing out of the anchored edge, and on the
-    /// axis spreading along it. 0 is the pre-reveal sliver, 1 is fully open;
-    /// each is driven by its own spring (see `CommandBarRevealProgress`).
-    /// Driven by `AppState` (`CommandBarRevealProgress`), not by this view.
+    /// SwiftUI reveal progress: moves for a floating card only. Edge/notch opens grow on the window
+    /// server instead (`CommandBarRevealProgress`, driven by `AppState`), so these stay at 1.
     @ObservedObject var reveal = CommandBarRevealProgress.shared
     var revealDepthProgress: Double { reveal.depth }
     var revealSpreadProgress: Double { reveal.spread }
@@ -751,6 +749,8 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Sizes the sliver of the next edge open (`AppState.edgeRevealGeometry`).
+            .onChange(of: surfaceSize, initial: true) { _, size in reveal.surfaceSize = size }
 
         let afterAppear: AnyView = AnyView(
             sizedSurface

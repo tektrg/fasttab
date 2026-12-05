@@ -70,7 +70,7 @@ export function ChiefCheckinsCard({ collapsible = false }: { collapsible?: boole
   const late = summaries.filter((s) => s.tone === "danger" || s.tone === "warn").length;
 
   return (
-    <section className="chief-checkins" style={{ padding: "8px 12px", borderBottom: "1px solid var(--line, rgba(128,128,128,.25))" }}>
+    <section className="chief-checkins" style={{ padding: "8px 12px", borderBottom: "1px solid var(--hair)" }}>
       <UnstyledButton
         aria-expanded={open}
         onClick={() => collapsible && setOpen((o) => !o)}

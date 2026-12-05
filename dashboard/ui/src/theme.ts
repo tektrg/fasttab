@@ -1,7 +1,8 @@
 import { createTheme, type CSSVariablesResolver } from "@mantine/core";
+import { indieTokens } from "@tektrg/design-tokens";
 
-// Mantine side of the AgentBar Remote design system. src/index.css owns the
-// tokens (:root + [data-mantine-color-scheme='dark']); this file only maps
+// Mantine side of the portfolio design system (@tektrg/design-tokens).
+// src/index.css aliases the --indie-* variables; this file only maps
 // Mantine onto them. Light by default, dark follows the OS
 // (MantineProvider defaultColorScheme="auto" in main.tsx).
 //
@@ -31,6 +32,8 @@ import { createTheme, type CSSVariablesResolver } from "@mantine/core";
 // Historical: the 2026-09-06/07 unreadable "+ New view" button was an
 // invalid `variant="dashed"` in ViewSwitcher.tsx (no --button-bg/-color at
 // all), not a theme problem — fixed by using variant="outline".
+const { light, dark } = indieTokens.color;
+
 export const theme = createTheme({
   fontFamily: "var(--sans)",
   fontFamilyMonospace: "var(--mono)",
@@ -38,19 +41,19 @@ export const theme = createTheme({
   primaryColor: "ink",
   primaryShade: { light: 6, dark: 8 },
   autoContrast: true,
-  black: "#0d0f14", // --ink (light)
+  black: light["text.primary"],
   colors: {
     ink: [
-      "#f1f3f7", // [0] --ink (dark)
-      "#eceef2", // [1] --sunken (light)
-      "#e2e4e9", // [2] --hair (light)
-      "#9aa0ad", // [3] --ink-4 (light)
-      "#c3c8d2", // [4] --ink-2 (dark)
-      "#6b7180", // [5] --ink-3 (light)
-      "#0d0f14", // [6] --ink (light)
-      "#3a3f4b", // [7] --ink-2 (light)
-      "#f1f3f7", // [8] --ink (dark)
-      "#0d0f14", // [9] --ink (light)
+      dark["text.primary"], // [0]
+      light["surface.sunken"], // [1]
+      light["border.default"], // [2]
+      light["text.faint"], // [3]
+      dark["text.secondary"], // [4]
+      light["text.muted"], // [5]
+      light["text.primary"], // [6]
+      light["text.secondary"], // [7]
+      dark["text.primary"], // [8]
+      light["text.primary"], // [9]
     ],
   },
   // Token radii: sm 6 · md 12 (buttons/inputs, the default) · lg 20

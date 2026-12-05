@@ -109,21 +109,41 @@ public final class IntelligenceCache: ObservableObject {
 
     public init(customFileURL: URL? = nil) {
         self.fileURL = customFileURL ?? AppGroupContainer.fileURL(forFileNamed: Self.cacheFileName)
-        loadFromDisk()
-    }
-
-    public func loadFromDisk() {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        do {
-            let data = try Data(contentsOf: fileURL)
-            self.state = try JSONDecoder().decode(CachedIntelligenceState.self, from: data)
-            logger.info("Loaded intelligence cache from disk: \(self.state.topicClusters.count) clusters, \(self.state.folderSuggestions.count) suggestions")
-        } catch {
-            logger.error("Failed to load intelligence cache: \(error.localizedDescription, privacy: .public)")
+        let url = fileURL
+        loadTask = Task { [weak self] in
+            let disk = await Task.detached(priority: .utility) { Self.readDisk(url) }.value
+            self?.finishLoading(disk)
         }
     }
 
+    // Read off main (UI-never-waits). A result computed before the file lands is newer: it wins.
+    private var loadTask: Task<Void, Never>?
+    private var isLoaded = false
+    private var changedBeforeLoad = false
+
+    /// Waits for the disk copy.
+    public func waitUntilLoaded() async { await loadTask?.value }
+
+    nonisolated private static func readDisk(_ url: URL) -> CachedIntelligenceState? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let logger = Logger(subsystem: "app.theindie.FastTab", category: "IntelligenceCache")
+        do {
+            let state = try JSONDecoder().decode(CachedIntelligenceState.self, from: Data(contentsOf: url))
+            logger.info("Loaded intelligence cache from disk: \(state.topicClusters.count) clusters, \(state.folderSuggestions.count) suggestions")
+            return state
+        } catch {
+            logger.error("Failed to load intelligence cache: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
+    private func finishLoading(_ disk: CachedIntelligenceState?) {
+        isLoaded = true
+        if changedBeforeLoad { saveToDisk() } else if let disk { state = disk }
+    }
+
     public func saveToDisk() {
+        guard isLoaded else { changedBeforeLoad = true; return }
         do {
             let dir = fileURL.deletingLastPathComponent()
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -135,11 +155,13 @@ public final class IntelligenceCache: ObservableObject {
     }
 
     public func updateState(_ newState: CachedIntelligenceState) {
+        if !isLoaded { changedBeforeLoad = true }
         self.state = newState
         saveToDisk()
     }
 
     public func clear() {
+        if !isLoaded { changedBeforeLoad = true }
         self.state = CachedIntelligenceState()
         saveToDisk()
     }

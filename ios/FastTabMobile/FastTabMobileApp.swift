@@ -102,7 +102,9 @@ public struct FastTabMobileApp: App {
             }
             // One way only: a reader-only phone that starts seeing a Mac becomes a companion.
             .onChange(of: localCache.state.connectedMac?.id) { oldMacID, newMacID in
-                guard oldMacID == nil, newMacID != nil, appMode.macAppeared() else { return }
+                // The disk copy landing (read off main at launch) is not a new Mac.
+                guard oldMacID == nil, let newMacID, newMacID != localCache.macIDOnDisk,
+                      appMode.macAppeared() else { return }
                 rootToast = "Mac found — Tabs added"
             }
             .task { await accountSession.restoreIfNeeded() }
@@ -148,7 +150,11 @@ public struct FastTabMobileApp: App {
                     return
                 }
                 #endif
-                presentOnboardingOnFirstLaunch()
+                // Needs the cached Mac, read off main: decide once the disk copy is in.
+                Task {
+                    await localCache.waitUntilLoaded()
+                    presentOnboardingOnFirstLaunch()
+                }
                 syncConsumer.start()
                 WidgetSnapshotPublisher.shared.start()
                 FocusCoordinator.shared.start()

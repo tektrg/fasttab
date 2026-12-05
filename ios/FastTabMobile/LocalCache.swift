@@ -96,25 +96,68 @@ public final class LocalCache: ObservableObject {
 
     public init(customFileURL: URL? = nil) {
         self.fileURL = customFileURL ?? AppGroupContainer.fileURL(forFileNamed: Self.cacheFileName)
-        loadFromDisk()
+        startLoading()
     }
 
-    public func loadFromDisk() {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            return
+    // MARK: - Loading (off main; UI-never-waits)
+
+    /// The disk read + decode runs off main (thousands of bookmarks can take seconds on a phone).
+    /// Until it lands, mutations apply at once (optimistic UI) and are journaled; the disk copy then
+    /// becomes the base and the journal is replayed on top, so a sync that arrived first still wins.
+    private var loadTask: Task<Void, Never>?
+    private var isLoaded = false
+    private var journaled: [(LocalCache) -> Void] = []
+    private var saveAfterLoad = false
+    /// The Mac the disk copy already knew: its arrival at load is not "a Mac appeared".
+    public private(set) var macIDOnDisk: String?
+
+    private func startLoading() {
+        let url = fileURL
+        loadTask = Task { [weak self] in
+            let disk = await Task.detached(priority: .userInitiated) { Self.readDisk(url) }.value
+            self?.finishLoading(disk)
         }
+    }
+
+    /// Waits for the disk copy (tests, and callers that must see it before acting).
+    public func waitUntilLoaded() async { await loadTask?.value }
+
+    nonisolated private static func readDisk(_ url: URL) -> CachedSyncState? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let logger = Logger(subsystem: "app.theindie.FastTab", category: "LocalCache")
         do {
-            let data = try Data(contentsOf: fileURL)
-            self.state = try JSONDecoder().decode(CachedSyncState.self, from: data)
-            logger.info("Loaded cache from disk: \(self.state.devices.count) devices, \(self.state.tabs.count) tabs, \(self.state.bookmarkBlobs.count) bookmark blobs, \(self.state.historySlices.count) history slices")
+            let state = try JSONDecoder().decode(CachedSyncState.self, from: Data(contentsOf: url))
+            logger.info("Loaded cache from disk: \(state.devices.count) devices, \(state.tabs.count) tabs, \(state.bookmarkBlobs.count) bookmark blobs, \(state.historySlices.count) history slices")
+            return state
         } catch {
             logger.error("Failed to load local cache: \(error.localizedDescription, privacy: .public)")
+            return nil
         }
+    }
+
+    private func finishLoading(_ disk: CachedSyncState?) {
+        guard !isLoaded else { return }
+        isLoaded = true
+        let replay = journaled
+        journaled = []
+        macIDOnDisk = disk?.connectedMac?.id
+        if let disk {
+            state = disk
+            replay.forEach { $0(self) }
+        }
+        if saveAfterLoad || !replay.isEmpty { saveAfterLoad = false; scheduleSave() }
+    }
+
+    /// Records a mutation made before the disk copy landed, to replay on top of it.
+    private func journal(_ op: @escaping (LocalCache) -> Void) {
+        if !isLoaded { journaled.append(op) }
     }
 
     public func saveToDisk() {
         pendingSaveTask?.cancel()
         pendingSaveTask = nil
+        // Never overwrite the file with a partial state before the disk copy is merged.
+        guard isLoaded else { saveAfterLoad = true; return }
         do {
             let dir = fileURL.deletingLastPathComponent()
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -148,6 +191,7 @@ public final class LocalCache: ObservableObject {
     /// for two-way pairing; those are dropped here so a phone can never become
     /// "the Mac".
     public func updateDevice(_ device: SyncedDevice) {
+        journal { $0.updateDevice(device) }
         guard device.isMac else { return }
         if let idx = state.devices.firstIndex(where: { $0.id == device.id }) {
             // An unchanged record (every poll re-delivers them) must not publish:
@@ -165,6 +209,7 @@ public final class LocalCache: ObservableObject {
     /// (Macs, tabs, bookmarks, history, stats) came from the old database and would show
     /// forever, since the new one never deletes it. Sent commands stay (the phone's own outbox).
     public func clearServerMirror() {
+        journal { $0.clearServerMirror() }
         let commands = state.sentCommands
         let deliveries = state.commandDeliveries
         state = CachedSyncState(sentCommands: commands, commandDeliveries: deliveries)
@@ -172,6 +217,7 @@ public final class LocalCache: ObservableObject {
     }
 
     public func removeDevice(id: String) {
+        journal { $0.removeDevice(id: id) }
         state.devices.removeAll { $0.id == id }
         state.tabs.removeAll { $0.deviceID == id }
         state.bookmarkBlobs.removeAll { $0.deviceID == id }
@@ -181,6 +227,7 @@ public final class LocalCache: ObservableObject {
     }
 
     public func updateTab(_ tab: SyncedTab) {
+        journal { $0.updateTab(tab) }
         if let idx = state.tabs.firstIndex(where: { $0.id == tab.id }) {
             // An unchanged record (every poll re-delivers them) must not publish:
             // each publish re-renders every screen observing the cache.
@@ -194,11 +241,13 @@ public final class LocalCache: ObservableObject {
     }
 
     public func removeTab(id: String) {
+        journal { $0.removeTab(id: id) }
         state.tabs.removeAll { $0.id == id }
         scheduleSave()
     }
 
     public func updateTabOrder(_ tabOrder: SyncedTabOrder) {
+        journal { $0.updateTabOrder(tabOrder) }
         if let idx = state.tabOrders.firstIndex(where: { $0.id == tabOrder.id }) {
             // An unchanged record (every poll re-delivers them) must not publish:
             // each publish re-renders every screen observing the cache.
@@ -212,11 +261,13 @@ public final class LocalCache: ObservableObject {
     }
 
     public func removeTabOrder(id: String) {
+        journal { $0.removeTabOrder(id: id) }
         state.tabOrders.removeAll { $0.id == id }
         scheduleSave()
     }
 
     public func updateBookmarkBlob(_ blob: SyncedBookmarkBlob) {
+        journal { $0.updateBookmarkBlob(blob) }
         if let idx = state.bookmarkBlobs.firstIndex(where: { $0.id == blob.id }) {
             state.bookmarkBlobs[idx] = blob
         } else {
@@ -227,11 +278,13 @@ public final class LocalCache: ObservableObject {
     }
 
     public func removeBookmarkBlob(id: String) {
+        journal { $0.removeBookmarkBlob(id: id) }
         state.bookmarkBlobs.removeAll { $0.id == id }
         scheduleSave()
     }
 
     public func removeBookmark(id: String) {
+        journal { $0.removeBookmark(id: id) }
         var modified = false
         for (idx, blob) in state.bookmarkBlobs.enumerated() {
             if blob.bookmarks.contains(where: { $0.id == id }) {
@@ -317,6 +370,7 @@ public final class LocalCache: ObservableObject {
         folderPath: [String],
         deviceID: String
     ) {
+        journal { $0.registerCreatedFolder(browserName: browserName, profileName: profileName, folderPath: folderPath, deviceID: deviceID) }
         guard !folderPath.isEmpty else { return }
         let pathString = folderPath.joined(separator: " / ")
         let targetBlobID = "\(deviceID)|\(browserName)|\(profileName)"
@@ -360,6 +414,7 @@ public final class LocalCache: ObservableObject {
     }
 
     public func updateHistorySlice(_ slice: SyncedHistorySlice) {
+        journal { $0.updateHistorySlice(slice) }
         if let idx = state.historySlices.firstIndex(where: { $0.id == slice.id }) {
             // An unchanged record (every poll re-delivers them) must not publish:
             // each publish re-renders every screen observing the cache.
@@ -373,6 +428,7 @@ public final class LocalCache: ObservableObject {
     }
 
     public func removeHistorySlice(id: String) {
+        journal { $0.removeHistorySlice(id: id) }
         state.historySlices.removeAll { $0.id == id }
         scheduleSave()
     }
@@ -380,6 +436,7 @@ public final class LocalCache: ObservableObject {
     // MARK: - Tab stats
 
     public func updateTabStats(_ stats: SyncedTabStats) {
+        journal { $0.updateTabStats(stats) }
         state.tabStats[stats.deviceID] = stats
         state.lastSyncedAt = Date()
         scheduleSave()
@@ -387,6 +444,7 @@ public final class LocalCache: ObservableObject {
 
     /// `recordName` is the deleted CloudKit record's name (`SyncedTabStats.recordName`).
     public func removeTabStats(recordName: String) {
+        journal { $0.removeTabStats(recordName: recordName) }
         let before = state.tabStats.count
         state.tabStats = state.tabStats.filter { $0.value.id != recordName }
         if state.tabStats.count != before { scheduleSave() }
@@ -398,6 +456,7 @@ public final class LocalCache: ObservableObject {
         _ command: SyncCommand,
         delivery: SyncCommandDelivery = .queuedLocally
     ) {
+        journal { $0.recordSentCommand(command, delivery: delivery) }
         if let idx = state.sentCommands.firstIndex(where: { $0.id == command.id }) {
             state.sentCommands[idx] = command
         } else {
@@ -415,6 +474,7 @@ public final class LocalCache: ObservableObject {
 
     /// CloudKit confirmed the upload; the change is now the Mac's problem.
     public func markCommandUploaded(id: String) {
+        journal { $0.markCommandUploaded(id: id) }
         advanceDelivery(to: .uploaded, forCommandID: id)
         scheduleSave()
     }
@@ -422,6 +482,7 @@ public final class LocalCache: ObservableObject {
     /// The upload was permanently rejected. The command is finished, but it
     /// never travelled — so the delivery step stays where it was.
     public func markCommandUndeliverable(id: String, reason: String) {
+        journal { $0.markCommandUndeliverable(id: id, reason: reason) }
         guard let idx = state.sentCommands.firstIndex(where: { $0.id == id }) else { return }
         state.sentCommands[idx].status = .refused
         state.sentCommands[idx].statusReason = reason
@@ -430,6 +491,7 @@ public final class LocalCache: ObservableObject {
     }
 
     public func updateCommandStatus(id: String, status: SyncCommandStatus, reason: String?, completedAt: Date?) {
+        journal { $0.updateCommandStatus(id: id, status: status, reason: reason, completedAt: completedAt) }
         guard let idx = state.sentCommands.firstIndex(where: { $0.id == id }) else { return }
         state.sentCommands[idx].status = status
         state.sentCommands[idx].statusReason = reason
@@ -441,12 +503,14 @@ public final class LocalCache: ObservableObject {
     }
 
     public func removeSentCommand(id: String) {
+        journal { $0.removeSentCommand(id: id) }
         state.sentCommands.removeAll { $0.id == id }
         discardOrphanedDeliveries()
         scheduleSave()
     }
 
     public func clearAllSentCommands() {
+        journal { $0.clearAllSentCommands() }
         state.sentCommands.removeAll()
         state.commandDeliveries.removeAll()
         scheduleSave()

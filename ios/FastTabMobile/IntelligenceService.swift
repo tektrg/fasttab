@@ -167,7 +167,14 @@ public final class IntelligenceService: ObservableObject {
     private var dismissedSuggestionIDs: Set<UUID> = []
 
     private init() {
-        restoreFromCache()
+        // Both caches are read off main at launch: hydrate once they are in, unless an
+        // analysis already produced fresher results.
+        Task { [weak self] in
+            await LocalCache.shared.waitUntilLoaded()
+            await IntelligenceCache.shared.waitUntilLoaded()
+            guard let self, !self.isProcessing, self.lastProcessedAt == nil else { return }
+            self.restoreFromCache()
+        }
     }
 
     // MARK: - Public Actions
@@ -268,6 +275,8 @@ public final class IntelligenceService: ObservableObject {
     // MARK: - Core Analysis Pipeline
 
     private func runAnalysis(force: Bool) async {
+        await LocalCache.shared.waitUntilLoaded()
+        await IntelligenceCache.shared.waitUntilLoaded()
         isProcessing = true
         lastErrorMessage = nil
         defer { isProcessing = false }

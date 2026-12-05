@@ -53,15 +53,17 @@ final class TabStatsCacheTests: XCTestCase {
         XCTAssertEqual(viewModel.tabs.openedByDay.map(\.value), [7])
     }
 
-    func testTabStatsRoundTripAndAreDroppedWithTheirMac() throws {
+    func testTabStatsRoundTripAndAreDroppedWithTheirMac() async throws {
         let cacheURL = temporaryCacheURL()
         defer { try? FileManager.default.removeItem(at: cacheURL) }
         let cache = LocalCache(customFileURL: cacheURL)
+        await cache.waitUntilLoaded()
         cache.updateTabStats(SyncedTabStats(deviceID: "mac-a", timeZoneID: "UTC", days: [TabDay(day: "2026-09-27", opened: 5)]))
         cache.updateTabStats(SyncedTabStats(deviceID: "mac-b", timeZoneID: "UTC", days: []))
         cache.saveToDisk()
 
         let reloaded = LocalCache(customFileURL: cacheURL)
+        await reloaded.waitUntilLoaded()
         XCTAssertEqual(reloaded.state.tabStats["mac-a"]?.days.first?.opened, 5)
 
         reloaded.removeTabStats(recordName: SyncedTabStats.recordName(deviceID: "mac-b"))

@@ -38,7 +38,7 @@ public final class LinkPreviewLoader {
     public func preview(for url: URL) async -> LinkPreview {
         #if DEBUG
         if AppStoreDemo.isEnabled, let image = AppStoreDemo.thumbnail(for: url) {
-            return LinkPreview(image: image)
+            return LinkPreview(image: image, snippetText: AppStoreDemo.excerpt(for: url))
         }
         #endif
         let key = url.absoluteString

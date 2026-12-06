@@ -210,6 +210,11 @@ enum AppStoreDemo {
         return UIImage(named: "demo-thumb-\(index)")
     }
 
+    /// Summary line for a demo article's card.
+    static func excerpt(for url: URL) -> String? {
+        articles.first { $0.url == url.absoluteString }?.excerpt
+    }
+
     /// The Read tab's Emerging lane: older demo bookmarks, as the real ranking would surface them.
     static func emergingItems() -> [EmergingItem] {
         [(5, "Reading", "Saved 6 weeks ago · matches ideas"), (4, "Travel", "Saved 2 months ago · matches travel"),

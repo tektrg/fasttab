@@ -35,6 +35,7 @@ public struct ReadingFeedCardView: View {
 
     @State private var preview: LinkPreview?
     @State private var isLoadingPreview: Bool = true
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Thumbnail shape: 16:10, wide enough for video frames, tall enough for article art.
     static let thumbnailAspectRatio: CGFloat = 16.0 / 10.0
@@ -88,48 +89,71 @@ public struct ReadingFeedCardView: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             onSelect()
         } label: {
-            // Vertical card: thumbnail on top, text below. Width comes from the parent
-            // carousel; the title always reserves two lines so cards in a row line up.
+            // Article card (X-article look): full-bleed hero that fades into the warm card fill,
+            // then source line, bold title, two-line summary. No image → title-first, no gap.
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear
-                    .aspectRatio(Self.thumbnailAspectRatio, contentMode: .fit)
-                    .overlay { thumbnailView }
-                    .clipped()
-                    .overlay(alignment: .bottom) { progressBar }
-                    .overlay(alignment: .topTrailing) { readCountChip }
+                if layout.variant == .hero {
+                    Color.clear
+                        .aspectRatio(Self.thumbnailAspectRatio, contentMode: .fit)
+                        .overlay { thumbnailView }
+                        .clipped()
+                        .overlay(alignment: .bottom) { heroFade }
+                        .overlay(alignment: .topTrailing) { readCountChip }
+                }
 
                 VStack(alignment: .leading, spacing: DS.Space.xs) {
-                    Text(displayTitle)
-                        .font(DS.Font.cardTitle)
-                        .foregroundStyle(.primary)
-                        .lineLimit(2, reservesSpace: true)
-                        .multilineTextAlignment(.leading)
+                    if let source = layout.source {
+                        HStack(spacing: DS.Space.xs) {
+                            FaviconView(url: url.absoluteString, fallbackTint: DS.Palette.articleCardSummary)
+                            Text(source)
+                                .font(DS.Font.meta)
+                                .foregroundStyle(DS.Palette.articleCardSummary)
+                                .lineLimit(1)
+                        }
+                    }
 
-                    Text(displaySubtitle)
-                        .font(DS.Font.meta)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    Text(displayTitle)
+                        .font(DS.Font.articleTitle)
+                        .foregroundStyle(.primary)
+                        .lineLimit(layout.titleLineLimit)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let summary = layout.summary {
+                        Text(summary)
+                            .font(DS.Font.articleSummary)
+                            .foregroundStyle(DS.Palette.articleCardSummary)
+                            .lineLimit(ArticleCardLayout.summaryLineLimit)
+                            .truncationMode(.tail)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     if !badgeText.isEmpty {
                         DSTag(badgeText, tint: badgeTint, systemImage: badgeIcon)
                             .padding(.top, DS.Space.xxs)
                     }
                 }
-                .padding(DS.Space.md)
+                .padding(.horizontal, DS.Space.lg)
+                .padding(.bottom, DS.Space.lg)
+                // Hero: the source line sits on the fade, like the reference card.
+                .padding(.top, layout.variant == .hero ? -DS.Space.lg : DS.Space.lg)
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+                // Reading progress along the card's bottom edge (both variants).
+                progressBar
             }
-            .background(DS.Palette.surface)
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+            .background(DS.Palette.articleCard)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.articleCard, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                    .strokeBorder(DS.Palette.hairline, lineWidth: 1)
+                RoundedRectangle(cornerRadius: DS.Radius.articleCard, style: .continuous)
+                    .strokeBorder(DS.Palette.articleCardBorder, lineWidth: 1)
             }
-            .dsShadow(.card)
-            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.articleCard, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityValue(ReadProgressText.line(progress: readingProgress, readCount: readCount) ?? "")
-        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: DS.Radius.articleCard, style: .continuous))
         .contextMenu {
             Button {
                 onSelect()
@@ -221,8 +245,28 @@ public struct ReadingFeedCardView: View {
         LinkPreview.cardTitle(storedTitle: title, preview: preview)
     }
 
-    private var displaySubtitle: String {
-        preview?.siteSubtitle ?? domain
+    private var layout: ArticleCardLayout {
+        ArticleCardLayout(
+            hasImage: preview?.image != nil,
+            isLoading: isLoadingPreview,
+            siteSubtitle: preview?.siteSubtitle,
+            domain: domain,
+            snippet: preview?.snippetText ?? subtitle,
+            isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+        )
+    }
+
+    /// Bottom of the hero melts into the card fill (same token), so there is no hard image edge.
+    private var heroFade: some View {
+        LinearGradient(
+            stops: [
+                .init(color: DS.Palette.articleCard.opacity(0), location: 0.45),
+                .init(color: DS.Palette.articleCard, location: 1),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .allowsHitTesting(false)
     }
 
     /// Reading progress: a thin accent strip along the bottom edge of the thumbnail.

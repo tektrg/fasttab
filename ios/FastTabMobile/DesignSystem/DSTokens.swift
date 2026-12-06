@@ -1,3 +1,4 @@
+import IndieDesignTokens
 import SwiftUI
 import UIKit
 
@@ -25,6 +26,13 @@ public enum DS {
         public static let surfaceMuted = dynamic(light: (0.890, 0.880, 0.870), dark: (0.135, 0.128, 0.122))
         /// 1pt card outlines and dividers drawn on a surface.
         public static let hairline = Color.primary.opacity(0.07)
+        /// Article card fill: the shared warm-neutral canvas (IndieTokens `surface.canvas`).
+        /// The hero image fades into this color, so both must be the same token.
+        public static let articleCard = IndieTokens.Surface.canvas.color
+        /// Article card outline (IndieTokens `border.default`).
+        public static let articleCardBorder = IndieTokens.Border.default.color
+        /// Article card summary text (IndieTokens `text.muted`).
+        public static let articleCardSummary = IndieTokens.Text.muted.color
 
         /// Floating toast pill.
         public static let toastBackground = Color.black.opacity(0.85)
@@ -107,6 +115,8 @@ public enum DS {
         public static let lg: CGFloat = 16
         /// Hero cards: Random deck, Tab Switcher.
         public static let xl: CGFloat = 24
+        /// Article card (Read tab): IndieTokens `radius.xl`.
+        public static let articleCard: CGFloat = IndieTokens.Radius.xl
     }
 
     // MARK: - Type
@@ -119,6 +129,10 @@ public enum DS {
         public static let sectionTitle = SwiftUI.Font.title3.weight(.bold)
         /// Card title, prominent row title.
         public static let cardTitle = SwiftUI.Font.subheadline.weight(.semibold)
+        /// Article card headline: large and bold, like an X article card.
+        public static let articleTitle = SwiftUI.Font.headline.weight(.bold)
+        /// Article card summary under the headline.
+        public static let articleSummary = SwiftUI.Font.subheadline
         public static let body = SwiftUI.Font.body
         /// Secondary line under a title: domain, author, subtitle.
         public static let meta = SwiftUI.Font.caption

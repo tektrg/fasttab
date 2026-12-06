@@ -113,7 +113,7 @@ describe("CardMenu reach items", () => {
       <CardMenu row={row} onToast={() => {}} onDone={() => {}} />,
     );
     const target = [...host.querySelectorAll("button")].find(
-      (b) => b.textContent === "⋯",
+      (b) => (b.getAttribute("aria-label") ?? "").startsWith("Actions for"),
     )!;
     await act(async () => {
       target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -143,7 +143,7 @@ describe("CardMenu reach items", () => {
       <CardMenu row={row} onToast={() => {}} onDone={() => {}} />,
     );
     const target = [...host.querySelectorAll("button")].find(
-      (b) => b.textContent === "⋯",
+      (b) => (b.getAttribute("aria-label") ?? "").startsWith("Actions for"),
     )!;
     await act(async () => {
       target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -168,7 +168,7 @@ describe("CardMenu reach items", () => {
       <CardMenu row={row} onToast={() => {}} onDone={() => {}} />,
     );
     const target = [...host.querySelectorAll("button")].find(
-      (b) => b.textContent === "⋯",
+      (b) => (b.getAttribute("aria-label") ?? "").startsWith("Actions for"),
     )!;
     await act(async () => {
       target.dispatchEvent(new MouseEvent("click", { bubbles: true }));

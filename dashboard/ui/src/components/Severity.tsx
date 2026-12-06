@@ -1,4 +1,5 @@
 import { Badge } from "@mantine/core";
+import { Icon } from "../ui/Icon";
 
 /** Severity badges. The `kind-*` / `st-*` colour vocabulary predates Mantine
  *  and encodes real meaning (blocked = red, question = blue, …) — every
@@ -69,7 +70,7 @@ export function MachineBadge({
           className="small st-machine-dup"
           title={`Same agent session is also live as ${dup} on another machine — both rows are kept, never merged (R6)`}
         >
-          ⚠ dup
+          <Icon name="warning" size="xs" tone="warn" /> dup
         </span>
       )}
     </span>

@@ -6,6 +6,7 @@ import { ensureNotiPerm } from "../alerts";
 import { KindBadge } from "./Severity";
 import { MarkdownInline } from "./Markdown";
 import { PanelessPrompt } from "./HookRequestCard";
+import { Icon } from "../ui/Icon";
 
 // Phase 5: display-only box for the hook's question preview. Plain text, NO
 // buttons, NO Confirm — the hook copy comes from raw tool input and can never
@@ -19,7 +20,7 @@ function PreviewBox({ p }: { p: QuestionPreview }) {
     return (
       <Paper withBorder radius="xl" shadow="sm" p="xs" style={{ margin: 8 }} className="appr-card">
         <Button variant="subtle" size="compact-sm" onClick={() => setExpanded(true)}>
-          Preview ▸
+          Preview <Icon name="forward" size="sm" />
         </Button>
       </Paper>
     );
@@ -39,9 +40,10 @@ function PreviewBox({ p }: { p: QuestionPreview }) {
           variant="subtle"
           size="compact-xs"
           title="collapse"
+          aria-label="collapse"
           onClick={() => setExpanded(false)}
         >
-          ▴
+          <Icon name="collapse" size="sm" />
         </Button>
       </Group>
       <Text mb="xs"><MarkdownInline text={p.question} /></Text>
@@ -96,7 +98,7 @@ function QuestionBox({
     return (
       <Paper withBorder radius="xl" shadow="sm" p="xs" style={{ margin: 8 }}>
         <Button variant="subtle" size="compact-sm" onClick={() => setExpanded(true)}>
-          Answer here ▸
+          Answer here <Icon name="forward" size="sm" />
         </Button>
       </Paper>
     );
@@ -188,9 +190,10 @@ function QuestionBox({
           variant="subtle"
           size="compact-xs"
           title="collapse"
+          aria-label="collapse"
           onClick={() => setExpanded(false)}
         >
-          ▴
+          <Icon name="collapse" size="sm" />
         </Button>
       </Group>
       {shown.context ? (
@@ -211,7 +214,7 @@ function QuestionBox({
                 variant={selected.includes(o.index) ? "filled" : "outline"}
               >
                 {o.index}. {o.label}
-                {o.checked ? " ✓" : ""}
+                {o.checked ? <> <Icon name="allow" size="xs" /></> : null}
               </Chip>
               {optDesc(o) ? (
                 <Text size="xs" c="dimmed">

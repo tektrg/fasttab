@@ -4,6 +4,7 @@ import {
   ZOOM_STEP, fitView, panBy, svgSize, wheelPixels, wheelZoomFactor, zoomAt,
   type Size, type View,
 } from "./mermaidZoom";
+import { Icon } from "../ui/Icon";
 
 /**
  * Fullscreen pan/zoom viewer for one rendered mermaid diagram. Lazy-loaded by
@@ -267,7 +268,7 @@ export default function MermaidZoomOverlay({
         <span className="mmz-pct" aria-live="polite">{pct}%</span>
         <button type="button" aria-label="Zoom in" onClick={() => zoomCenter(ZOOM_STEP)}>+</button>
         <button type="button" aria-label="Fit to screen" onClick={fit}>fit</button>
-        <button type="button" aria-label="Close diagram" ref={closeRef} onClick={() => onCloseRef.current()}>×</button>
+        <button type="button" aria-label="Close diagram" ref={closeRef} onClick={() => onCloseRef.current()}><Icon name="close" size="md" /></button>
       </div>
     </div>,
     document.body,

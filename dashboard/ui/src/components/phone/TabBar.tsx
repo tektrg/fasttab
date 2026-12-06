@@ -1,18 +1,8 @@
-import type { ReactNode } from "react";
+import { Icon, type IconName } from "../../ui/Icon";
 import { useKeyboardOpen } from "../../hooks/useKeyboardOpen";
 import type { PhoneTab } from "./phoneModel";
 
-const ICONS: Record<PhoneTab, ReactNode> = {
-  inbox: <path d="M4 13l2-7h12l2 7v5H4v-5zm0 0h5a3 3 0 006 0h5" />,
-  agents: <path d="M4 7h16M4 12h16M4 17h16" />,
-  feedback: <path d="M4 5h16v11H9l-5 4V5z" />,
-  settings: (
-    <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
-    </>
-  ),
-};
+const ICONS: Record<PhoneTab, IconName> = { inbox: "inbox", agents: "list", feedback: "feedback", settings: "settings" };
 
 const LABEL: Record<PhoneTab, string> = { inbox: "Inbox", agents: "Agents", feedback: "Feedback", settings: "Settings" };
 const ORDER: PhoneTab[] = ["inbox", "agents", "feedback", "settings"];
@@ -39,9 +29,7 @@ export function TabBar({ tab, onTab, inboxBadge, feedbackBadge = 0 }: { tab: Pho
           aria-label={ariaLabel(t)}
           onClick={() => onTab(t)}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {ICONS[t]}
-          </svg>
+          <Icon name={ICONS[t]} size="xl" bold={t === tab} />
           <span aria-hidden="true">{LABEL[t]}</span>
           {(badge[t] ?? 0) > 0 && <span className="phone-tabbar__badge" aria-hidden="true">{badge[t]}</span>}
         </button>

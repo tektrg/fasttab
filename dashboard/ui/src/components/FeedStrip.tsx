@@ -1,6 +1,7 @@
 import { Alert, Badge } from "@mantine/core";
 import { FEED_ORDER, type FeedName, type FullState } from "../types";
 import { fmtAge } from "../api";
+import { Icon } from "../ui/Icon";
 
 export function FeedStrip({ state }: { state: FullState }) {
   return (
@@ -10,7 +11,7 @@ export function FeedStrip({ state }: { state: FullState }) {
           <Alert
             color="red"
             variant="filled"
-            title="⛔ MACHINES CONFIG BROKEN — .claude/dashboard-machines.json"
+            title={<><Icon name="blocked" size="md" bold /> MACHINES CONFIG BROKEN — .claude/dashboard-machines.json</>}
             style={{ margin: "10px 16px" }}
           >
             {state.feeds.machinesConfigError} — remote-machine rows are
@@ -27,7 +28,7 @@ export function FeedStrip({ state }: { state: FullState }) {
               key={name}
               color="red"
               variant="filled"
-              title={`⛔ FEED BROKEN — ${name}`}
+              title={<><Icon name="blocked" size="md" bold /> FEED BROKEN — {name}</>}
               style={{ margin: "10px 16px" }}
             >
               {f.lastSuccessTs
@@ -51,12 +52,11 @@ export function FeedStrip({ state }: { state: FullState }) {
               className={f.broken ? "bad" : "ok"}
             >
               {name}{" "}
-              {f.warming
-                ? "◌ warming up"
-                : (f.broken ? "✖ BROKEN " : "●") +
-                  " " +
-                  fmtAge(f.ageSec) +
-                  " ago"}
+              {f.warming ? (
+                <><Icon name="loading" size="xs" /> warming up</>
+              ) : (
+                <>{f.broken ? <><Icon name="error" size="xs" /> BROKEN</> : "●"} {fmtAge(f.ageSec)} ago</>
+              )}
             </Badge>
           );
         })}

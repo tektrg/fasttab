@@ -11,6 +11,7 @@ import {
   type ChiefEntry,
   type ChiefPace,
 } from "../chiefCheckins";
+import { Icon } from "../ui/Icon";
 
 const POLL_MS = 30_000;
 
@@ -85,7 +86,7 @@ export function ChiefCheckinsCard({ collapsible = false }: { collapsible?: boole
         )}
         {collapsible && (
           <span aria-hidden="true" style={{ marginLeft: "auto" }}>
-            {open ? "▾" : "▸"}
+            <Icon name={open ? "expand" : "forward"} size="sm" />
           </span>
         )}
       </UnstyledButton>

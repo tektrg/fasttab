@@ -3,6 +3,7 @@ import { Loader } from "@mantine/core";
 import { fetchSessionHistory, fmtAge } from "../api";
 import type { BoardRow, SessionHistoryEntry } from "../types";
 import { Composer } from "./Composer";
+import { Icon } from "../ui/Icon";
 
 /** Everything the board ever sent this row, plus the box to send more.
  *
@@ -133,14 +134,14 @@ function Entry({ entry }: { entry: SessionHistoryEntry }) {
         {entry.status === "sent" && (
           <span className="rp-msg-ok" title="sent — it arrived in the pane">
             {" "}
-            ✓
+            <Icon name="allow" size="xs" tone="run" />
           </span>
         )}
       </div>
       <div className="rp-msg-text">{entry.text ?? ""}</div>
       {entry.status === "queued" && (
         <div className="rp-msg-queued">
-          ⏳ queued — lands when the turn ends. Do not re-send.
+          <Icon name="waiting" size="sm" /> queued — lands when the turn ends. Do not re-send.
         </div>
       )}
       {failed && (

@@ -15,6 +15,7 @@ import {
   type AgentFilter,
   type PhoneAgent,
 } from "./phoneModel";
+import { Icon } from "../../ui/Icon";
 
 const CHIPS: { id: AgentFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -94,7 +95,7 @@ export function AgentsTab({
           rightSection={
             query ? (
               <UnstyledButton aria-label="clear filter" onClick={() => setQuery("")} className="phone-search-clear">
-                ✕
+                <Icon name="close" size="md" />
               </UnstyledButton>
             ) : null
           }
@@ -124,7 +125,7 @@ export function AgentsTab({
                 >
                   <span>{s.title}</span>
                   <span className="phone-section-head__count">{s.rows.length}</span>
-                  <span className="phone-section-head__chev" aria-hidden="true">{closed ? "▸" : "▾"}</span>
+                  <span className="phone-section-head__chev" aria-hidden="true"><Icon name={closed ? "forward" : "expand"} size="sm" /></span>
                 </UnstyledButton>
                 {!closed && <div className="phone-section-body">{s.rows.map(row)}</div>}
               </section>

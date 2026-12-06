@@ -13,6 +13,7 @@ import { MEMORY_CAVEAT, fmtCtx, fmtMem } from "../sessionActions";
 import { MachineBadge, StateBadge } from "./Severity";
 import { CardMenu } from "./CardMenu";
 import { screenClassOf, stClassOf } from "./stateClasses";
+import { Icon } from "../ui/Icon";
 
 /** One shared editable cell for BOTH the board table and the agent table.
  *  Enter saves, Escape cancels, blur saves, Tab saves and moves to the next
@@ -129,7 +130,7 @@ export function DerivedCell({
     cls = "derived-cell small";
     content = (
       <a className="link" href={value} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-        open ↗
+        open <Icon name="open" size="xs" />
       </a>
     );
   }

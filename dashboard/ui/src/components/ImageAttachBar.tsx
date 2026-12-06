@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { MAX_IMAGES, type PendingImage } from "../imageAttachments";
 import { IconButton } from "../ui/IconButton";
+import { Icon } from "../ui/Icon";
 
 /** Attach button (file picker / camera on the phone) + thumbnails with remove.
  *  `compact` (phone composer) leaves the button to `AttachImageButton` next to
@@ -22,7 +23,7 @@ export function AttachImageButton({
   return (
     <>
       <IconButton aria-label="attach image" disabled={disabled || count >= MAX_IMAGES} onClick={() => input.current?.click()}>
-        <span aria-hidden="true">📎</span>
+        <Icon name="attach" size="lg" />
       </IconButton>
       <input
         ref={input}
@@ -69,7 +70,7 @@ export function ImageAttachBar({
           disabled={disabled || images.length >= MAX_IMAGES}
           onClick={() => input.current?.click()}
         >
-          📎 Image
+          <Icon name="attach" size="sm" /> Image
         </button>
       )}
       {!compact && (
@@ -90,7 +91,7 @@ export function ImageAttachBar({
         <span key={img.key} className="image-attach-thumb">
           <img src={img.url} alt="attached" />
           <button type="button" aria-label="remove image" disabled={disabled} onClick={() => onRemove(img.key)}>
-            ×
+            <Icon name="close" size="xs" />
           </button>
         </span>
       ))}

@@ -2,6 +2,7 @@ import { Button } from "@mantine/core";
 import type { AgentRow } from "../types";
 import { openInClaudeLink } from "../openInClaude";
 import { IconButton } from "../ui/IconButton";
+import { Icon } from "../ui/Icon";
 
 /** "Open in Claude" for a Claude Desktop row (see `openInClaudeLink`);
  *  renders nothing for any other row. */
@@ -14,7 +15,7 @@ export function OpenInClaudeButton({
   row: Pick<AgentRow, "openUrl"> | null | undefined;
   size?: string;
   userAgent?: string;
-  /** Phone header: a 44px "↗" icon link, named by the label. */
+  /** Phone header: a 44px "open" icon link, named by the label. */
   icon?: boolean;
 }) {
   const link = openInClaudeLink(row, userAgent);
@@ -29,7 +30,7 @@ export function OpenInClaudeButton({
         aria-label={link.label}
         title={link.title}
       >
-        <span aria-hidden="true">↗</span>
+        <Icon name="open" size="lg" />
       </IconButton>
     );
   }

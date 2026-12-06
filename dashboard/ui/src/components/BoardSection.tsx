@@ -17,6 +17,7 @@ import { Kanban } from "./Kanban";
 import { RowPanel } from "./RowPanel";
 import { AddColumnModal } from "./ColumnMenus";
 import { MEMORY_CAVEAT } from "../sessionActions";
+import { Icon } from "../ui/Icon";
 
 /** The one row kind left after the work-item board was retired. Kept as a
  *  named constant (rather than inlined everywhere) because the API layer
@@ -162,7 +163,7 @@ export function BoardSection({
         <Alert
           color="red"
           variant="filled"
-          title="⛔ FEED BROKEN — board"
+          title={<><Icon name="blocked" size="md" bold /> FEED BROKEN — board</>}
           style={{ margin: "10px 12px 0" }}
         >
           {feed?.ageSec != null ? "last good " + fmtAge(feed.ageSec) + " ago" : "never succeeded"}

@@ -1,0 +1,11 @@
+/* Icons sit on the text baseline and never shrink in flex rows. Color = currentColor
+ * unless a status tone is set (status icons only; skill indie-design iconography). */
+.ui-icon { display: inline-block; flex-shrink: 0; vertical-align: -0.15em; }
+.ui-icon--need { color: var(--indie-status-need); }
+.ui-icon--ask { color: var(--indie-status-ask); }
+.ui-icon--run { color: var(--indie-status-run); }
+.ui-icon--warn { color: var(--indie-status-warn); }
+.ui-icon--park { color: var(--indie-status-park); }
+.ui-icon--spin { animation: ui-icon-spin 1s linear infinite; }
+@keyframes ui-icon-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ui-icon--spin { animation: none; } }

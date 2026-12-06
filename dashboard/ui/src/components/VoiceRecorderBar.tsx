@@ -1,5 +1,6 @@
 import { COUNTDOWN_FROM_MS, MAX_RECORDING_MS } from "../voice/useVoiceRecorder";
 import { formatClock } from "../voice/transcript";
+import { Icon } from "../ui/Icon";
 import type { VoiceInput } from "../voice/useVoiceInput";
 
 /** Mic button and the states after it: recording (timer, Stop, Cancel),
@@ -68,11 +69,5 @@ export function VoiceRecorderBar({ voice, disabled, compact }: { voice: VoiceInp
 }
 
 export function MicIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="9" y="3" width="6" height="12" rx="3" />
-      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-    </svg>
-  );
+  return <Icon name="mic" size="sm" />;
 }

@@ -31,6 +31,7 @@ import { AttachImageButton, ImageAttachBar } from "./ImageAttachBar";
 import { MicIcon, VoiceRecorderBar } from "./VoiceRecorderBar";
 import { ActionButton } from "../ui/ActionButton";
 import { IconButton } from "../ui/IconButton";
+import { Icon } from "../ui/Icon";
 import { useVoiceInput } from "../voice/useVoiceInput";
 import { appendTranscript } from "../voice/transcript";
 
@@ -511,7 +512,7 @@ export function Composer({
                 })
               }
             >
-              ×
+              <Icon name="close" size="sm" />
             </Button>
           )}
         </Text>
@@ -576,11 +577,12 @@ export function Composer({
             {report.map((r) => (
               <List.Item key={r.rowId}>
                 <strong>{r.label}</strong> —{" "}
+                {r.res.ok ? <Icon name="done" size="sm" tone="run" /> : <Icon name="error" size="sm" tone="need" />}{" "}
                 {r.res.ok
                   ? isQueued(r.res)
-                    ? `✓ queued — lands when the turn ends. Do not re-send.`
-                    : `✓ ${r.res.state ?? "sent"}`
-                  : `✗ ${r.res.error || r.res.reason || "?"}`}
+                    ? `queued — lands when the turn ends. Do not re-send.`
+                    : `${r.res.state ?? "sent"}`
+                  : `${r.res.error || r.res.reason || "?"}`}
               </List.Item>
             ))}
           </List>
@@ -599,13 +601,7 @@ export function Composer({
   );
 }
 
-/** ↵ (corner-down-left): the phone composer's "new line" button. */
+/** The phone composer's "new line" button glyph. */
 function NewlineIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20 4v7a4 4 0 0 1-4 4H4" />
-      <path d="M9 10l-5 5 5 5" />
-    </svg>
-  );
+  return <Icon name="newline" size="lg" />;
 }

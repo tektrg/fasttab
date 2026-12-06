@@ -10,6 +10,7 @@ import {
   sessionAction,
   type SessionActionName,
 } from "../sessionActions";
+import { Icon } from "../ui/Icon";
 
 /** Card menu entries: the unified End option (Stop agent → Close pane)
  *  plus Relaunch. Archive/unarchive render as one toggle row: whichever
@@ -180,10 +181,11 @@ export function CardMenu({
           variant="subtle"
           size="compact-xs"
           title={`Actions for ${rowLabel(row)}`}
+          aria-label={`Actions for ${rowLabel(row)}`}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          ⋯
+          <Icon name="more" size="md" />
         </Button>
       </Menu.Target>
       <Menu.Dropdown onClick={(e) => e.stopPropagation()}>

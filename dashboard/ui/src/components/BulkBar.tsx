@@ -12,6 +12,7 @@ import {
   type EndBulkEval,
   type SessionActionName,
 } from "../sessionActions";
+import { Icon } from "../ui/Icon";
 
 const BULK_VERBS: { name: SessionActionName | "end"; label: string; color: string }[] = [
   { name: "end", label: "End", color: "red" },
@@ -215,7 +216,7 @@ export function BulkBar({
           <List size="sm">
             {report.map((r) => (
               <List.Item key={r.rowId}>
-                <strong>{r.label}</strong> — {r.ok ? "✓ " : "✗ "}
+                <strong>{r.label}</strong> — {r.ok ? <Icon name="done" size="sm" tone="run" /> : <Icon name="error" size="sm" tone="need" />}{" "}
                 {r.detail}
               </List.Item>
             ))}

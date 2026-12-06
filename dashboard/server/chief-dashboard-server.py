@@ -2672,12 +2672,12 @@ function render(state) {
     const span = document.createElement('span');
     span.className = f.broken ? 'bad' : 'ok';
     span.textContent = name + ' ' +
-      (f.warming ? '◌ warming up' : (f.broken ? '✖ BROKEN ' : '●') + ' ' + fmtAge(f.ageSec) + ' ago');
+      (f.warming ? '◌ warming up' : (f.broken ? 'BROKEN ' : '●') + ' ' + fmtAge(f.ageSec) + ' ago');
     strip.appendChild(span);
     if (f.broken && !f.warming) {
       const b = document.createElement('div');
       b.className = 'banner';
-      b.innerHTML = '⛔ FEED BROKEN — ' + esc(name) +
+      b.innerHTML = 'FEED BROKEN — ' + esc(name) +
         '<span class="sub">' + (f.lastSuccessTs ? ('last good ' + fmtAge(f.ageSec) + ' ago') : 'never succeeded') +
         (f.error ? (' — ' + esc(f.error)) : '') + '</span>';
       banners.appendChild(b);
@@ -2818,7 +2818,7 @@ function render(state) {
       '<td class="small">' + esc(a.paneId || a.paneIdSanitized || '') + '</td>' +
       '<td class="small">' + fmtAge(a.hookSinceSec) + '</td>' +
       '<td class="wrap small">' + esc(a.cwd || '') + '</td>' +
-      '<td class="' + (a.disagree ? 'disagree' : 'agree') + '">' + esc(a.herdrStatus || '—') + (a.disagree ? ' ⚠' : '') + '</td>' +
+      '<td class="' + (a.disagree ? 'disagree' : 'agree') + '">' + esc(a.herdrStatus || '—') + (a.disagree ? ' (disagrees)' : '') + '</td>' +
       '</tr>';
   });
   ah += '</tbody></table>';
@@ -2849,7 +2849,7 @@ function render(state) {
       gh += '</tbody></table>';
       if (git.safeToDelete.length > 15) gh += '<div class="small" style="padding:4px 12px;">+' + (git.safeToDelete.length-15) + ' more</div>';
     }
-    gh += '<div class="small" style="padding:8px 12px; color:var(--amber);">⚑ "merged" is ancestry, not shipped — fe squash-merges via PR, so a shipped branch can read UNMERGED. Cross-check before deleting anything.</div>';
+    gh += '<div class="small" style="padding:8px 12px; color:var(--amber);">Note: "merged" is ancestry, not shipped — fe squash-merges via PR, so a shipped branch can read UNMERGED. Cross-check before deleting anything.</div>';
     gitBody.innerHTML = gh;
   }
 
@@ -2863,7 +2863,7 @@ function render(state) {
     let wh = '<table><thead><tr><th>BRANCH</th><th>REPO</th><th>AGE</th><th>AHEAD</th><th>DIRTY</th><th>OWNER STATE</th></tr></thead><tbody>';
     wts.forEach(w => {
       wh += '<tr' + (w.stale ? ' style="color:var(--amber)"' : '') + '>' +
-        '<td>' + esc(w.branch) + (w.stale ? ' ⚠ stale' : '') + (w.foreignLocation ? ' ⚠ foreign' : '') + '</td>' +
+        '<td>' + esc(w.branch) + (w.stale ? ' (stale)' : '') + (w.foreignLocation ? ' (foreign)' : '') + '</td>' +
         '<td class="small">' + esc(w.repo) + '</td>' +
         '<td class="small">' + esc(w.ageDays) + 'd</td>' +
         '<td class="small">' + esc(w.ahead) + '</td>' +

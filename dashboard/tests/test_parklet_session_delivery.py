@@ -131,7 +131,7 @@ text = w.sent[0][1]
 check("message is one line", "\n" in text or "\r" in text, False)
 check("message names the file", path in text, True)
 check("message names the title and tag", "Fix the paywall" in text and TAG in text, True)
-check("receipt comment", w.mcp.calls[-1], ("add_comment", {"id": ITEM, "body": "sent to side-chief"}))
+check("receipt comment", w.mcp.calls[-1], ("add_comment", {"id": ITEM, "body": "Sent to side-chief"}))
 rec = w.rec()
 check("record delivered, note dropped", (rec["state"], "note" in rec), ("delivered", False))
 check("dedupe: second event = duplicate", [r["result"] for r in w.deliver(name="item.tags.added")], ["duplicate"])

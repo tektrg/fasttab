@@ -48,7 +48,9 @@ struct FastTabRowMenuTests {
                 == ["Open in Safari", "Send to FastTab List & Close (⌘S)", "Pin Tab", "Copy URL"])
         #expect(titles(FastTabRowMenu.actions(for: slot(.ghost, pinned: true), bridge: nil))
                 == ["Reopen in Safari", "Unpin Tab", "Copy URL"])
-        #expect(titles(FastTabRowMenu.actions(for: slot(.browserFrozen), bridge: nil)) == ["Open Link", "Pin Tab", "Copy URL"])
+        // A frozen tab lives in a named browser: named like every other row ("Open Link" only without one).
+        #expect(titles(FastTabRowMenu.actions(for: slot(.browserFrozen), bridge: nil)) == ["Open in Safari", "Pin Tab", "Copy URL"])
+        #expect(titles(FastTabRowMenu.actions(for: slot(.browserFrozen, browser: ""), bridge: nil)) == ["Open Link", "Pin Tab", "Copy URL"])
         #expect(FastTabRowMenu.actions(for: slot(.live), bridge: nil).copyAction?.title == "Copy URL")
     }
 

@@ -91,6 +91,9 @@ targets:
       # Two-column card grid for the Highlights screen (FastTabMobile/Views/HighlightGalleryCard.swift).
       - package: IndieLibKit
         product: IndieGallery
+      # Shared portfolio design tokens (warm surfaces, borders), aliased in DesignSystem/DSTokens.swift.
+      - package: IndieLibKit
+        product: IndieDesignTokens
       - package: IndieLibKit
         product: IndieSearch
       # Anchored comment threads on highlights (FastTabMobile/Reader/ReaderCommentThreads.swift),

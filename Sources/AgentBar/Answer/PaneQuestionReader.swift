@@ -135,7 +135,7 @@ enum PaneQuestionReader {
     // MARK: - Options
 
     private static let optionRowPattern = try? NSRegularExpression(
-        pattern: #"^\s*(?:❯\s*)?(\d+)\.\s+(?:\[\s*([✔xX]?)\s*\]\s+)?(\S.*\S|\S)\s*$"#)
+        pattern: #"^\s*(?:❯\s*)?(\d+)\.\s+(?:\[\s*([✔xX]?)\s*\]\s+)?(\S.*\S|\S)\s*$"#)  // indie-design: allow (terminal glyphs Claude Code draws)
     private static let otherLabelPattern = try? NSRegularExpression(
         pattern: #"^\s*Type something\.?\s*$"#, options: .caseInsensitive)
     private static let submitRowPattern = try? NSRegularExpression(pattern: #"^\s*(?:❯\s*)?(?:Submit|Next)\s*$"#)
@@ -193,7 +193,7 @@ enum PaneQuestionReader {
     }
 
     private static func cleanedTitle(_ line: String) -> String {
-        let chrome = Set("─━│┃┌┐└┘├┤┬┴┼╭╮╰╯←→☐☒✔")
+        let chrome = Set("─━│┃┌┐└┘├┤┬┴┼╭╮╰╯←→☐☒✔")  // indie-design: allow (terminal glyphs Claude Code draws)
         let stripped = String(line.map { chrome.contains($0) ? " " : $0 })
         return collapsed(stripped.replacingOccurrences(of: "Submit", with: " ").trimmingCharacters(in: .whitespacesAndNewlines))
     }

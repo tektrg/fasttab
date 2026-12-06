@@ -175,6 +175,134 @@ def write_local_file(path, text):
     os.replace(tmp, path)
 
 
+# ── attachments (2026-12-06: a note's screenshot was dropped, only its text arrived) ──
+# Pictures come from parklet-mcp (get_item's image blocks, get_attachment for the ones it
+# skipped), so the agent-access privacy check stays Parklet's. They are downscaled copies
+# (Parklet sends at most ~1568 px). Other files: Parklet gives agents only their text.
+# Held in a spool under the config home until delivered (never in the JSON log), then written
+# to <note>.md's sibling folder <id>/ BEFORE the note, replacing whatever was there.
+
+SPOOL_DIR = "parklet-attachments"
+ATTACH_FILE_MAX = 10 * 1024 * 1024
+ATTACH_TOTAL_MAX = 25 * 1024 * 1024
+_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp",
+        "image/heic": "heic", "image/tiff": "tiff"}
+
+
+def _safe_name(name, limit=60):
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", str(name or ""))[:limit].strip("-.") or "file"
+
+
+def note_folder(note_file):
+    return note_file[:-3] if note_file.endswith(".md") else note_file + ".files"
+
+
+def replace_local_folder(folder, files):
+    """`files` = [(name, local source path)]; the folder ends up holding exactly those."""
+    import shutil
+    tmp = f"{folder}.{os.getpid()}.tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    if files:
+        os.makedirs(tmp)
+        for name, src in files:
+            shutil.copyfile(src, os.path.join(tmp, name))
+    shutil.rmtree(folder, ignore_errors=True)
+    if files:
+        os.replace(tmp, folder)
+
+
+def write_local_files(row, folder, files):
+    """Default `write_files`: this machine only (the server passes one that also reaches remotes)."""
+    replace_local_folder(folder, files)
+
+
+def _mb(n):
+    return f"{n / 1048576:.1f} MB"
+
+
+def collect_attachments(attachments, blocks, fetch_image, spool):
+    """Save a note's attachments into `spool` (emptied first). `blocks` = get_item's image blocks
+    in attachment order; `fetch_image(attachmentId)` -> one block or raises. Returns the manifest
+    [{name, mediaType, file|None, status: saved|text|skipped|missing|unavailable, why}]. Never raises
+    for one bad attachment."""
+    import base64
+    import shutil
+    shutil.rmtree(spool, ignore_errors=True)
+    manifest, total, blocks, n = [], 0, list(blocks or []), 0
+    for a in attachments if isinstance(attachments, list) else []:
+        if not isinstance(a, dict):
+            continue
+        n += 1
+        name, media = str(a.get("name") or "attachment"), str(a.get("mediaType") or "")
+        entry = {"name": name, "mediaType": media, "file": None}
+        image = a.get("image")
+        if isinstance(image, dict):
+            block, why = None, None
+            if image.get("included"):
+                block = blocks.pop(0) if blocks else None
+                why = None if block else "Parklet said it sent the picture, but it did not arrive"
+            else:
+                try:
+                    block = fetch_image(a.get("attachmentId"))
+                except Exception as e:
+                    why = f"could not fetch it from Parklet: {e}"[:200]
+            data = None
+            if isinstance(block, dict):
+                try:
+                    data = base64.b64decode(block.get("data") or "", validate=True)
+                except ValueError:
+                    why = "Parklet sent an unreadable picture"
+            if not data:
+                manifest.append(entry | {"status": "missing", "why": why or "no picture data"})
+                continue
+            if len(data) > ATTACH_FILE_MAX:
+                manifest.append(entry | {"status": "skipped",
+                                         "why": f"too big ({_mb(len(data))}; cap {_mb(ATTACH_FILE_MAX)})"})
+                continue
+            if total + len(data) > ATTACH_TOTAL_MAX:
+                manifest.append(entry | {"status": "skipped",
+                                         "why": f"note total cap {_mb(ATTACH_TOTAL_MAX)} reached"})
+                continue
+            mime = str(block.get("mimeType") or media)
+            fname = f"image-{n}.{_EXT.get(mime, 'png')}"
+            content, status = data, "saved"
+        else:
+            text = a.get("text")
+            if not isinstance(text, str) or not text.strip():
+                manifest.append(entry | {"status": "unavailable",
+                                         "why": "Parklet gives agents only a file's text and this one has none: open it in Parklet"})
+                continue
+            content = f"Text Parklet read from {name} (the original file is not available to agents: open it in Parklet)\n\n{text}\n".encode()
+            if total + len(content) > ATTACH_TOTAL_MAX:
+                manifest.append(entry | {"status": "skipped", "why": f"note total cap {_mb(ATTACH_TOTAL_MAX)} reached"})
+                continue
+            fname, status = f"file-{n}-{_safe_name(name)}.txt", "text"
+        os.makedirs(spool, exist_ok=True)
+        with open(os.path.join(spool, fname), "wb") as f:
+            f.write(content)
+        total += len(content)
+        manifest.append(entry | {"file": fname, "status": status, "why": None})
+    return manifest
+
+
+def format_attachments(manifest, folder):
+    if not manifest:
+        return []
+    lines = ["", f"Attachments ({len(manifest)}), saved in {folder}/ :"]
+    for m in manifest:
+        label = f"{_one_line(m['name'], 120)} ({m.get('mediaType') or '?'})"
+        path = os.path.join(folder, m["file"]) if m.get("file") else None
+        if m["status"] == "saved":
+            lines.append(f"- {label}: {path} (picture; Parklet sends a downscaled copy)")
+        elif m["status"] == "text":
+            lines.append(f"- {label}: text only, {path} (the original file: open it in Parklet)")
+        elif m["status"] == "missing":
+            lines.append(f"- {label}: MISSING, {m.get('why')}")
+        else:
+            lines.append(f"- {label}: not included, {m.get('why')}; open it in Parklet")
+    return lines
+
+
 def session_targets(sessions):
     """[{name, project, machines}] once per (name, project), sorted: the picker list."""
     by = {}
@@ -289,8 +417,9 @@ def _one_line(text, limit=120):
     return text if len(text) <= limit else text[:limit - 1] + "…"
 
 
-def format_note(note, tag, chief):
-    """The inbox message: title, date, tags, full text (+ URL when the note has one)."""
+def format_note(note, tag, chief, folder=None):
+    """The inbox message: title, date, tags, full text (+ URL when the note has one), then its
+    attachments (when `folder`, the note's sibling folder on the target, is given)."""
     title = _one_line(note.get("title") or "(untitled)", 200)
     tags = note.get("tags") if isinstance(note.get("tags"), list) else []
     lines = [f"Parklet note for chief {chief} (tagged {tag})",
@@ -301,6 +430,8 @@ def format_note(note, tag, chief):
     if note.get("url"):
         lines.append(f"URL: {note['url']}")
     lines += ["", str(note.get("body") or "").rstrip()]
+    if folder:
+        lines += format_attachments(note.get("attachments") or [], folder)
     return "\n".join(lines) + "\n"
 
 
@@ -402,20 +533,25 @@ class McpClient:
         return [t.get("name") for t in self._request("tools/list", {}).get("tools") or []]
 
     def call(self, name, arguments):
+        return self.call_full(name, arguments)[0]
+
+    def call_full(self, name, arguments):
+        """(structured result dict, [image content blocks in order])."""
         result = self._request("tools/call", {"name": name, "arguments": arguments})
+        images = [c for c in result.get("content") or [] if isinstance(c, dict) and c.get("type") == "image"]
         if result.get("isError"):
             text = " ".join(c.get("text", "") for c in result.get("content") or [] if isinstance(c, dict))
             raise McpError(text.strip() or f"{name} failed")
         data = result.get("structuredContent")
         if isinstance(data, dict):
-            return data
+            return data, images
         for c in result.get("content") or []:
             if isinstance(c, dict) and c.get("type") == "text":
                 try:
-                    return json.loads(c["text"])
+                    return json.loads(c["text"]), images
                 except ValueError:
                     pass
-        return {}
+        return {}, images
 
 
 def probe(mcp_factory, helper):
@@ -450,7 +586,7 @@ class Deliverer:
 
     def __init__(self, mappings, log, chiefs, chief_state, wake, mcp_factory, helper,
                  inbox=post_inbox, now=time.time, tz=None, sessions=lambda: [], send=None,
-                 write_note=None, attempt_lock=None):
+                 write_note=None, attempt_lock=None, write_files=write_local_files, spool_root=None):
         self.mappings, self.log, self.chiefs = mappings, log, chiefs
         self.chief_state, self.wake, self.mcp_factory = chief_state, wake, mcp_factory
         self.helper, self.now, self.tz = helper, now, tz
@@ -459,6 +595,8 @@ class Deliverer:
         # Session kind: `sessions()` -> [{name, cwd, machine, rowId, busy}] (live rows);
         # `send(row, text)` -> the Send path's result dict; `write_note(row, path, text)` raises on failure.
         self.sessions, self.send, self.write_note = sessions, send, write_note
+        # `write_files(row, folder, [(name, local path)])`: the note's folder holds exactly these.
+        self.write_files, self.spool_root = write_files, spool_root
         self.attempt_lock = attempt_lock or threading.Lock()
 
     def handle_event(self, event):
@@ -483,7 +621,7 @@ class Deliverer:
                 out.append({"tag": tag, "result": "failed", "reason": str(e)[:300]})
         return out
 
-    def resend(self, item_id, tag, max_age=None):
+    def resend(self, item_id, tag, max_age=None, force=False):
         """Re-deliver one SKIPPED record through the normal path (the note is re-read from
         Parklet). {ok, state, error}: ok=False only when nothing was attempted (no record, no or
         disabled mapping); a record that is no longer skipped is a no-op (ok, its state)."""
@@ -491,7 +629,7 @@ class Deliverer:
             prev = self.log.get(item_id, tag)
         if not prev:
             return {"ok": False, "state": None, "error": f"no skipped note {item_id} for {tag}"}
-        if prev.get("state") != "skipped":
+        if prev.get("state") != "skipped" and not (force and prev.get("state") in ("delivered", "failed")):
             return {"ok": True, "state": prev.get("state"), "error": prev.get("error")}
         if max_age is not None and self.now() - (prev.get("at") or 0) > max_age:
             return {"ok": False, "state": "skipped", "error": "older than the auto re-send window"}
@@ -501,7 +639,10 @@ class Deliverer:
         if not m.get("enabled", True):
             return {"ok": False, "state": "skipped", "error": f"mapping for {tag} is disabled: enable it first"}
         try:
-            self._deliver_session(item_id, tag, m) if "session" in m else self._deliver(item_id, tag, m)
+            if "session" in m:
+                self._deliver_session(item_id, tag, m, force=force)
+            else:
+                self._deliver(item_id, tag, m)
         except Exception as e:  # the record stays queued; the retry loop picks it up
             return {"ok": True, "state": "queued", "error": str(e)[:300]}
         with self.log.lock:
@@ -536,10 +677,22 @@ class Deliverer:
 
     # ── session kind ──
 
-    def _deliver_session(self, item_id, tag, m):
+    def _spool(self, item_id, tag):
+        if not self.spool_root:
+            return None
+        return os.path.join(self.spool_root, _safe_name(f"{item_id}-{tag}", 200))
+
+    def _drop_spool(self, rec):
+        import shutil
+        spool = self._spool(rec["itemId"], rec["tag"])
+        if spool:
+            shutil.rmtree(spool, ignore_errors=True)
+
+    def _deliver_session(self, item_id, tag, m, force=False):
+        """`force`: a re-send of a delivered note (edited since): re-read, replace its files."""
         with self.log.lock:
             prev = self.log.get(item_id, tag)
-            if prev and not _redeliverable(prev):
+            if prev and not _redeliverable(prev) and not (force and prev.get("state") in ("delivered", "failed")):
                 return {"tag": tag, "result": "duplicate"}
             rec = {"itemId": item_id, "tag": tag, "chief": m["session"], "project": m["project"],
                    "kind": "session", "state": "queued", "at": self.now(), "createdAt": self.now(),
@@ -553,10 +706,22 @@ class Deliverer:
             return self._finish(rec, "failed", "parklet-mcp not found")
         try:
             with self.mcp_factory(self.helper) as mcp:
-                note = mcp.call("get_item", {"id": item_id})
+                full = getattr(mcp, "call_full", None)
+                note, blocks = full("get_item", {"id": item_id}) if full else (mcp.call("get_item", {"id": item_id}), [])
+
+                def fetch_image(aid):
+                    if not full:
+                        raise McpError("this Parklet cannot send pictures")
+                    got = full("get_attachment", {"id": item_id, "attachmentId": aid})[1]
+                    return got[0] if got else None
+
+                spool = self._spool(item_id, tag) or tempfile.mkdtemp(prefix="parklet-att-")
+                manifest = collect_attachments(note.get("attachments"), blocks, fetch_image, spool)
         except Exception as e:
             return self._finish(rec, "failed", f"could not read the note: {e}"[:300])
         rec["note"] = {k: note.get(k) for k in ("id", "title", "createdAt", "tags", "url", "body")}
+        rec["note"]["attachments"] = manifest
+        rec["spool"] = spool
         with self.log.lock:
             self.log.put(rec)
         return self.attempt(rec)
@@ -573,6 +738,7 @@ class Deliverer:
     def _attempt(self, rec):
         if self.now() - (rec.get("createdAt") or rec.get("at") or 0) > QUEUE_MAX_AGE_SEC:
             rec.pop("note", None)
+            self._drop_spool(rec)
             return self._finish(rec, "failed", f"expired: {rec.get('error') or NOT_RUNNING} for "
                                                f"{QUEUE_MAX_AGE_SEC // 86400} days")
         if in_quiet_hours(self.now(), self.tz):
@@ -586,8 +752,16 @@ class Deliverer:
                 error = error or f"{rec['chief']} is busy: waits until idle"
                 continue
             path = note_path(row.get("cwd"), rec["itemId"])
+            folder = note_folder(path)
+            spool = rec.get("spool") or ""
+            files = [(m["file"], os.path.join(spool, m["file"])) for m in note.get("attachments") or [] if m.get("file")]
             try:
-                self.write_note(row, path, format_note(note, rec["tag"], rec["chief"]))
+                if any(not os.path.exists(src) for _, src in files):
+                    raise OSError("the saved attachments are gone from the spool: re-send the note")
+                # Always: a re-send with fewer files must not leave the old ones behind.
+                self.write_files(row, folder, files)
+                self.write_note(row, path, format_note(note, rec["tag"], rec["chief"],
+                                                       folder if note.get("attachments") else None))
             except Exception as e:
                 error = f"could not write the note file on {row.get('machine') or 'local'}: {e}"[:300]
                 continue
@@ -595,6 +769,9 @@ class Deliverer:
             if result.get("ok"):
                 rec.update(inboxWritten=True, woke=True)
                 rec.pop("note", None)
+                if rec.get("spool"):
+                    import shutil
+                    shutil.rmtree(rec.pop("spool"), ignore_errors=True)
                 return self._receipt(rec)
             error = (f"{rec['chief']} is busy: waits until idle" if result.get("needsConfirm")
                      else str(result.get("error") or result.get("reason") or "send refused")[:300])
@@ -649,12 +826,13 @@ PREFIX = "/api/parklet-chiefs"
 class Service:
     def __init__(self, config_home, chiefs, chief_state, wake, mcp_factory=McpClient,
                  find=find_helper, now=time.time, tz=None, sessions=lambda: [], send=None,
-                 write_note=None, spawn=None):
+                 write_note=None, spawn=None, write_files=write_local_files):
         self.store = MappingStore(os.path.join(config_home, MAPPINGS_FILE))
         self.log = DeliveryLog(os.path.join(config_home, DELIVERIES_FILE), now)
         self.chiefs, self.chief_state, self.wake = chiefs, chief_state, wake
         self.mcp_factory, self.find, self.now, self.tz = mcp_factory, find, now, tz
         self.sessions, self.send, self.write_note = sessions, send, write_note
+        self.write_files, self.spool_root = write_files, os.path.join(config_home, SPOOL_DIR)
         self.attempt_lock = threading.Lock()
         # Background runner for the auto re-send (tests pass a list.append to run jobs by hand).
         self.spawn = spawn or (lambda job: threading.Thread(target=job, name="parklet-resend", daemon=True).start())
@@ -664,7 +842,8 @@ class Service:
         return Deliverer(self.store, self.log, self.chiefs, self.chief_state, self.wake,
                          self.mcp_factory, self.find(), now=self.now, tz=self.tz,
                          sessions=self.sessions, send=self.send, write_note=self.write_note,
-                         attempt_lock=self.attempt_lock)
+                         attempt_lock=self.attempt_lock, write_files=self.write_files,
+                         spool_root=self.spool_root)
 
     def retry_pending(self):
         """Try every queued session record once (oldest first). Never raises."""
@@ -740,13 +919,14 @@ class Service:
         return out
 
     def resend(self, body):
-        """The Send button on a skipped row: no age limit."""
+        """The Send button on a skipped row: no age limit. `force: true` re-sends a delivered or
+        failed note too (edited after delivery: text and attachments are re-read and replaced)."""
         b = body if isinstance(body, dict) else {}
         item_id, tag = b.get("itemId"), b.get("tag")
         if not isinstance(item_id, str) or not item_id.strip() or len(item_id) > NAME_MAX \
                 or not isinstance(tag, str) or not TAG_RE.match(tag):
             return {"ok": False, "error": "body must be {itemId: str, tag: \"project/...\"}"}, 400
-        return self.deliverer().resend(item_id, tag), 200
+        return self.deliverer().resend(item_id, tag, force=b.get("force") is True), 200
 
     def test(self, body):
         tag = (body or {}).get("tag") if isinstance(body, dict) else None

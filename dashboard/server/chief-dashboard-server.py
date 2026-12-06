@@ -3964,9 +3964,26 @@ def _parklet_write_note(row, path, text):
         repo_root=REPO_ROOT, machines=MACHINES, timeout=30, args=(path, text))
 
 
+def _parklet_write_files(row, folder, files):
+    """The note's attachment folder holds exactly `files` [(name, local spool path)], on the
+    target's machine. Remote: clear the folder over the herdr ssh door, then one plain-ssh copy
+    per file (copy_file_over_ssh streams stdin, so no 128 KB argv cap)."""
+    machine = row.get("machine") or herdr_transport.LOCAL_MACHINE
+    if machine == herdr_transport.LOCAL_MACHINE:
+        parklet_chief.replace_local_folder(folder, files)
+        return
+    herdr_transport.remote_shell_text(
+        machine, 'set -e; rm -rf "$1"; if [ "$2" = 1 ]; then mkdir -p "$1"; fi',
+        repo_root=REPO_ROOT, machines=MACHINES, timeout=30, args=(folder, "1" if files else "0"))
+    cfg = MACHINES.get(machine)
+    for name, src in files:
+        herdr_transport.copy_file_over_ssh(cfg, src, folder, f"{folder}/{name}", timeout=120)
+
+
 PARKLET_CHIEFS = parklet_chief.Service(dashboard_config.CONFIG_HOME, _parklet_roster_chiefs,
                                        _parklet_chief_state, _parklet_wake, sessions=_parklet_sessions,
-                                       send=_parklet_send, write_note=_parklet_write_note)
+                                       send=_parklet_send, write_note=_parklet_write_note,
+                                       write_files=_parklet_write_files)
 # The plugin (a child of this server via app_hook_events) finds us through this.
 os.environ.setdefault("CHIEF_DASHBOARD_PORT", str(PORT))
 

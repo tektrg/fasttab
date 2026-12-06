@@ -38,6 +38,7 @@ import {
   OptionsModal,
   RenameColumnModal,
 } from "./ColumnMenus";
+import { Icon } from "../ui/Icon";
 
 const FILTER_OPS: ViewFilter["op"][] = [
   "is",
@@ -733,28 +734,32 @@ function HeaderMenu({
           <Menu.Item
             onClick={onToggleWrap}
             title="Wrap long text onto multiple lines (saved in this view)"
+            rightSection={wrapped ? <Icon name="allow" size="sm" /> : undefined}
           >
-            {wrapped ? "✓ Wrap text" : "Wrap text"}
+            Wrap text
           </Menu.Item>
           <Menu.Item
             onClick={onToggleSticky}
             title="Pin this column to the left while scrolling sideways (saved in this view)"
+            rightSection={stuck ? <Icon name="allow" size="sm" /> : undefined}
           >
-            {stuck ? "✓ Pin column left" : "Pin column left"}
+            Pin column left
           </Menu.Item>
           <Menu.Divider />
           <Menu.Label>Sort</Menu.Label>
           <Menu.Item
             disabled={sortEntry?.dir === "asc"}
             onClick={() => setSort("asc")}
+            rightSection={sortEntry?.dir === "asc" ? <Icon name="allow" size="sm" /> : undefined}
           >
-            ↑ Ascending{sortEntry?.dir === "asc" ? " ✓" : ""}
+            ↑ Ascending
           </Menu.Item>
           <Menu.Item
             disabled={sortEntry?.dir === "desc"}
             onClick={() => setSort("desc")}
+            rightSection={sortEntry?.dir === "desc" ? <Icon name="allow" size="sm" /> : undefined}
           >
-            ↓ Descending{sortEntry?.dir === "desc" ? " ✓" : ""}
+            ↓ Descending
           </Menu.Item>
           <Menu.Item disabled={!sortEntry} onClick={() => setSort(null)}>
             Clear sort
@@ -791,7 +796,7 @@ function HeaderMenu({
                 onPatch({ filters: (view.filters ?? []).filter((x) => x !== f) })
               }
             >
-              × {f.op}{" "}
+              <Icon name="close" size="xs" /> {f.op}{" "}
               {f.op === "is empty" || f.op === "is not empty"
                 ? ""
                 : formatFilterValue(f.value, prop)}
@@ -929,7 +934,7 @@ function LinksDetail({
         <span className="linkchip" key={s.id ?? s.label ?? ""}>
           {s.label ?? s.id} · {s.status} · {sourceBadge(s.source)}
           {s.source === "manual" && (
-            <button title="remove manual link" onClick={() => void unlink("session", s.id ?? "")}>×</button>
+            <button title="remove manual link" aria-label="remove manual link" onClick={() => void unlink("session", s.id ?? "")}><Icon name="close" size="xs" /></button>
           )}
         </span>
       ))}
@@ -939,7 +944,7 @@ function LinksDetail({
         <span className="linkchip">
           {links.branch.name} · {sourceBadge(links.branch.source)}
           {links.branch.source === "manual" && (
-            <button title="remove manual override" onClick={() => void unlink("branch", links.branch!.name ?? "")}>×</button>
+            <button title="remove manual override" aria-label="remove manual override" onClick={() => void unlink("branch", links.branch!.name ?? "")}><Icon name="close" size="xs" /></button>
           )}
         </span>
       ) : (
@@ -951,7 +956,7 @@ function LinksDetail({
         <span className="linkchip">
           {links.worktree.name} · {sourceBadge(links.worktree.source)}
           {links.worktree.source === "manual" && (
-            <button title="remove manual override" onClick={() => void unlink("worktree", links.worktree!.name ?? "")}>×</button>
+            <button title="remove manual override" aria-label="remove manual override" onClick={() => void unlink("worktree", links.worktree!.name ?? "")}><Icon name="close" size="xs" /></button>
           )}
         </span>
       ) : (

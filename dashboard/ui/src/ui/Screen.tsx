@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { useKeyboardOpen } from "../hooks/useKeyboardOpen";
+import { Icon } from "./Icon";
 import "./Screen.css";
 
 /** A full-screen phone screen pushed in from the right (iOS navigation
@@ -132,7 +133,7 @@ export function Screen({ open, onClose, title, header, children, footer }: Scree
     >
       <div className="ui-screen__head">
         <button type="button" className="ui-screen__back" aria-label="Back" onClick={onClose}>
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <Icon name="back" size="xl" bold />
         </button>
         {header ?? <h2 className="ui-screen__title">{title}</h2>}
       </div>

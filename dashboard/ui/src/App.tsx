@@ -14,6 +14,7 @@ import { initialTabFromUrl, useOpenTabRequests } from "./feedback/feedbackPush";
 import { ToastProvider } from "./ui/Toast";
 import { filterAgents, type SearchableAgent } from "./agentMatch";
 import type { NeedsYouRow } from "./types";
+import { Icon } from "./ui/Icon";
 
 function needsYouSearchable(n: NeedsYouRow): SearchableAgent {
   return { name: n.label, machine: "local", status: n.detail, latestLine: n.detail };
@@ -133,7 +134,7 @@ export default function App() {
           rightSection={
             query ? (
               <UnstyledButton aria-label="clear filter" onClick={() => setQuery("")}>
-                ✕
+                <Icon name="close" size="sm" />
               </UnstyledButton>
             ) : null
           }

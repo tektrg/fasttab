@@ -339,7 +339,7 @@ describe("Composer: multi-line + compact", () => {
       seen.add(progress(host) ?? "");
     }
     expect([...seen].some((s) => s.includes("switching to Sonnet") || s.includes("compacting"))).toBe(true);
-    expect(progress(host)).toBe("Compact done · back on Opus 5.5 · message sent×");
+    expect(progress(host)).toBe("Compact done · back on Opus 5.5 · message sent");
     const pollsBefore = calls.filter((c) => c.url.startsWith("/api/session/compact/")).length;
     await settle(80);
     expect(calls.filter((c) => c.url.startsWith("/api/session/compact/")).length).toBe(pollsBefore); // stopped

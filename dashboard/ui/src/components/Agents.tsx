@@ -11,6 +11,7 @@ import { AddColumnModal, DeleteColumnConfirm, OptionsModal, RenameColumnModal } 
 import { DerivedCell, EditableCell } from "./EditableCell";
 import { SessionButtons } from "./SessionActions";
 import { Composer } from "./Composer";
+import { Icon, type IconName } from "../ui/Icon";
 
 // BeautifulUI (06) Task Rows + (05) Tool Chips: every row carries a left
 // status spine + status icon (blocked red, question blue, working green
@@ -38,11 +39,11 @@ export function agentStatus(a: AgentRow): AgentStatus {
   return "idle";
 }
 
-const AGENT_ICON: Record<AgentStatus, string> = {
-  blocked: "⛔",
-  question: "?",
-  working: "●",
-  idle: "○",
+const AGENT_ICON: Record<AgentStatus, IconName> = {
+  blocked: "blocked",
+  question: "ask",
+  working: "running",
+  idle: "idle",
 };
 
 export function Agents({
@@ -115,7 +116,7 @@ export function Agents({
                 >
                   <td className="agent-spine" aria-hidden="true">
                     <span className={"agent-dot agent-dot-" + st} title={st}>
-                      {AGENT_ICON[st]}
+                      <Icon name={AGENT_ICON[st]} size="sm" />
                     </span>
                   </td>
                   {properties.map((property) => property.editable ? (

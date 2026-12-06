@@ -45,7 +45,7 @@ mac-sim run --label "fasttab: article card" -- bash -c '
     xcrun simctl terminate "$SIM_UDID" $BID 2>/dev/null || true
     xcrun simctl launch "$SIM_UDID" $BID -FastTabAppStoreDemo YES -FastTabDemoScreen read \
       -FastTabAppMode mac -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
-    sleep 8
+    sleep 14  # first launch after install shows the launch screen for a while
     xcrun simctl io "$SIM_UDID" screenshot "$OUT/$LOOK-$SIZE.png" >/dev/null 2>&1
   done
 '

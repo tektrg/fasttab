@@ -780,7 +780,7 @@ class Deliverer:
     def _receipt(self, rec):
         try:
             with self.mcp_factory(self.helper) as mcp:
-                mcp.call("add_comment", {"id": rec["itemId"], "body": f"sent to {rec['chief']}"})
+                mcp.call("add_comment", {"id": rec["itemId"], "body": f"Sent to {rec['chief']}"})
         except Exception as e:
             return self._finish(rec, "failed", f"sent, receipt comment failed: {e}"[:300])
         return self._finish(rec, "delivered")
@@ -812,7 +812,7 @@ class Deliverer:
             rec["woke"] = False  # the inbox message is already there; a lost wake is fine
         try:
             with self.mcp_factory(self.helper) as mcp:
-                mcp.call("add_comment", {"id": item_id, "body": f"sent to {chief}"})
+                mcp.call("add_comment", {"id": item_id, "body": f"Sent to {chief}"})
         except Exception as e:
             return self._finish(rec, "failed", f"delivered to the inbox, receipt comment failed: {e}"[:300])
         return self._finish(rec, "delivered")

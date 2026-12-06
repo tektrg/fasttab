@@ -44,7 +44,11 @@ final class NaturalVoiceStoreKitTests: XCTestCase {
     func testPurchaseBecomesACurrentEntitlementAndRefundRemovesIt() async throws {
         let products = try await Product.products(for: [NaturalVoiceAccess.monthlyID])
         let product = try XCTUnwrap(products.first)
-        let result = try await product.purchase()
+        // Same machine problem, other symptom: storekitd never answers and purchase() waits forever,
+        // hanging the whole suite (2026-12-06: held the shared simulator for 6.5 h). Bound it.
+        guard let result = try await Self.within(seconds: 30, { try await product.purchase() }) else {
+            throw XCTSkip("Local StoreKit did not answer the purchase within 30 s")
+        }
         // No person can tap Cancel here: userCancelled means SKTestSession lost control of storekitd
         // (its own log: "Error deleting all transactions", SKInternalErrorDomain 3), so dialogs stayed
         // on and the headless purchase sheet was dismissed. A machine problem, not an app bug.
@@ -65,4 +69,27 @@ final class NaturalVoiceStoreKitTests: XCTestCase {
         }
         XCTAssertTrue(afterRefund.isEmpty)
     }
+
+    /// The operation's value, or nil if it hasn't finished after `seconds`. Unstructured on purpose:
+    /// a task group would still wait for a purchase that ignores cancellation.
+    private static func within<T: Sendable>(seconds: Double, _ operation: @escaping @Sendable () async throws -> T) async throws -> T? {
+        let once = OnceBox()
+        return try await withCheckedThrowingContinuation { (cont: CheckedContinuation<T?, Error>) in
+            let work = Task {
+                do { let v = try await operation(); if once.claim() { cont.resume(returning: v) } }
+                catch { if once.claim() { cont.resume(throwing: error) } }
+            }
+            Task {
+                try? await Task.sleep(for: .seconds(seconds))
+                if once.claim() { work.cancel(); cont.resume(returning: nil) }
+            }
+        }
+    }
+}
+
+/// First caller wins; resumes a continuation exactly once.
+private final class OnceBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+    func claim() -> Bool { lock.lock(); defer { lock.unlock() }; if done { return false }; done = true; return true }
 }

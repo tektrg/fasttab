@@ -12,7 +12,11 @@ struct RoutedNoteBadgeView: View {
     var body: some View {
         if let newest = notes.first {
             HStack(spacing: 4) {
-                Text("📌 \(newest.text)")
+                Image(systemName: "pin.fill")
+                    .font(.avenir(size: 8, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(newest.text)
                     .font(.avenir(size: 10, weight: .medium))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -27,6 +31,8 @@ struct RoutedNoteBadgeView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Clear note")
+                .help("Clear note")
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 1)

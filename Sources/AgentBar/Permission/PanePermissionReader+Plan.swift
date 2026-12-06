@@ -92,5 +92,5 @@ extension PanePermissionReader {
     private static let planTitlePattern = pattern(#"^\s*Claude has written up a plan and is ready to execute\.\s*Would you like to proceed\?\s*$"#)
     private static let planFooterPathPattern = pattern(#"ctrl\+g to edit in Vim\s*·\s*(\S+\.md)\s*$"#)
     private static let planFooterPrefixPattern = pattern(#"ctrl\+g to edit in Vim\s*·\s*$"#)
-    private static let chromePattern = pattern(#"^[\s─-╿•■-◿✦✧✎✴⭘●○❯✻✔◼◻☢⏺]*$"#)
+    private static let chromePattern = pattern(#"^[\s─-╿•■-◿✦✧✎✴⭘●○❯✻✔◼◻☢⏺]*$"#)  // indie-design: allow (terminal glyphs Claude Code draws)
 }

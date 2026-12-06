@@ -230,10 +230,10 @@ enum PanePermissionReader {
     // MARK: - Patterns (the dashboard's own regular expressions)
 
     static let cursorOptionPattern = pattern(#"^\s*❯\s*(\d+)\.\s+"#)
-    private static let optionPattern = pattern(#"^\s*(?:❯\s*)?(\d+)\.\s+(?:\[\s*([✔xX]?)\s*\]\s+)?(\S.*\S|\S)\s*$"#)
+    private static let optionPattern = pattern(#"^\s*(?:❯\s*)?(\d+)\.\s+(?:\[\s*([✔xX]?)\s*\]\s+)?(\S.*\S|\S)\s*$"#)  // indie-design: allow (terminal glyphs Claude Code draws)
     private static let titlePattern = pattern(#"^\s*(Do you want to proceed\?|Would you like to proceed\?|Do you want to make this edit to .+\?|Do you want to (?:create|overwrite|write to) .+\?)\s*$"#)
     private static let submitRowPattern = pattern(#"^\s*(?:❯\s*)?(?:Submit|Next)\s*$"#)
-    private static let receiptPattern = pattern(#"^\s*⏺\s*([A-Za-z]\w*)\((.*)\)\s*$"#)
+    private static let receiptPattern = pattern(#"^\s*⏺\s*([A-Za-z]\w*)\((.*)\)\s*$"#)  // indie-design: allow (terminal glyphs Claude Code draws)
     /// Groups: command tool, file verb (Edit/Create/Overwrite/Write), source agent (`PERMISSION_BOX_HEADER_RE`).
     private static let boxHeaderPattern = pattern(#"^\s*(?:([A-Za-z]\w*) command|(Edit|Create|Overwrite|Write) file)(?:\s*·\s*from the (.+?) agent)?\s*$"#)
     private static let boxSourceRowPattern = pattern(#"^\s*·\s*from (?:the .+ agent|a subagent)\s*$"#)

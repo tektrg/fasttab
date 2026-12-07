@@ -32,11 +32,32 @@ struct TranscriptQuestionFallbackTests {
         #expect(row.promptExcerpt == "Build the push server?")
     }
 
-    @Test func itIsDisplayOnlyNoAnswerButton() throws {
+    @Test func itIsNotAnswerableHereButOffersARedAnswerInClaude() throws {
         let row = try #require(try Self.mapped(transcriptQuestion: Self.transcriptQuestion))
         #expect(row.blocker == nil)
         #expect(row.hookRequest == nil)
-        #expect(RowButtons.available(for: row).map(\.button) == [.peek, .park, .openInClaude])
+        let specs = RowButtons.available(for: row)
+        #expect(specs.map(\.button) == [.peek, .park, .openInClaude])
+        // The question can only be answered in Claude Desktop (no hook holds it, e.g. past the hook's
+        // lifetime): the way there is the row's red, always-visible chip, not a ⋯ menu item.
+        let open = try #require(specs.first { $0.button == .openInClaude })
+        #expect(open.isBlockedAction)
+        #expect(open.label == "Answer in Claude")
+        #expect(RowButtons.stripSpecs(specs).map(\.button) == [.openInClaude])
+    }
+
+    @Test func aWaitingDesktopRowWithNoQuestionTextAlsoGetsTheRedChip() throws {
+        let row = try #require(try Self.mapped(transcriptQuestion: nil))
+        let open = try #require(RowButtons.available(for: row).first { $0.button == .openInClaude })
+        #expect(open.isBlockedAction)
+        #expect(open.label == "Answer in Claude")
+    }
+
+    @Test func aWorkingDesktopRowKeepsOpenInClaudeInTheMenu() throws {
+        let row = try #require(try S.snapshot(agents: [S.desktopRow(status: "busy", hookState: "working")], needsYou: []).agents.first)
+        let open = RowButtons.available(for: row).first { $0.button == .openInClaude }
+        #expect(open?.isBlockedAction != true)
+        #expect(open.map(\.label) != "Answer in Claude")
     }
 
     @Test func aHookRequestWinsOverTheTranscriptQuestion() throws {

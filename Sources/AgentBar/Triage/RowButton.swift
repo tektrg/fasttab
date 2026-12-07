@@ -88,7 +88,8 @@ struct RowButtonSpec: Equatable, Sendable {
     /// A Message button on a row whose turn ended on a question (Claude Desktop wrap_up): drawn as a red
     /// "Answer", always visible like a blocker's button; it still opens the message card (with the question).
     var answersWrapUp = false
-    /// An Open in Antigravity button on a blocked Antigravity row: drawn red and always visible like Open terminal.
+    /// An Open in Antigravity button on a blocked Antigravity row, or an Open in Claude button on a Claude
+    /// Desktop row waiting on a prompt no hook holds: drawn red and always visible like Open terminal.
     var opensBlockedApp = false
 
     var isEnabled: Bool { disabledReason == nil }
@@ -99,6 +100,7 @@ struct RowButtonSpec: Equatable, Sendable {
     /// The label on the row: an Answer that cannot be pressed yet says why in one word.
     var label: String {
         if answersWrapUp { return RowButton.answer.title }
+        if opensBlockedApp, button == .openInClaude { return "Answer in Claude" }
         return button == .answer && disabledReason == RowButtons.readingOptionsReason ? "Reading…" : button.title
     }
 }
@@ -187,6 +189,13 @@ enum RowButtons {
         return [RowButtonSpec(button: .message, disabledReason: nil, hint: route.caption)]
     }
 
+    /// A Claude Desktop row in Needs you because its session is `waiting` on a prompt (the dashboard's needs-you
+    /// entry; a hook-held prompt is a blocker and never gets here), not because its turn ended on a wrap_up question.
+    private static func waitsInClaudeDesktop(_ agent: AgentSnapshot) -> Bool {
+        guard case .claudeDesktop = agent.host else { return false }
+        return agent.section == .needsYou && agent.awaitsPrompt && agent.hookRequest == nil && agent.wrapUpQuestion == nil
+    }
+
     /// A desktop-app row's way into its session in Claude.app or Antigravity.app (Enter does the same).
     private static func openInClaudeButton(for agent: AgentSnapshot) -> [RowButtonSpec] {
         switch agent.host {
@@ -261,6 +270,12 @@ enum RowButtons {
         case nil where agent.wrapUpQuestion != nil && !messageButton(for: agent).isEmpty:
             // The turn ended on a question: its red Answer (the message card) leads, like a blocker's.
             return messageButton(for: agent) + [peek, park] + openInClaudeButton(for: agent) + moreActionsButton(for: agent)
+        case nil where waitsInClaudeDesktop(agent):
+            // Claude Desktop is showing a question / permission prompt no hook holds (hook not installed, past
+            // its lifetime, or a prompt Claude never hands to hooks): it can only be answered there, so the
+            // way there is the row's red chip.
+            return [peek, park, RowButtonSpec(button: .openInClaude, disabledReason: nil, opensBlockedApp: true)]
+                + messageButton(for: agent) + moreActionsButton(for: agent)
         case nil: return [peek, park] + openInClaudeButton(for: agent) + messageButton(for: agent) + moreActionsButton(for: agent)
         }
     }

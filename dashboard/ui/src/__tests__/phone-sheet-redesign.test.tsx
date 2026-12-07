@@ -189,7 +189,8 @@ describe("tabs + CSS", () => {
     expect(phone).toMatch(/\.phone-app section\s*\{[^}]*margin:\s*0;[^}]*border:\s*0;[^}]*border-radius:\s*0/);
     const screenCss = css("ui/Screen.css");
     expect(screenCss).toContain("--ui-screen-gutter: 12px");
-    expect(screenCss).toMatch(/\.ui-screen__body\s*\{[^}]*padding:\s*var\(--s3\) var\(--ui-screen-gutter\)/);
+    // Side gutter is the one screen gutter; top/bottom clear the head/footer edge fades.
+    expect(screenCss).toMatch(/\.ui-screen__body\s*\{[^}]*padding:\s*calc\(var\(--indie-edge-fade-top-length\)[^)]*\) var\(--ui-screen-gutter\) calc\(var\(--indie-edge-fade-bottom-length\)/);
   });
 
   test("sm buttons are 44px on the phone; disabled primary Send is dimmed, not grey", () => {

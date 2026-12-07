@@ -73,7 +73,7 @@ export default function App() {
   if (!state) {
     return (
       <div>
-        <header>
+        <header className="indie-edge-fade-top">
           <h1>CHIEF DASHBOARD</h1>
           <div className="meta" id="clock">
             connecting…
@@ -101,7 +101,7 @@ export default function App() {
 
   return (
     <div onClick={ensureNotiPerm}>
-      <header>
+      <header className="indie-edge-fade-top">
         <h1>CHIEF DASHBOARD</h1>
         <div className="meta" id="clock">
           {new Date(state.serverTimeTs * 1000).toLocaleTimeString()} · live

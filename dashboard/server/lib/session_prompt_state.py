@@ -12,18 +12,36 @@ Stdlib only, no I/O: both callers pass the session file dict they read.
 #: (so a hook that keeps running never stalls the agent).
 PROMPT_SHOWING_ENTRYPOINTS = frozenset({"cli", "claude-desktop"})
 
+#: Of those, the ones that ALSO show a subagent's prompt (hook payload has
+#: `agent_id`) while hooks run. Claude Desktop runs Claude Code with
+#: `--permission-prompt-tool=stdio`: the `can_use_tool` request to the app
+#: (it draws "From a subagent") and the PermissionRequest hooks start at the
+#: same moment and race (read from Claude Code 2.1.335's source). The terminal
+#: CLI shows a background subagent's prompt only AFTER every hook returned
+#: (measured 2.1.283), so holding one there would stall the agent.
+SUBAGENT_PROMPT_SHOWING_ENTRYPOINTS = frozenset({"claude-desktop"})
+
+#: How long one prompt can stay answerable through the hook bridge. The hook's
+#: settings entry carries this as its timeout (Claude kills the hook after it);
+#: the hook stops re-sending an hour before, the dashboard expires it then.
+#: A Desktop question is often left open for days (2026-12-07: three were 43h
+#: old, past the old 24h, and lost their Answer). Under JS's 24.8-day timer cap.
+HOOK_LIFETIME_SEC = 7 * 24 * 3600
+
 #: A fresh `waiting` write this soon after the prompt started is the SAME
 #: prompt's status landing late; later than this it is the next prompt (the
 #: one we care about got answered in Claude and the session moved on).
 WAITING_REWRITE_GRACE_SEC = 1.0
 
 
-def shows_own_prompt(session_entry, session_id):
+def shows_own_prompt(session_entry, session_id, subagent=False):
     """True when `session_entry` is `session_id`'s file and Claude shows that
-    session's prompts itself while hooks run (interactive CLI / Desktop)."""
+    session's prompts itself while hooks run (interactive CLI / Desktop) —
+    for a `subagent` prompt, only where that holds for subagents too."""
+    allowed = SUBAGENT_PROMPT_SHOWING_ENTRYPOINTS if subagent else PROMPT_SHOWING_ENTRYPOINTS
     return (isinstance(session_entry, dict)
             and session_entry.get("sessionId") == session_id
-            and session_entry.get("entrypoint") in PROMPT_SHOWING_ENTRYPOINTS)
+            and session_entry.get("entrypoint") in allowed)
 
 
 def pick_session_entry(entries, session_id, claude_pid=None, pid_alive=None):

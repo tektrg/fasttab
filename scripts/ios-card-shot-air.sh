@@ -15,7 +15,8 @@ export MAC_SIM_OWNER="${MAC_SIM_OWNER:-claude-card-shot-$$}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export DD="$ROOT/ios/build/CardShotDD" OUT="$ROOT/ios/build/card-shots"
 trap 'rm -rf "$DD" "$OUT"' EXIT
-if [ -n "${2:-}" ]; then git -C "$ROOT" fetch -q origin 2>/dev/null || true; git -C "$ROOT" checkout -q "$2" -- ios/FastTabMobile; fi
+if [ -n "${2:-}" ]; then git -C "$ROOT" fetch -q origin 2>/dev/null || true; git -C "$ROOT" checkout -q "$2" -- ios/FastTabMobile
+  git -C "$ROOT" diff --name-only --diff-filter=A "$2" HEAD -- ios/FastTabMobile | (cd "$ROOT" && xargs rm -f); fi
 cd "$ROOT/ios" && xcodegen generate -q
 xcodebuild -project FastTabMobile.xcodeproj -scheme FastTabMobile -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DD" build -quiet 2>&1 | grep -E "error:" >&2 || true

@@ -176,7 +176,27 @@ check("invalid payload ignored", register(store, {"tool_name": "Bash"})["state"]
 check("herdr pane session held", "requestId" in register(store, payload("herdr-sess")), True)
 # Measured: Claude shows these prompts only after every hook returned, so
 # holding them would leave the agent waiting on AgentBar alone.
-check("background subagent prompt ignored", register(store, payload(agent_id="a97"))["state"], "ignored")
+check("background subagent prompt ignored (terminal CLI)",
+      register(store, payload(agent_id="a97"))["state"], "ignored")
+# Claude Desktop (--permission-prompt-tool=stdio) sends a subagent's prompt to the app
+# ("From a subagent") at the same moment it starts the hooks and races them (Claude Code
+# 2.1.335 source), so holding it never hides it: held like a main-thread prompt.
+desktop_sub = register(store, payload("s-desk-sub", agent_id="a98", agent_type="general-purpose"),
+                       entrypoint="claude-desktop")
+check("claude desktop subagent prompt held", "requestId" in desktop_sub, True)
+sub_view = store.exposed_by_session([])["s-desk-sub"]
+check("subagent prompt's card says it comes from a subagent",
+      sub_view["permission"]["title"], "Run a shell command · from a subagent (general-purpose)")
+check("subagent card without agent_type still says so", summary.build_hook_request_view(
+    "r9", "Bash", {"command": "ls"}, [], 0, 0, subagent=True)["permission"]["title"],
+    "Run a shell command · from a subagent")
+store.answer(desktop_sub["requestId"], {"behavior": "deny"})
+check("hook lifetime = one week, shared by store and hook",
+      (hook_permissions.MAX_AGE_SEC, hook_permissions.prompt_state.HOOK_LIFETIME_SEC), (7 * 86400, 7 * 86400))
+with open(HOOK) as _f:
+    _hook_src = _f.read()
+check("hook doc names the settings timeout = the lifetime",
+      f"timeout {7 * 86400}" in _hook_src, True)
 check("claude -p / SDK run ignored", register(store, payload(), entrypoint="sdk-cli")["state"], "ignored")
 check("no session file ignored", store.register(payload(), None)["state"], "ignored")
 check("session file of another session ignored",
@@ -279,7 +299,7 @@ check("hook silent 90s -> resolved", store._requests[rid_silent].state, "resolve
 rid_old = register(store, payload("s-old"))["requestId"]
 store._requests[rid_old].created_tick -= hook_permissions.MAX_AGE_SEC + 1
 store.sweep([])
-check("older than 24h -> expired", store._requests[rid_old].state, "expired")
+check("older than the hook lifetime -> expired", store._requests[rid_old].state, "expired")
 clock.now += hook_permissions.FINISHED_KEEP_SEC + 1
 store.sweep([])
 check("finished requests pruned later", rid_tui in store._requests, False)

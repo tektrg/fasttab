@@ -9,7 +9,7 @@ pending — same hook, same `tool_use_id` / tool + input — keeps that request)
 
   pending --answer()--> answered   (the hook's /wait returns the decision)
           --sweep()---> resolved   (answered elsewhere / Claude gone / hook gone)
-                        expired    (older than 24h)
+                        expired    (older than the hook lifetime, 7 days)
 
 Claude Code runs every hook in parallel and takes the FIRST decision; its own
 prompt keeps racing the hook. If the human answers in the TUI/Desktop, the hook
@@ -21,12 +21,13 @@ Only the oldest pending request per session is exposed (one prompt shows at a
 time in the TUI too).
 
 Registered ONLY where Claude shows its own prompt while the hook runs — a
-main-thread prompt of an interactive CLI or Claude Desktop session. Measured
-(Claude Code 2.1.283): a background subagent's prompt (payload has
-`agent_id`) and a `claude -p` / SDK run (`entrypoint` sdk-*) are NOT shown
-until every hook has returned, so holding them here would leave that agent
-stuck on AgentBar alone (up to the hook's 24h timeout). Those are ignored and
-Claude's normal flow runs at once.
+main-thread prompt of an interactive CLI or Claude Desktop session, and a
+SUBAGENT's prompt (payload has `agent_id`) in Claude Desktop only (it sends
+it to the app and starts the hooks at once: session_prompt_state). Measured
+(Claude Code 2.1.283): a terminal CLI background subagent's prompt and a
+`claude -p` / SDK run (`entrypoint` sdk-*) are NOT shown until every hook has
+returned, so holding them here would leave that agent stuck on AgentBar alone
+(up to the hook's timeout). Those are ignored and Claude's normal flow runs at once.
 
 Held ONLY while an answer surface is connected (agentbar_presence.py:
 AgentBar, or the web UI incl. the phone's web remote): with none seen in the
@@ -65,7 +66,7 @@ HOOK_LISTENING_GAP_SEC = 5
 #: A registered request whose hook never made its first /wait (it gave up on
 #: a slow register reply) is gone much sooner: a live hook polls at once.
 HOOK_FIRST_WAIT_SEC = 10
-MAX_AGE_SEC = 24 * 3600
+MAX_AGE_SEC = prompt_state.HOOK_LIFETIME_SEC
 REASON_AGENTBAR_GONE = "agentbar gone"
 REASON_HOOK_SILENT = "hook stopped polling"
 REASON_AGENTBAR_NOT_CONNECTED = "AgentBar / web remote not connected (nobody here to answer)"
@@ -103,7 +104,7 @@ def prompt_key(payload):
 def prompt_started_at(payload, now):
     """When the prompt came up (wall clock): the hook's `promptStartedAt` —
     kept across re-sends so "answered elsewhere" and the row's timer still
-    count from the prompt — else now. Anything outside the last 24h -> now."""
+    count from the prompt — else now. Anything older than MAX_AGE_SEC -> now."""
     started = payload.get("promptStartedAt")
     if isinstance(started, (int, float)) and not isinstance(started, bool) \
             and now - MAX_AGE_SEC <= started <= now:
@@ -118,6 +119,8 @@ class HookRequest:
         self.prompt_key = prompt_key(payload)
         self.tool_name = payload["tool_name"]
         self.tool_input = payload.get("tool_input") or {}
+        #: A subagent's prompt (Claude Desktop): its card says so, with the agent type when known.
+        self.subagent = subagent_label(payload)
         suggestions = payload.get("permission_suggestions")
         self.suggestions = [s for s in suggestions if isinstance(s, dict)] \
             if isinstance(suggestions, list) else []
@@ -140,6 +143,14 @@ class HookRequest:
         self.decision = decision
 
 
+def subagent_label(payload):
+    """None for a main-thread prompt; the subagent's type, or True, for a subagent's."""
+    if not payload.get("agent_id"):
+        return None
+    agent_type = payload.get("agent_type")
+    return agent_type.strip()[:60] if isinstance(agent_type, str) and agent_type.strip() else True
+
+
 def _valid_payload(payload):
     return (isinstance(payload, dict)
             and isinstance(payload.get("session_id"), str) and payload["session_id"]
@@ -153,7 +164,8 @@ def _is_presentable(payload):
     client for as long as it stayed pending."""
     try:
         summary.build_hook_request_view("check", payload["tool_name"], payload.get("tool_input") or {},
-                                        payload.get("permission_suggestions") or [], 0.0, 0.0)
+                                        payload.get("permission_suggestions") or [], 0.0, 0.0,
+                                        subagent=subagent_label(payload))
         return True
     except Exception:  # noqa: BLE001 — any shape problem = don't hold it
         return False
@@ -174,11 +186,13 @@ def ignore_reason(payload, session_entry):
     hook sees the prompt even when the pane is scrolled away from it."""
     if not _valid_payload(payload):
         return "invalid payload"
-    if payload.get("agent_id"):
-        return "subagent prompt (Claude shows it only after the hook returns)"
     if not session_entry or session_entry.get("sessionId") != payload["session_id"]:
         return "no live session file for this session"
-    if not prompt_state.shows_own_prompt(session_entry, payload["session_id"]):
+    subagent = bool(payload.get("agent_id"))
+    if not prompt_state.shows_own_prompt(session_entry, payload["session_id"], subagent=subagent):
+        if subagent:
+            return (f"{session_entry.get('entrypoint')} subagent prompt "
+                    "(Claude shows it only after the hook returns)")
         return f"{session_entry.get('entrypoint')} session (no prompt of its own on screen)"
     return None
 
@@ -358,7 +372,7 @@ class HookPermissionStore:
                 if request.session_id not in views:
                     views[request.session_id] = summary.build_hook_request_view(
                         request.request_id, request.tool_name, request.tool_input,
-                        request.suggestions, request.created_at, now)
+                        request.suggestions, request.created_at, now, subagent=request.subagent)
             return views
 
 

@@ -151,8 +151,10 @@ check("promptStartedAt not a number -> now",
 store = hook_permissions.HookPermissionStore(clock=clock, ticks=clock, pid_alive=lambda pid: True,
                                              presence=SwitchablePresence(connected=False))
 check("AgentBar not connected -> retryable", store.register(payload(), session_file()).get("retryable"), True)
-check("subagent prompt -> not retryable",
-      store.register(payload(agent_id="a1"), session_file()).get("retryable"), False)
+check("terminal CLI subagent prompt -> not retryable",
+      store.register(payload(agent_id="a1"), session_file(entrypoint="cli")).get("retryable"), False)
+check("claude desktop subagent prompt, AgentBar away -> retryable (Desktop shows it meanwhile)",
+      store.register(payload(agent_id="a1"), session_file()).get("retryable"), True)
 
 print("== hook script: re-sends against a real local server ==")
 sessions_dir = tempfile.mkdtemp(prefix="hook-resend-sessions-")
@@ -209,12 +211,13 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 url = f"http://127.0.0.1:{server.server_address[1]}"
 
 
-def start_hook(session_id="hook-r1"):
+def start_hook(session_id="hook-r1", **extra):
     proc = subprocess.Popen([sys.executable, HOOK], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True,
                             env=dict(os.environ, AGENTBAR_DASHBOARD_URL=url, CLAUDE_SESSIONS_DIR=sessions_dir))
     proc.stdin.write(json.dumps({"session_id": session_id, "tool_name": "AskUserQuestion",
-                                 "tool_input": QUESTION_INPUT, "hook_event_name": "PermissionRequest"}))
+                                 "tool_input": QUESTION_INPUT, "hook_event_name": "PermissionRequest",
+                                 **extra}))
     proc.stdin.close()
     return proc
 
@@ -273,6 +276,19 @@ if rid:
 out = finish(proc)
 check("answered after AgentBar came back", json.loads(out) if out.startswith("{") else out, decision_out)
 
+# 2b. A Claude Desktop SUBAGENT's prompt: Desktop shows it while the hook runs, so it is re-sent too.
+write_my_session("waiting", time.time())
+ResendHandler.store, presence = new_store(connected=False)
+proc = start_hook(agent_id="a7", agent_type="general-purpose")
+time.sleep(1.5)
+presence.connected = True
+rid = wait_for_pending(ResendHandler.store, "hook-r1")
+check("desktop subagent prompt held once AgentBar connects", rid is not None, True)
+if rid:
+    ResendHandler.store.answer(rid, answer)
+out = finish(proc)
+check("desktop subagent answer reaches Claude", json.loads(out) if out.startswith("{") else out, decision_out)
+
 # 3. Answered in Claude while the hook was retrying: it stops, silently.
 write_my_session("waiting", time.time())
 ResendHandler.store, presence = new_store(connected=False)
@@ -290,6 +306,13 @@ ResendHandler.store, _ = new_store(connected=False)
 t0 = time.time()
 out = finish(start_hook(), timeout=5)
 check("sdk session: no retry, fast exit", (out, time.time() - t0 < 2), ("", True))
+
+# 4b. A terminal CLI subagent's prompt (shown only after the hook returns): never held, fast exit.
+write_my_session("waiting", time.time(), entrypoint="cli")
+ResendHandler.store, _ = new_store(connected=True)
+t0 = time.time()
+out = finish(start_hook(agent_id="a8"), timeout=5)
+check("cli subagent: not held, fast exit", (out, time.time() - t0 < 2), ("", True))
 
 # 5. Dashboard down and no session file: fail open fast, as before.
 os.remove(os.path.join(sessions_dir, f"{MY_PID}.json"))

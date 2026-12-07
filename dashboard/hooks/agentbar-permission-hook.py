@@ -14,11 +14,12 @@ decides). The only thing ever printed is one complete decision.
 RE-SENDS its prompt when the dashboard lost it (restarted: /wait 404, or
 unreachable) or had nobody to show it to (AgentBar not connected / gone):
 with backoff, only for a session whose prompt Claude shows itself (interactive
-CLI / Desktop main thread — so a running hook never stalls the agent), and
-only while the session file still shows THIS prompt, the Claude process
-lives and RETRY_WINDOW_SEC (under the hook's own 24h timeout) is not over.
+CLI / Desktop main thread, or a Desktop subagent — so a running hook never
+stalls the agent), and only while the session file still shows THIS prompt,
+the Claude process lives and RETRY_WINDOW_SEC (an hour under the hook's own
+timeout, session_prompt_state.HOOK_LIFETIME_SEC) is not over.
 
-Settings entry (PermissionRequest, matcher "*", timeout 86400):
+Settings entry (PermissionRequest, matcher "*", timeout 604800 = HOOK_LIFETIME_SEC):
   python3 /abs/path/dashboard/hooks/agentbar-permission-hook.py
 Env: AGENTBAR_DASHBOARD_URL (default http://127.0.0.1:4711).
 """
@@ -49,8 +50,9 @@ SHELL_NAMES = {"sh", "bash", "zsh", "dash", "fish"}
 #: Re-send pauses: 1s, 2s, 4s, 8s, then every 10s until the prompt is gone.
 RETRY_FIRST_PAUSE_SEC = 1
 RETRY_MAX_PAUSE_SEC = 10
-#: Stop re-sending after this long (the settings entry's timeout is 86400).
-RETRY_WINDOW_SEC = 23 * 3600
+#: Stop re-sending after this long: an hour under the settings entry's timeout
+#: (HOOK_LIFETIME_SEC; 24h minus an hour if the shared module failed to load).
+RETRY_WINDOW_SEC = (session_prompt_state.HOOK_LIFETIME_SEC if session_prompt_state else 24 * 3600) - 3600
 
 #: What one register + wait round ended with.
 OUTCOME_DECIDED = "decided"
@@ -147,12 +149,13 @@ def may_resend(payload, claude_pid, prompt_started_at, retry_deadline):
     """Re-sending is safe and useful: Claude shows this prompt itself (so
     this hook running on never blocks it), the prompt is still up, and the
     retry window is open. Anything unknown -> False (fail open)."""
-    if session_prompt_state is None or payload.get("agent_id") or time.monotonic() > retry_deadline:
+    if session_prompt_state is None or time.monotonic() > retry_deadline:
         return False
     if not _pid_alive(claude_pid):
         return False
     entry = _own_session_file(payload, claude_pid)
-    if not session_prompt_state.shows_own_prompt(entry, payload.get("session_id")):
+    if not session_prompt_state.shows_own_prompt(entry, payload.get("session_id"),
+                                                 subagent=bool(payload.get("agent_id"))):
         return False
     return session_prompt_state.prompt_may_still_be_up(entry, prompt_started_at)
 

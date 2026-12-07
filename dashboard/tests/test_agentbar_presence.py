@@ -81,7 +81,7 @@ check("AgentBar connected -> held", bool(rid), True)
 store.wait(rid, 0)  # the hook polls at once
 check("other ignore reasons still win (subagent)", store.register(
     payload("h", agent_id="a1"), cli_entry("h"))["reason"],
-    "subagent prompt (Claude shows it only after the hook returns)")
+    "cli subagent prompt (Claude shows it only after the hook returns)")
 
 print("== store: AgentBar drops -> pending released within 15s ==")
 clock.now += agentbar_presence.CONNECTED_WITHIN_SEC + 2

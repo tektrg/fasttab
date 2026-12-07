@@ -168,8 +168,10 @@ def is_offerable(suggestion):
 
 
 def build_hook_request_view(request_id, tool_name, tool_input, suggestions,
-                            created_at, now):
-    """The `hookRequest` object on a status-only row / its needsYou entry."""
+                            created_at, now, subagent=None):
+    """The `hookRequest` object on a status-only row / its needsYou entry.
+    `subagent`: None for a main-thread prompt, else the subagent's type (str)
+    or True — the card's title then says where the prompt comes from."""
     kind = request_kind(tool_name)
     view = {
         "requestId": request_id,
@@ -182,12 +184,18 @@ def build_hook_request_view(request_id, tool_name, tool_input, suggestions,
         view["questions"] = normalized_questions(tool_input)
     else:
         view["permission"] = {
-            "title": _permission_title(tool_name),
+            "title": _permission_title(tool_name) + _subagent_suffix(subagent),
             "detail": _permission_detail(tool_name, tool_input),
             "suggestions": [{"index": i, "label": suggestion_label(s)}
                             for i, s in enumerate(suggestions or []) if is_offerable(s)],
         }
     return view
+
+
+def _subagent_suffix(subagent):
+    if not subagent:
+        return ""
+    return f" · from a subagent ({subagent})" if isinstance(subagent, str) else " · from a subagent"
 
 
 def needs_you_detail(hook_request):

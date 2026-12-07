@@ -288,6 +288,13 @@ enum RowButtons {
         specs.filter { $0.isBlockedAction || $0.button == .moreActions || keeping.contains($0.button) }
     }
 
+    /// What an UNSELECTED row draws: only its red buttons (a blocker's Answer / Review / Open terminal, a wrap-up's
+    /// Answer, a blocked app's Open in …), so a row waiting on the user can never be missed. Keyed on the spec, not
+    /// on `blockedOnYou`: a Desktop row waiting on a prompt no hook holds has no blocker but does have a red chip.
+    static func unselectedStrip(_ specs: [RowButtonSpec]) -> [RowButtonSpec] {
+        stripSpecs(specs).filter(\.isBlockedAction)
+    }
+
     /// Left-to-right drawing order of the strip: the red blocker button (Answer / Review / Open
     /// terminal) is always last, at the row's far right, so hover-only buttons appear to its left and
     /// it never moves when the row is hovered or selected.

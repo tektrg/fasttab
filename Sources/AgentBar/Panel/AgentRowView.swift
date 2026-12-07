@@ -184,9 +184,9 @@ struct AgentRowView: View {
 
     /// Buttons show on the selected row, and stay while a press is being settled.
     /// A blocked row always shows its red button, so it cannot be missed.
-    /// Blocked, or its turn ended on a question (wrap_up): the red button shows even unselected.
+    /// Any red button (blocked, a wrap_up question, a Desktop prompt only answerable in Claude) shows even unselected.
     private var showsQuestionButton: Bool {
-        agent.blockedOnYou != nil || (agent.section == .needsYou && agent.wrapUpQuestion != nil)
+        !RowButtons.unselectedStrip(buttons).isEmpty
     }
 
     private var showsButtons: Bool {
@@ -202,7 +202,7 @@ struct AgentRowView: View {
         if let highlightedButton { keeping.insert(highlightedButton) }
         if let pressed = actionState?.button { keeping.insert(pressed) }
         let strip = RowButtons.stripSpecs(buttons, keeping: keeping)
-        let base = isSelected || actionState != nil ? strip : strip.filter { showsQuestionButton && $0.isBlockedAction }
+        let base = isSelected || actionState != nil ? strip : RowButtons.unselectedStrip(strip)
         guard let activeMenuItemSpec else { return base }
         return base.map { $0.button == .moreActions ? activeMenuItemSpec : $0 }
     }

@@ -53,6 +53,17 @@ struct TranscriptQuestionFallbackTests {
         #expect(open.label == "Answer in Claude")
     }
 
+    /// The live bug (2026-12-07): the chip was computed but drawn only on the SELECTED row, because the row view
+    /// showed red buttons unselected only for a blocker or a wrap-up. Every red button shows unselected.
+    @Test func theRedChipShowsOnAnUnselectedRowForAQuestionAndForAPermissionPrompt() throws {
+        for question in [Self.transcriptQuestion, nil] {
+            let row = try #require(try Self.mapped(transcriptQuestion: question))
+            #expect(RowButtons.unselectedStrip(RowButtons.available(for: row)).map(\.label) == ["Answer in Claude"])
+        }
+        let working = try #require(try S.snapshot(agents: [S.desktopRow(status: "busy", hookState: "working")], needsYou: []).agents.first)
+        #expect(RowButtons.unselectedStrip(RowButtons.available(for: working)).isEmpty)
+    }
+
     @Test func aWorkingDesktopRowKeepsOpenInClaudeInTheMenu() throws {
         let row = try #require(try S.snapshot(agents: [S.desktopRow(status: "busy", hookState: "working")], needsYou: []).agents.first)
         let open = RowButtons.available(for: row).first { $0.button == .openInClaude }

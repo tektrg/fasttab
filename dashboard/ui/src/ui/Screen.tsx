@@ -131,14 +131,14 @@ export function Screen({ open, onClose, title, header, children, footer }: Scree
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      <div className="ui-screen__head">
+      <div className="ui-screen__head indie-edge-fade-top">
         <button type="button" className="ui-screen__back" aria-label="Back" onClick={onClose}>
           <Icon name="back" size="xl" bold />
         </button>
         {header ?? <h2 className="ui-screen__title">{title}</h2>}
       </div>
       <div className="ui-screen__body">{children}</div>
-      {footer && <div className="ui-screen__footer">{footer}</div>}
+      {footer && <div className="ui-screen__footer indie-edge-fade-bottom">{footer}</div>}
     </div>,
     document.body,
   );

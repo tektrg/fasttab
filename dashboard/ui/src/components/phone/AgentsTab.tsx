@@ -81,7 +81,7 @@ export function AgentsTab({
 
   return (
     <div>
-      <div className="phone-search-bar">
+      <div className="phone-search-bar indie-edge-fade-top">
         <TextInput
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}

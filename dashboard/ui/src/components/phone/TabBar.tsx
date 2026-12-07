@@ -19,7 +19,7 @@ export function TabBar({ tab, onTab, inboxBadge, feedbackBadge = 0 }: { tab: Pho
   };
   const keyboardOpen = useKeyboardOpen();
   return (
-    <nav className="phone-tabbar" aria-label="Main" data-keyboard={keyboardOpen || undefined}>
+    <nav className="phone-tabbar indie-edge-fade-bottom" aria-label="Main" data-keyboard={keyboardOpen || undefined}>
       {ORDER.map((t) => (
         <button
           key={t}

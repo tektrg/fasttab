@@ -81,7 +81,7 @@ export function PhoneShell({ state }: { state: FullState }) {
 
   return (
     <div className="phone-app">
-      <header>
+      <header className="indie-edge-fade-top">
         <h1>{TITLE[tab]}</h1>
         {tab !== "settings" && (
           <button

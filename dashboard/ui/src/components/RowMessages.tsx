@@ -97,7 +97,7 @@ export function RowMessages({
           <Entry key={e.id} entry={e} />
         ))}
       </div>
-      <div className="rp-composerband">
+      <div className="rp-composerband indie-edge-fade-bottom">
         {/* Reused wholesale: it already empties the box on Enter, holds the
             text when a send fails, and runs the busy-pane confirm-queue
             flow. Re-implementing any of that here would fork three

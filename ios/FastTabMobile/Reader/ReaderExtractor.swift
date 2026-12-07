@@ -268,7 +268,10 @@ public final class ReaderExtractor: NSObject {
             content: updatedContent,
             excerpt: article.excerpt,
             url: article.url,
-            extractedAt: article.extractedAt
+            extractedAt: article.extractedAt,
+            authorImageURL: article.authorImageURL,
+            metaAuthorImageURL: article.metaAuthorImageURL,
+            siteIconURL: article.siteIconURL
         )
     }
 
@@ -626,7 +629,10 @@ private final class ExtractionDelegate: NSObject, WKNavigationDelegate {
                             content: content,
                             excerpt: (dict["excerpt"] as? String) ?? "",
                             url: self.url,
-                            extractedAt: Date()
+                            extractedAt: Date(),
+                            authorImageURL: dict["authorImage"] as? String,
+                            metaAuthorImageURL: dict["metaAuthorImage"] as? String,
+                            siteIconURL: dict["siteIcon"] as? String
                         )
                         self.resolve(with: .success(article))
                         return
@@ -699,6 +705,34 @@ private final class ExtractionDelegate: NSObject, WKNavigationDelegate {
     })();
     """
 
+    /// Header avatar candidates, read only from what the page already carries (no fetches).
+    private static let headerMetaScript = """
+    function ftAbs(u) { try { return u ? new URL(u, document.baseURI).href : null; } catch (e) { return null; } }
+    function ftLDAuthorImage() {
+      var out = null;
+      function img(v) { if (!v) return null; if (typeof v === 'string') return v; if (Array.isArray(v)) return img(v[0]); return v.url || v.contentUrl || null; }
+      function walk(o) {
+        if (!o || out) return;
+        if (Array.isArray(o)) { o.forEach(walk); return; }
+        if (typeof o !== 'object') return;
+        if (o.author) { var a = Array.isArray(o.author) ? o.author[0] : o.author; if (a && typeof a === 'object') out = img(a.image); }
+        if (!out && o['@graph']) walk(o['@graph']);
+      }
+      document.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
+        try { walk(JSON.parse(s.textContent)); } catch (e) {}
+      });
+      return ftAbs(out);
+    }
+    function ftMetaAuthorImage() {
+      var m = document.querySelector('meta[property="article:author:image"], meta[name="author:image"], meta[property="profile:image"], meta[name="twitter:creator:image"]');
+      return m ? ftAbs(m.getAttribute('content')) : null;
+    }
+    function ftSiteIcon() {
+      var l = document.querySelector('link[rel~="apple-touch-icon"], link[rel~="icon"]');
+      return l ? ftAbs(l.getAttribute('href')) : null;
+    }
+    """
+
     private func buildExtractionScript() -> String {
         let twitterScript = ReaderExtractor.buildTwitterExtractionScript()
         return """
@@ -709,6 +743,7 @@ private final class ExtractionDelegate: NSObject, WKNavigationDelegate {
             if (isTwitter) { return (\(twitterScript)); }
             \(readabilityJS)
             \(Self.svgToImageScript)
+            \(Self.headerMetaScript)
             var docClone = document.cloneNode(true);
             var reader = new Readability(docClone);
             var article = reader.parse();
@@ -718,7 +753,10 @@ private final class ExtractionDelegate: NSObject, WKNavigationDelegate {
               byline:   article.byline   || '',
               siteName: article.siteName || '',
               content:  article.content  || '',
-              excerpt:  article.excerpt  || ''
+              excerpt:  article.excerpt  || '',
+              authorImage: ftLDAuthorImage(),
+              metaAuthorImage: ftMetaAuthorImage(),
+              siteIcon: ftSiteIcon()
             };
           } catch(e) {
             return { error: e.message };

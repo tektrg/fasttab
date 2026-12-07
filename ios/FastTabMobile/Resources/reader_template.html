@@ -75,19 +75,38 @@
     padding-bottom: 20px;
   }
 
-  #reader-site {
+  /* Author row: avatar + name / handle. Wraps at large text sizes; nothing clips. */
+  #reader-author {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    margin-bottom: 1.1em;
     font-family: var(--reader-font-title);
-    font-size: 12px;
+    font-size: calc(var(--reader-font-size) * 0.85);
+    line-height: 1.3;
+    min-width: 0;
+  }
+  #reader-author[hidden], #reader-meta-row[hidden] { display: none; }
+  .ft-avatar {
+    flex: 0 0 auto;
+    width: 2.6em;
+    height: 2.6em;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--code-bg);
+    color: var(--fg-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--fg-meta);
-    margin-bottom: 10px;
   }
-
-  #reader-site:empty, #reader-byline:empty {
-    display: none;
-  }
+  .ft-avatar img { width: 100%; height: 100%; object-fit: cover; margin: 0; border-radius: 0; }
+  .ft-avatar svg { width: 55%; height: 55%; }
+  .ft-avatar [hidden] { display: none; }
+  .ft-author-text { min-width: 0; overflow-wrap: anywhere; }
+  #reader-author-name { font-weight: 700; color: var(--fg); }
+  #reader-author-sub { color: var(--fg-muted); }
+  #reader-author-sub:empty { display: none; }
 
   #reader-title {
     font-family: var(--reader-font-title);
@@ -95,13 +114,38 @@
     font-weight: var(--reader-title-weight);
     line-height: 1.25;
     color: var(--fg);
-    margin-bottom: 10px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    margin-bottom: 0.6em;
   }
 
-  #reader-byline {
-    font-size: calc(var(--reader-font-size) * 0.8);
+  /* "7 min read" + Summary pill, centred; wraps to two lines when text is very large. */
+  #reader-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em 0.9em;
+    font-family: var(--reader-font-title);
+    font-size: calc(var(--reader-font-size) * 0.85);
     color: var(--fg-muted);
   }
+  #ft-summary-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.45em 1em;
+    border: none;
+    border-radius: 999px;
+    background: var(--code-bg);
+    color: var(--fg);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #ft-summary-btn:active { opacity: 0.6; }
+  #ft-summary-btn svg { width: 1.1em; height: 1.1em; flex-shrink: 0; }
 
   /* ── Article Body ───────────────────────────────────────── */
   #reader-body p {
@@ -469,9 +513,29 @@
 
 <div id="reader-container">
   <header id="reader-header">
-    <div id="reader-site"></div>
+    <div id="reader-author" hidden>
+      <div class="ft-avatar" aria-hidden="true">
+        <img id="ft-avatar-img" alt="" hidden>
+        <span id="ft-avatar-initials" hidden></span>
+        <svg id="ft-avatar-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+          <circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path>
+        </svg>
+      </div>
+      <div class="ft-author-text">
+        <div id="reader-author-name"></div>
+        <div id="reader-author-sub"></div>
+      </div>
+    </div>
     <h1 id="reader-title"></h1>
-    <div id="reader-byline"></div>
+    <div id="reader-meta-row" hidden>
+      <span id="reader-read-time"></span>
+      <button id="ft-summary-btn" type="button" onclick="handleSummaryClick()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path>
+        </svg>
+        <span>Summary</span>
+      </button>
+    </div>
   </header>
   <div id="reader-body"></div>
   <footer id="reader-end-actions">
@@ -527,9 +591,44 @@ if (!article) article = {};
 
 document.title = article.title || '';
 document.getElementById('reader-title').textContent  = article.title || '';
-document.getElementById('reader-byline').textContent = article.byline || '';
-document.getElementById('reader-site').textContent   = article.siteName || '';
+ftRenderHeader(article.header);
 document.getElementById('reader-body').innerHTML     = article.content || '';
+
+// ── Header: author row + read time (model: ReaderArticleHeader.swift) ──
+function ftRenderHeader(h) {
+  if (!h) return;
+  var row = document.getElementById('reader-author');
+  if (h.name) {
+    row.hidden = false;
+    document.getElementById('reader-author-name').textContent = h.name;
+    document.getElementById('reader-author-sub').textContent = h.subtitle || '';
+    var img = document.getElementById('ft-avatar-img');
+    var ini = document.getElementById('ft-avatar-initials');
+    var glyph = document.getElementById('ft-avatar-glyph');
+    function fallback() {
+      img.hidden = true;
+      if (h.initials) { ini.textContent = h.initials; ini.hidden = false; } else { glyph.hidden = false; }
+    }
+    if (h.avatarURL) {
+      img.onerror = fallback;
+      img.referrerPolicy = 'no-referrer';
+      img.src = h.avatarURL;
+      img.hidden = false;
+    } else {
+      fallback();
+    }
+  }
+  if (h.minutesToRead) {
+    document.getElementById('reader-read-time').textContent = h.minutesToRead + ' min read';
+    document.getElementById('reader-meta-row').hidden = false;
+  }
+}
+
+function handleSummaryClick() {
+  try {
+    window.webkit.messageHandlers.summaryTap.postMessage({});
+  } catch(e) {}
+}
 
 // ── End of Article Actions ──────────────────────────────────
 function handleDeleteClick() {

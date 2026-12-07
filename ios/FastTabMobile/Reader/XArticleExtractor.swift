@@ -83,7 +83,8 @@ enum XArticleExtractor {
 
         return ReaderArticle(
             title: title, byline: byline, siteName: "X",
-            content: body, excerpt: excerpt, url: url, extractedAt: Date()
+            content: body, excerpt: excerpt, url: url, extractedAt: Date(),
+            authorImageURL: author?["avatar_url"] as? String
         )
     }
 

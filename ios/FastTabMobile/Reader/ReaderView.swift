@@ -337,6 +337,9 @@ public struct ReaderView: View {
             onToggleReadAgain: {
                 toggleReadAgain()
             },
+            onSummaryTap: {
+                startSummary(article)
+            },
             readAloud: ReadAloudPageState(
                 position: readAloud.spokenPosition,
                 chunks: readAloud.chunks,

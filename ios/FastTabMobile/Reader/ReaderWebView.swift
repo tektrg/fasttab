@@ -17,6 +17,7 @@ private enum JSMessage: String, CaseIterable {
     case deleteLink       // tapped delete button at end of article
     case saveToBookmarkFolder // tapped save to folder button at end of article
     case toggleReadAgain  // tapped Read Again / Remove from Read Again at end of article
+    case summaryTap       // tapped the header's Summary pill
 }
 
 // MARK: - ReaderWebView
@@ -51,6 +52,8 @@ public struct ReaderWebView: UIViewRepresentable {
     var isReadAgain: Bool = false
     /// Called when the user taps the End of Article Read Again button.
     var onToggleReadAgain: (() -> Void)?
+    /// Called when the user taps the header's Summary pill (same path as More → Summary).
+    var onSummaryTap: (() -> Void)?
     /// Read Aloud progress to highlight; nil when Read Aloud has never started.
     var readAloud: ReadAloudPageState?
     /// The user started dragging the page (Read Aloud pauses auto-scroll).
@@ -76,6 +79,7 @@ public struct ReaderWebView: UIViewRepresentable {
         onSaveToBookmarkFolder: (() -> Void)? = nil,
         isReadAgain: Bool = false,
         onToggleReadAgain: (() -> Void)? = nil,
+        onSummaryTap: (() -> Void)? = nil,
         readAloud: ReadAloudPageState? = nil,
         onUserBeganScrolling: (() -> Void)? = nil,
         onReadAloudTap: ((String, Int) -> Void)? = nil,
@@ -95,6 +99,7 @@ public struct ReaderWebView: UIViewRepresentable {
         self.onSaveToBookmarkFolder = onSaveToBookmarkFolder
         self.isReadAgain = isReadAgain
         self.onToggleReadAgain = onToggleReadAgain
+        self.onSummaryTap = onSummaryTap
         self.readAloud = readAloud
         self.onUserBeganScrolling = onUserBeganScrolling
         self.onReadAloudTap = onReadAloudTap
@@ -202,6 +207,7 @@ public struct ReaderWebView: UIViewRepresentable {
         context.coordinator.onDeleteLink = onDeleteLink
         context.coordinator.onSaveToBookmarkFolder = onSaveToBookmarkFolder
         context.coordinator.onToggleReadAgain = onToggleReadAgain
+        context.coordinator.onSummaryTap = onSummaryTap
         context.coordinator.isReadAgain = isReadAgain
         if context.coordinator.pushedReadAgain != isReadAgain {
             context.coordinator.pushReadAgain()
@@ -273,6 +279,8 @@ public struct ReaderWebView: UIViewRepresentable {
         let byline: String
         let siteName: String
         let content: String
+        /// Author row + "N min read" (ReaderArticleHeader).
+        let header: ReaderArticleHeader
         let fontSize: Int
         let fontBody: String
         let fontTitle: String
@@ -394,6 +402,7 @@ public struct ReaderWebView: UIViewRepresentable {
             byline: article.byline,
             siteName: article.siteName,
             content: article.content,
+            header: ReaderArticleHeader(article: article),
             fontSize: settings.fontSize,
             fontBody: settings.cssBodyStack,
             fontTitle: settings.cssTitleStack,
@@ -531,6 +540,7 @@ public final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDe
     var onDeleteLink: (() -> Void)?
     var onSaveToBookmarkFolder: (() -> Void)?
     var onToggleReadAgain: (() -> Void)?
+    var onSummaryTap: (() -> Void)?
     /// Read Again state the view wants shown, and what the page last got (nil = never).
     var isReadAgain = false
     private(set) var pushedReadAgain: Bool?
@@ -725,6 +735,8 @@ public final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDe
                 self.onSaveToBookmarkFolder?()
             case .toggleReadAgain:
                 self.onToggleReadAgain?()
+            case .summaryTap:
+                self.onSummaryTap?()
             case .ready:
                 // A push made while the page was still loading was a no-op there; send what
                 // changed since the page's bootstrap now that it can take it.

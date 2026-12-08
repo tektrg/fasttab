@@ -35,6 +35,11 @@ struct AgentListView: View {
     @ViewBuilder
     private func rowView(_ row: AgentListRow, now: Date) -> some View {
         switch row {
+        case .header(let section) where section.startsCollapsed:
+            SectionHeaderView(title: AgentListBuilder.headerTitle(
+                section, hidden: model.presentation.hiddenCounts[section], expanded: model.expandedSections.contains(section)))
+                .contentShape(Rectangle())
+                .onTapGesture { model.toggleSection(section) }
         case .header(let section):
             SectionHeaderView(title: section.title)
         case .groupHeader(_, let title):

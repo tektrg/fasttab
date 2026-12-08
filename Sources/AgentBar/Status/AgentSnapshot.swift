@@ -12,8 +12,8 @@ struct AgentSnapshot: Identifiable, Equatable, Sendable {
     let cwd: String?
     /// herdr pane id, e.g. "w6:pX". Nil for ended rows that never had one.
     let paneId: String?
-    /// Live agents arrive as `.needsYou` or `.working`; Park moves a needs-you
-    /// row to `.parked` (`TriageState.applying`).
+    /// The dashboard's section for the row (`needs_you_sections.py`). A Park pressed here shows at once
+    /// (`TriageState.applying`) until the dashboard's own reading catches up.
     private(set) var section: AgentSection
     /// Short, single-line description of what the agent is doing / asking.
     private(set) var statusText: String
@@ -91,6 +91,13 @@ struct AgentSnapshot: Identifiable, Equatable, Sendable {
     var account: String? = nil
     /// `account` as the user named it (`/api/accounts` label), filled in by `DashboardStatusSource`; nil = no tag.
     var accountLabel: String? = nil
+    /// The dashboard's stable identity for the row (`machine|project|label`): what Park / Unpark send
+    /// (`POST /api/parked`). Nil from an older dashboard (Park then stays on this Mac).
+    var pinKey: String? = nil
+    /// Why the dashboard says it waits ("permission" | "question" | "turn-end-question" | "login" | "waiting").
+    var waitReason: String? = nil
+    /// The dashboard's place for the row inside its waiting section (0 = first); nil keeps the given order.
+    var waitOrder: Int? = nil
 
     /// How long ago the agent itself last did something: `secondsInStatus` (hook / needs-you clock), else the
     /// screen-change clock a hook-less remote pane has. Nil = unknown (ranks oldest). Mirrors the dashboard's
@@ -100,7 +107,7 @@ struct AgentSnapshot: Identifiable, Equatable, Sendable {
     /// The blocker while the row sits in Needs you. Parking sets a row aside, and
     /// with it the Blocked badge, the answer action and the top-of-section spot.
     var blockedOnYou: AgentBlocker? {
-        section == .needsYou ? blocker : nil
+        section.asksTheUser ? blocker : nil
     }
 
     /// Ranks the row in the top "waiting on you" tier (`AgentRanking`, `AgentListGrouping`): blocked on
@@ -112,7 +119,7 @@ struct AgentSnapshot: Identifiable, Equatable, Sendable {
     /// Nil when nothing is being asked.
     var pendingQuestionKey: String? {
         if blocker != nil { return id }
-        guard section == .needsYou, let wrapUpQuestion else { return nil }
+        guard section.asksTheUser, let wrapUpQuestion else { return nil }
         return "\(id)\nwrapUp\n\(wrapUpQuestion.ask)"
     }
 
@@ -120,7 +127,7 @@ struct AgentSnapshot: Identifiable, Equatable, Sendable {
     var asksTheUser: Bool { pendingQuestionKey != nil }
 
     var isWaitingOnYou: Bool {
-        section == .needsYou && (blocker != nil || awaitsPrompt)
+        section.asksTheUser && (blocker != nil || awaitsPrompt)
     }
 
     /// A Claude agent: herdr says `claude` (hook data or not — an Air pane never has any), or a status-only

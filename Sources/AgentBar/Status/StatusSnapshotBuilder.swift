@@ -29,7 +29,7 @@ enum StatusSnapshotBuilder {
             serverNow: serverNow,
             limits: .widest   // the list narrows it to the user's window and count
         )
-        let sleeping = SleepingSessionMapper.map(payload.sleepingSessions, serverNow: serverNow)
+        let sleeping = SleepingSessionMapper.map(payload.sleepingSessions, serverNow: serverNow, needsYou: payload.needsYou)
         return StatusSnapshot(
             agents: uniqueByID(liveAgents + ended + sleeping),
             health: .ok,

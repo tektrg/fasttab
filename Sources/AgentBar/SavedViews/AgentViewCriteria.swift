@@ -108,7 +108,9 @@ extension AgentSection {
     var storageKey: String {
         switch self {
         case .needsYou: "needsYou"
+        case .olderQuestions: "olderQuestions"
         case .working: "working"
+        case .finished: "finished"
         case .parked: "parked"
         case .ended: "ended"
         case .sleeping: "sleeping"

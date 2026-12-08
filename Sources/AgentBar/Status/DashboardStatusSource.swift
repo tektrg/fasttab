@@ -361,6 +361,20 @@ actor DashboardStatusSource: AgentStatusSource, AgentTreeEditing, PersonaDirecto
         await accountAction(endpoint.accountResumeRequest(paneId: paneId))
     }
 
+    func setParked(_ parked: Bool, pinKeys: [String]) async -> AccountActionOutcome {
+        guard !pinKeys.isEmpty else { return .succeeded }
+        do {
+            let (body, statusCode) = try await transport.response(for: endpoint.parkedRequest(parked: parked, pinKeys: pinKeys))
+            if statusCode == 404 { return .failed("This dashboard has no shared park list yet — update it.") }
+            let reply = try JSONDecoder().decode(DashboardAccountActionResponse.self, from: body)
+            return reply.ok == true ? .succeeded : .failed(reply.error ?? "The dashboard refused (HTTP \(statusCode)).")
+        } catch is DecodingError {
+            return .failed("The dashboard sent an unreadable reply.")
+        } catch {
+            return .failed("Can't reach the status dashboard.")
+        }
+    }
+
     private func accountAction(_ request: URLRequest) async -> AccountActionOutcome {
         await AccountActionOutcome.perform(request, transport: transport)
     }

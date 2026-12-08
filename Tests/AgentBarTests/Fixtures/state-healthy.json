@@ -168,7 +168,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|agent-one",
+        "feedStale": false,
+        "reason": "question",
+        "answerMode": "pane",
+        "section": "needsYou"
       },
       {
         "paneId": "w1:p2",
@@ -219,7 +224,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|agent-two",
+        "feedStale": false,
+        "reason": "waiting",
+        "answerMode": "terminal",
+        "section": "needsYou"
       },
       {
         "paneId": "w1:p3",
@@ -270,7 +280,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|other-tool|agent-three",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "working"
       },
       {
         "paneId": "w1:p4",
@@ -321,7 +336,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|agent-four",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "finished"
       },
       {
         "paneId": "w1:p5",
@@ -372,7 +392,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|third-project|agent-five",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "finished"
       },
       {
         "paneId": "w1:p6",
@@ -423,7 +448,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|third-project|agent-six",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "working"
       },
       {
         "paneId": "w1:p7",
@@ -474,7 +504,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|other-tool|agent-seven",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "working"
       },
       {
         "paneId": "w1:p8",
@@ -525,7 +560,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|shell-one",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "finished"
       },
       {
         "paneId": null,
@@ -623,7 +663,14 @@
           "otherIndex": 3,
           "hasSubmit": false,
           "context": "Sample context line."
-        }
+        },
+        "rowId": "00000000-0000-4000-8000-000000000001",
+        "pinKey": "local|sample-app|agent-one",
+        "reason": "question",
+        "answerMode": "pane",
+        "asleep": false,
+        "section": "needsYou",
+        "order": 0
       },
       {
         "kind": "blocked",
@@ -633,7 +680,14 @@
         "detail": "Do you want to proceed?",
         "sinceSec": 312.7,
         "identity": null,
-        "question": null
+        "question": null,
+        "rowId": "00000000-0000-4000-8000-000000000002",
+        "pinKey": "local|sample-app|agent-two",
+        "reason": "waiting",
+        "answerMode": "terminal",
+        "asleep": false,
+        "section": "needsYou",
+        "order": 1
       }
     ],
     "git": {}

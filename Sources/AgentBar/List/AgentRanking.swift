@@ -18,11 +18,15 @@ enum AgentRanking {
         now: Date
     ) -> [AgentSnapshot] {
         switch section {
-        case .needsYou:
-            return agents.filter(\.isWaitingOnYou) + agents.filter { !$0.isWaitingOnYou }
+        case .needsYou, .olderQuestions:
+            // The dashboard's order (`waitOrder`, its urgency then age); rows without one keep theirs, after.
+            let ordered = agents.enumerated()
+                .sorted { ($0.element.waitOrder ?? Int.max, $0.offset) < ($1.element.waitOrder ?? Int.max, $1.offset) }
+                .map(\.element)
+            return ordered.filter(\.isWaitingOnYou) + ordered.filter { !$0.isWaitingOnYou }
         case .ended, .sleeping:
             return agents
-        case .working, .parked:
+        case .working, .finished, .parked:
             return orderedByFrecency(agents, frecency: frecency, now: now)
         }
     }

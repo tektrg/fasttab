@@ -70,7 +70,7 @@ final class BlockerProbe {
 
     /// In Needs you, with a pane, and no parsed question or box yet.
     private static func wantsRead(_ agent: AgentSnapshot) -> Bool {
-        guard agent.section == .needsYou, let paneId = agent.paneId, !paneId.isEmpty else { return false }
+        guard agent.section.asksTheUser, let paneId = agent.paneId, !paneId.isEmpty else { return false }
         switch agent.blocker {
         case nil, .questionLoading?, .permission?: return true
         case .question?, .permissionReview?, .questionNotAnswerable?: return false

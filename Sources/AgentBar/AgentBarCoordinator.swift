@@ -147,7 +147,8 @@ final class AgentBarCoordinator {
         model.onNeedsYouArrival = { [cornerTab] content in cornerTab.arrived(content) }
         model.onNeedsYouReading = { [arrivalSounds, cornerTab] arrivals, needsYou in
             arrivalSounds.observe(arrivals: arrivals, needsYou: needsYou ?? [])
-            cornerTab.needsYouChanged(needsYou)
+            // The pool also holds Finished rows (for the "done" sound); the corner counts Needs you only.
+            cornerTab.needsYouChanged(needsYou?.filter { $0.section == .needsYou })
         }
         panelController.onVisibilityChange = { [modifierWatcher, cycleController, cornerTab, pointerTakeover] isVisible in
             cornerTab.panelVisibilityChanged(isVisible)

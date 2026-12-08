@@ -22,6 +22,7 @@ let indieSharing: Target.Dependency = .product(name: "IndieSharing", package: "i
 let indieAccount: Target.Dependency = .product(name: "IndieAccount", package: "indielibkit")
 let indieAgentSessions: Target.Dependency = .product(name: "IndieAgentSessions", package: "indielibkit")
 let indieCommandBar: Target.Dependency = .product(name: "IndieCommandBar", package: "indielibkit")
+let indieDesignTokens: Target.Dependency = .product(name: "IndieDesignTokens", package: "indielibkit")
 // Browser profiles (Chromium profile list, Local State names, window-title profile), shared with MacLanes.
 // Accessibility window control (raise a Claude window), shared with MacLanes.
 let indieWorkspace: Target.Dependency = .product(name: "IndieWorkspace", package: "indielibkit")
@@ -132,7 +133,7 @@ let package = Package(
         // Agent switcher (⌥Tab panel). Standalone app: no Sparkle, no FastTabSync.
         .executableTarget(
             name: "AgentBar",
-            dependencies: [indieCommandBar, indieSearch, indieSavedViews, indieAgentSessions, indieEdgeReveal, indieEdgeRevealUI, indieWorkspace, indieSettings, indieHangLog],
+            dependencies: [indieCommandBar, indieSearch, indieSavedViews, indieAgentSessions, indieEdgeReveal, indieEdgeRevealUI, indieWorkspace, indieSettings, indieHangLog, indieDesignTokens],
             path: "Sources/AgentBar",
             exclude: ["AGENTS.md", "Markdown/Resources/pele.LICENSE"],
             // pele 1.6.0 (MIT) bundled as IIFE `Pele`; see Markdown/MermaidRenderer.swift.
@@ -145,7 +146,7 @@ let package = Package(
         ),
         .testTarget(
             name: "AgentBarTests",
-            dependencies: ["AgentBar", indieCommandBar, indieSearch, indieSavedViews, indieAgentSessions, indieEdgeReveal, indieSettings, indieTestSupport],
+            dependencies: ["AgentBar", indieCommandBar, indieSearch, indieSavedViews, indieAgentSessions, indieEdgeReveal, indieSettings, indieTestSupport, indieDesignTokens],
             resources: [.copy("Fixtures")]
         )
     ]

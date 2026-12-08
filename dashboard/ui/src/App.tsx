@@ -15,6 +15,8 @@ import { ToastProvider } from "./ui/Toast";
 import { filterAgents, type SearchableAgent } from "./agentMatch";
 import type { NeedsYouRow } from "./types";
 import { Icon } from "./ui/Icon";
+import { PinsProvider } from "./PinsContext";
+import { PinnedSection } from "./components/PinnedSection";
 
 function needsYouSearchable(n: NeedsYouRow): SearchableAgent {
   return { name: n.label, machine: "local", status: n.detail, latestLine: n.detail };
@@ -93,13 +95,16 @@ export default function App() {
     return (
       <div onClick={ensureNotiPerm}>
         <ToastProvider>
-          <PhoneShell state={state} />
+          <PinsProvider serverPins={state.pins}>
+            <PhoneShell state={state} />
+          </PinsProvider>
         </ToastProvider>
       </div>
     );
   }
 
   return (
+    <PinsProvider serverPins={state.pins}>
     <div onClick={ensureNotiPerm}>
       <header className="indie-edge-fade-top">
         <h1>CHIEF DASHBOARD</h1>
@@ -142,6 +147,8 @@ export default function App() {
       </div>
 
       <ChiefCheckinsCard />
+
+      <PinnedSection state={state} onFocus={onFocus} onToast={onToast} />
 
       <section>
         <h2>
@@ -190,5 +197,6 @@ export default function App() {
         </Notification>
       )}
     </div>
+    </PinsProvider>
   );
 }

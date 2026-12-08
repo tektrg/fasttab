@@ -11,6 +11,7 @@ import {
   type SessionActionName,
 } from "../sessionActions";
 import { Icon } from "../ui/Icon";
+import { usePins } from "../PinsContext";
 
 /** Card menu entries: the unified End option (Stop agent → Close pane)
  *  plus Relaunch. Archive/unarchive render as one toggle row: whichever
@@ -48,6 +49,7 @@ export function CardMenu({
   const [armed, setArmed] = useState<SessionActionName | "end" | null>(null);
   const [busy, setBusy] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
+  const pins = usePins();
   const timer = useRef<number | null>(null);
 
   useEffect(
@@ -76,7 +78,7 @@ export function CardMenu({
     if (n === "relaunch" && !st.enabled) return false;
     return true;
   });
-  if (entries.length === 0 && !resolveEndStage(actions ?? undefined) && !paneId && !live) return null;
+  if (entries.length === 0 && !resolveEndStage(actions ?? undefined) && !paneId && !live && !(pins && row.pinKey)) return null;
 
   const disarm = () => {
     if (timer.current) window.clearTimeout(timer.current);
@@ -213,6 +215,19 @@ export function CardMenu({
             }}
           >
             Send message…
+          </Menu.Item>
+        )}
+        {pins && row.pinKey && (
+          <Menu.Item
+            title="keep this agent at the top of the home screen on every device, also after it ends"
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpened(false);
+              const key = row.pinKey!;
+              void pins.toggle(key, rowLabel(row)).then((err) => err && onToast(err, false));
+            }}
+          >
+            {pins.isPinned(row.pinKey) ? "Unpin" : "Pin to top"}
           </Menu.Item>
         )}
         {(paneId || live) && (endStage || entries.length > 0) && <Menu.Divider />}

@@ -10,6 +10,7 @@ import type {
   PaneScreenResponse,
   PermissionPrompt,
   PickerQuestion,
+  Pin,
   PropertyOption,
   PropertyType,
   SessionHistoryResponse,
@@ -390,6 +391,16 @@ async function requestJson<T>(
   } catch (e) {
     return { ok: false, error: String(e) } as T & { ok: boolean; error?: string };
   }
+}
+
+/** POST /api/pins: pin or unpin one agent by its server-issued `pinKey`.
+ *  Replies carry the whole list (also on a 409 limit refusal). */
+export async function pinsAction(
+  action: "pin" | "unpin",
+  key: string,
+  name: string,
+): Promise<{ ok: boolean; error?: string; pins?: Pin[] }> {
+  return requestJson<{ pins?: Pin[] }>("/api/pins", "POST", { action, key, name });
 }
 
 /** Reach history for one row — every message and ladder action the board

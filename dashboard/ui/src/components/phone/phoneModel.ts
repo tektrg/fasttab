@@ -72,6 +72,8 @@ export interface PhoneAgent extends FolderGroupable {
   ageSec: number | null;
   bucket: Bucket;
   ui: UiStatus;
+  /** Server-issued pin identity (session_pins.py); null when the row has none. */
+  pinKey: string | null;
 }
 
 const BUCKET_UI: Record<Bucket, UiStatus> = { working: "run", parked: "park", ended: "end", sleeping: "sleep" };
@@ -128,6 +130,7 @@ export function buildAgents(
       needsYouKind: null,
       bucket,
       ui: BUCKET_UI[bucket],
+      pinKey: r.pinKey ?? asleep?.pinKey ?? null,
     });
   }
   for (const s of sleeping) {
@@ -144,6 +147,7 @@ export function buildAgents(
       needsYouKind: null,
       bucket: "sleeping",
       ui: "sleep",
+      pinKey: s.pinKey ?? null,
     });
   }
   return out;

@@ -93,6 +93,8 @@ td.wrap, th.wrap { white-space:normal; }
    Other tables keep the global nowrap data style. */
 .ny-table { table-layout:fixed; width:100%; }
 .ny-table td, .ny-table th { white-space:normal; overflow-wrap:anywhere; }
+.pinned-row__pin { vertical-align:-1px; color:var(--ink-3); }
+.pinned-row--gone td { color:var(--ink-4); }
 .st-blocked { color:var(--need); font-weight:bold; }
 .st-working { color:var(--run); }
 .st-idle { color:var(--ink-3); }

@@ -331,6 +331,8 @@ export interface BoardRow {
   autocompactPct?: number | null;
   // Lingering suffix, e.g. "ended · stopped by you".
   endedNote?: string;
+  /** Stable identity for pinning (`machine|project|label`, server session_pins.py). */
+  pinKey?: string;
 }
 
 export interface SessionActionState {
@@ -429,6 +431,20 @@ export interface SleepingSession {
   cwd: string | null;
   lastActiveTs: number;
   openUrl: string;
+  /** Stable identity for pinning (server session_pins.py). */
+  pinKey?: string;
+}
+
+/** One pinned agent (GET/POST /api/pins, also on every state push). It
+ *  outlives its session: no matching row = shown as not running. */
+export interface Pin {
+  key: string;
+  /** Row label when pinned (display when the session is gone). */
+  name: string;
+  machine: string;
+  /** Checkout folder name, lowercased. */
+  project: string;
+  pinnedAt: number;
 }
 
 export interface FullState {
@@ -450,6 +466,8 @@ export interface FullState {
     sleepingSessions?: SleepingSession[];
   };
   board?: BoardState;
+  /** Pinned agents, newest first. Absent on older payloads. */
+  pins?: Pin[];
 }
 
 /** One entry in a row's reach history (GET /api/session/history). Covers

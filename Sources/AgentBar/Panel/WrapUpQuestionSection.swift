@@ -27,7 +27,7 @@ struct WrapUpQuestionSection: View {
                 }
                 Spacer(minLength: 0)
                 Button { onMessage() } label: { Label("Message", systemImage: "text.bubble") }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.agentBarGlass())
                     .disabled(!isEnabled)
                     .help("Type your own message instead")
                     .lineLimit(1)
@@ -44,16 +44,11 @@ struct WrapUpQuestionSection: View {
         .background(AgentBarColors.warnBg)
     }
 
-    @ViewBuilder
     private func actionButton(_ action: WrapUpQuestion.Action, isRecommended: Bool) -> some View {
-        let button = Button(action.label) { onAction(action) }
+        Button(action.label) { onAction(action) }
+            .buttonStyle(.agentBarGlass(prominent: isRecommended))
             .disabled(!isEnabled)
             .help(action.message)
             .lineLimit(1)
-        if isRecommended {
-            button.buttonStyle(.borderedProminent)
-        } else {
-            button.buttonStyle(.bordered)
-        }
     }
 }

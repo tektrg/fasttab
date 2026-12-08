@@ -5,8 +5,6 @@ import IndieCommandBar
 /// (`PersonaPick.machineChips` / `machineID`; Up/Down move it). Sized to the 20pt routing row
 /// (`AgentPanelMetrics.routingRowHeight`): never taller, so the panel's fixed height budget holds.
 struct PersonaMachineChips: View {
-    @Environment(\.commandBarTheme) private var theme
-    @Environment(\.agentBarOnAccent) private var onAccent
     let chips: [PersonaMachine]
     let selectedID: String?
 
@@ -17,10 +15,10 @@ struct PersonaMachineChips: View {
                     let isSelected = chip.id == selectedID
                     Text(chip.label)
                         .font(.avenir(size: 11, weight: isSelected ? .semibold : .regular))
-                        .foregroundStyle(isSelected ? onAccent : Color.secondary)
+                        .foregroundStyle(isSelected ? AgentBarGlassColors.prominentLabel.color : Color.secondary)
                         .padding(.horizontal, 7)
                         .frame(height: 16)
-                        .background(Capsule().fill(isSelected ? theme.accentColor : Color.secondary.opacity(0.15)))
+                        .agentBarGlass(prominent: isSelected)
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }

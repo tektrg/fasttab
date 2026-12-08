@@ -98,7 +98,7 @@ struct AgentRowView: View {
     @ViewBuilder
     private var accountTags: some View {
         if agent.limitWall {
-            MachineBadgeView(text: "limit", tint: .red)
+            MachineBadgeView(text: "limit", tint: AgentBarColors.need)
                 .help("This Claude account hit its limit. ⋯ › Resume on next account")
         }
         if let accountLabel = agent.accountLabel { MachineBadgeView(text: accountLabel) }
@@ -119,7 +119,7 @@ struct AgentRowView: View {
         HStack(spacing: 5) {
             Image(systemName: "checkmark")
                 .font(.avenir(size: 10, weight: .semibold))
-                .foregroundStyle(Color.green)
+                .foregroundStyle(AgentBarColors.run)
             Text(label)
                 .font(.avenir(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
@@ -137,7 +137,7 @@ struct AgentRowView: View {
             if needsYouHint > 0 {
                 Text("\(needsYouHint) needs you")
                     .font(.avenir(size: 10, weight: .semibold))
-                    .foregroundStyle(Color.red)
+                    .foregroundStyle(AgentBarColors.need)
             }
             if let machineBadge { MachineBadgeView(text: machineBadge) }
             if let chiefCheckIn {
@@ -147,7 +147,7 @@ struct AgentRowView: View {
             if crossProject {
                 Image(systemName: "arrow.triangle.branch")
                     .font(.avenir(size: 10))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(AgentBarColors.warn)
                     .help("This worker's project differs from its chief's")
             }
             if let machineBadge { MachineBadgeView(text: machineBadge) }
@@ -239,7 +239,7 @@ struct AgentRowView: View {
         HStack(alignment: .top, spacing: 8) {
             Text(detailText)
                 .font(.avenir(size: 12))
-                .foregroundStyle(isConfirming ? Color.red : .secondary)
+                .foregroundStyle(isConfirming ? AgentBarColors.danger : .secondary)
                 .fixedSize(horizontal: false, vertical: true)   // wraps, never cut with an ellipsis
             Spacer(minLength: 8)
             if !routedNotes.isEmpty {

@@ -12,7 +12,7 @@ struct StatusMessageView: View {
         VStack(spacing: 6) {
             Text(content.title)
                 .font(.avenir(size: 15, weight: .semibold))
-                .foregroundStyle(content.isAlarm ? Color.orange : Color.primary)
+                .foregroundStyle(content.isAlarm ? AgentBarColors.warn : Color.primary)
             if let detail = content.detail {
                 Text(detail)
                     .font(.avenir(size: 12))

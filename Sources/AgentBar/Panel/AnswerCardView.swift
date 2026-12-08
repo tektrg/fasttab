@@ -138,7 +138,7 @@ struct AnswerCardView: View {
             case .stopped:
                 Text(form.report ?? "")
                     .font(.avenir(size: 11, weight: .medium))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(AgentBarColors.danger)
                     .lineLimit(6)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
@@ -149,7 +149,7 @@ struct AnswerCardView: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 6)
         .frame(minHeight: AgentPanelMetrics.answerBottomBarHeight)
-        .background(Color.primary.opacity(0.04))
+        .background(AgentBarColors.raised)
     }
 
     private func singleBottomBar(_ card: AnswerCard) -> some View {
@@ -157,7 +157,7 @@ struct AnswerCardView: View {
             if let errorText = card.state.errorText {
                 Text(errorText)
                     .font(.avenir(size: 11, weight: .medium))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(AgentBarColors.danger)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -167,7 +167,7 @@ struct AnswerCardView: View {
         }
         .padding(.horizontal, 18)
         .frame(minHeight: AgentPanelMetrics.answerBottomBarHeight)
-        .background(Color.primary.opacity(0.04))
+        .background(AgentBarColors.raised)
     }
 
     private func sendTitle(_ question: AnswerableQuestion) -> String {

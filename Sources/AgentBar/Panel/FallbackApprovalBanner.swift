@@ -11,10 +11,10 @@ struct FallbackApprovalBanner: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.octagon.fill")
-                .foregroundStyle(Color.red)
+                .foregroundStyle(AgentBarColors.need)
             Text("All Claude accounts are at their limit. Continue on \(pending.displayLabel)?")
                 .font(.avenir(size: 12, weight: .semibold))
-                .foregroundStyle(Color.red)
+                .foregroundStyle(AgentBarColors.need)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if isSending {
@@ -22,7 +22,7 @@ struct FallbackApprovalBanner: View {
             } else {
                 Button("Continue (⌘Y)", action: onApprove)
                     .keyboardShortcut("y", modifiers: .command)
-                    .tint(.red)
+                    .tint(AgentBarColors.need)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
                     .help("Let the router use \(pending.displayLabel) until a Claude account frees up")
@@ -30,8 +30,7 @@ struct FallbackApprovalBanner: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
-        .background(Color.red.opacity(0.12))
-        .background(.regularMaterial)
+        .background(AgentBarColors.needBg)
         .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
     }
 }

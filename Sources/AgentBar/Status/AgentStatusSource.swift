@@ -80,6 +80,9 @@ protocol AgentStatusSource: ParkletChiefsSource {
     /// Stops the walled Claude in `paneId` and resumes its session on the next login account.
     func resumeOnNextAccount(paneId: String) async -> AccountActionOutcome
 
+    /// Parks (or unparks) rows on the dashboard's shared park list, by `AgentSnapshot.pinKey`.
+    func setParked(_ parked: Bool, pinKeys: [String]) async -> AccountActionOutcome
+
     /// The full latest assistant message of a row's session, read by the dashboard (the only way to
     /// reach a row on another machine). Nil on any failure: the caller falls back to its short copy.
     func latestMessage(rowId: String) async -> String?
@@ -157,5 +160,9 @@ extension AgentStatusSource {
 
     func resumeOnNextAccount(paneId: String) async -> AccountActionOutcome {
         .failed("This status source cannot switch Claude accounts.")
+    }
+
+    func setParked(_ parked: Bool, pinKeys: [String]) async -> AccountActionOutcome {
+        .failed("This status source has no shared park list.")
     }
 }

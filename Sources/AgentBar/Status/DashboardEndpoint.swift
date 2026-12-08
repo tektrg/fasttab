@@ -282,6 +282,11 @@ struct DashboardEndpoint: Sendable {
         postJSON(path: "/api/accounts/reorder", body: ["ids": ids])
     }
 
+    /// `POST /api/parked {action: park|unpark, keys}`: the shared park list (pinKeys).
+    func parkedRequest(parked: Bool, pinKeys: [String]) -> URLRequest {
+        postJSON(path: "/api/parked", body: ["action": parked ? "park" : "unpark", "keys": pinKeys])
+    }
+
     private func postJSON(path: String, body: [String: Any]) -> URLRequest {
         var request = request(path: path)
         request.httpMethod = "POST"

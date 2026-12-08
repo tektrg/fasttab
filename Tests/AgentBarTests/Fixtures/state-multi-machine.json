@@ -135,10 +135,10 @@
         "agentSession": "00000000-0000-4000-8000-000000000001",
         "hookReason": "Claude needs your permission",
         "screenState": "NEEDS_HUMAN",
-        "screenSignal": "Enter to select \u00b7 Tab/Arrow keys to navigate \u00b7 Esc to cancel",
+        "screenSignal": "Enter to select · Tab/Arrow keys to navigate · Esc to cancel",
         "screenQuestion": {
           "title": "Storage choice",
-          "question": "\u2502 Should the sample setting persist to disk per workspace, or stay session-only and reset \u2502 each time the app reopens?",
+          "question": "│ Should the sample setting persist to disk per workspace, or stay session-only and reset │ each time the app reopens?",
           "multi": false,
           "options": [
             {
@@ -177,17 +177,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -197,9 +197,14 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|agent-one",
+        "feedStale": false,
+        "reason": "question",
+        "answerMode": "pane",
+        "section": "needsYou"
       },
       {
         "paneId": "w1:p2",
@@ -228,17 +233,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -248,9 +253,14 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|agent-two",
+        "feedStale": false,
+        "reason": "waiting",
+        "answerMode": "terminal",
+        "section": "needsYou"
       },
       {
         "paneId": "w1:p3",
@@ -268,7 +278,7 @@
         "agentSession": "00000000-0000-4000-8000-000000000003",
         "hookReason": null,
         "screenState": "ACTIVE",
-        "screenSignal": "\u2736 Working\u2026 (1m 47s \u00b7 \u2193 1.8k tokens)",
+        "screenSignal": "✶ Working… (1m 47s · ↓ 1.8k tokens)",
         "screenQuestion": null,
         "hookQuestion": null,
         "rowId": "00000000-0000-4000-8000-000000000003",
@@ -279,17 +289,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -299,9 +309,14 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|other-tool|agent-three",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "working"
       },
       {
         "paneId": "w1:p4",
@@ -319,7 +334,7 @@
         "agentSession": "00000000-0000-4000-8000-000000000004",
         "hookReason": null,
         "screenState": "WAITING",
-        "screenSignal": "\u203b recap: Finished the sample task and committed it.",
+        "screenSignal": "※ recap: Finished the sample task and committed it.",
         "screenQuestion": null,
         "hookQuestion": null,
         "rowId": "00000000-0000-4000-8000-000000000004",
@@ -330,17 +345,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -350,9 +365,14 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|agent-four",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "finished"
       },
       {
         "paneId": "w1:p5",
@@ -370,7 +390,7 @@
         "agentSession": "00000000-0000-4000-8000-000000000005",
         "hookReason": "Claude is waiting for your input",
         "screenState": "WAITING",
-        "screenSignal": "\u276f ",
+        "screenSignal": "❯ ",
         "screenQuestion": null,
         "hookQuestion": null,
         "rowId": "00000000-0000-4000-8000-000000000005",
@@ -381,17 +401,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -401,9 +421,14 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|third-project|agent-five",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "finished"
       },
       {
         "paneId": "w1:p6",
@@ -421,7 +446,7 @@
         "agentSession": "00000000-0000-4000-8000-000000000006",
         "hookReason": null,
         "screenState": "ACTIVE",
-        "screenSignal": "\u00b7 Thinking\u2026 (12s)",
+        "screenSignal": "· Thinking… (12s)",
         "screenQuestion": null,
         "hookQuestion": null,
         "rowId": "00000000-0000-4000-8000-000000000006",
@@ -432,17 +457,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -452,9 +477,14 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|third-project|agent-six",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "working"
       },
       {
         "paneId": "w1:p7",
@@ -483,17 +513,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -503,9 +533,14 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|other-tool|agent-seven",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "working"
       },
       {
         "paneId": "w1:p8",
@@ -534,17 +569,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -554,9 +589,14 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|shell-one",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "finished"
       },
       {
         "paneId": null,
@@ -585,17 +625,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -605,7 +645,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         },
         "orphanHook": true,
@@ -620,12 +660,12 @@
         "urgency": 1,
         "label": "agent-one",
         "paneId": "w1:p1",
-        "detail": "Enter to select \u00b7 Tab/Arrow keys to navigate \u00b7 Esc to cancel",
+        "detail": "Enter to select · Tab/Arrow keys to navigate · Esc to cancel",
         "sinceSec": 4179.3,
         "identity": null,
         "question": {
           "title": "Storage choice",
-          "question": "\u2502 Should the sample setting persist to disk per workspace, or stay session-only and reset \u2502 each time the app reopens?",
+          "question": "│ Should the sample setting persist to disk per workspace, or stay session-only and reset │ each time the app reopens?",
           "multi": false,
           "options": [
             {
@@ -654,7 +694,14 @@
           "otherIndex": 3,
           "hasSubmit": false,
           "context": "Sample context line."
-        }
+        },
+        "rowId": "00000000-0000-4000-8000-000000000001",
+        "pinKey": "local|sample-app|agent-one",
+        "reason": "question",
+        "answerMode": "pane",
+        "asleep": false,
+        "section": "needsYou",
+        "order": 0
       },
       {
         "kind": "blocked",
@@ -664,7 +711,14 @@
         "detail": "Do you want to proceed?",
         "sinceSec": 312.7,
         "identity": null,
-        "question": null
+        "question": null,
+        "rowId": "00000000-0000-4000-8000-000000000002",
+        "pinKey": "local|sample-app|agent-two",
+        "reason": "waiting",
+        "answerMode": "terminal",
+        "asleep": false,
+        "section": "needsYou",
+        "order": 1
       }
     ],
     "git": {}
@@ -722,17 +776,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -742,7 +796,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         },
         "memoryBytes": 87277568
@@ -775,17 +829,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -795,7 +849,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         },
         "memoryBytes": 87277568
@@ -820,7 +874,7 @@
           "derived:label": "agent-three",
           "derived:pane": "w1:p3",
           "derived:cwd": "/Users/dev/Projects/other-tool",
-          "derived:push": "2 ahead \u2014 not pushed",
+          "derived:push": "2 ahead — not pushed",
           "status": "live",
           "archived": false
         },
@@ -828,17 +882,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -848,7 +902,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         },
         "memoryBytes": 87277568
@@ -873,7 +927,7 @@
           "derived:label": "agent-four",
           "derived:pane": "w1:p4",
           "derived:cwd": "/Users/dev/Projects/sample-app/.claude/worktrees/feature-y/src",
-          "derived:push": "no upstream \u2014 never pushed",
+          "derived:push": "no upstream — never pushed",
           "status": "live",
           "archived": false
         },
@@ -881,17 +935,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -901,7 +955,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         },
         "memoryBytes": 87277568
@@ -934,17 +988,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -954,7 +1008,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         },
         "memoryBytes": 87277568
@@ -987,17 +1041,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -1007,7 +1061,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         },
         "memoryBytes": 87277568
@@ -1040,17 +1094,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -1060,7 +1114,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         },
         "memoryBytes": 87277568
@@ -1093,17 +1147,17 @@
           "stop": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "close": {
             "enabled": true,
             "needsConfirm": true,
-            "reason": "blocked \u00b7 3 uncommitted files \u00b7 10.0 MB"
+            "reason": "blocked · 3 uncommitted files · 10.0 MB"
           },
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 stop this pane first"
+            "reason": "refused: relaunch is the undo for Stop — stop this pane first"
           },
           "archive": {
             "enabled": true,
@@ -1113,7 +1167,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         },
         "memoryBytes": 87277568
@@ -1141,7 +1195,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1151,7 +1205,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1161,7 +1215,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1188,7 +1242,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1198,7 +1252,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1208,7 +1262,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1235,7 +1289,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1245,7 +1299,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1255,7 +1309,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1282,7 +1336,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1292,7 +1346,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1302,7 +1356,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1329,7 +1383,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1339,7 +1393,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1349,7 +1403,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1376,7 +1430,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1386,7 +1440,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1396,7 +1450,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1423,7 +1477,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1433,7 +1487,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1443,7 +1497,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1470,7 +1524,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1480,7 +1534,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1490,7 +1544,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1517,7 +1571,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1527,7 +1581,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1537,7 +1591,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1564,7 +1618,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1574,7 +1628,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1584,7 +1638,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1611,7 +1665,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1621,7 +1675,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1631,7 +1685,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1658,7 +1712,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1668,7 +1722,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1678,7 +1732,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1705,7 +1759,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1715,7 +1769,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1725,7 +1779,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1752,7 +1806,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1762,7 +1816,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1772,7 +1826,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1799,7 +1853,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1809,7 +1863,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1819,7 +1873,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1846,7 +1900,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1856,7 +1910,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1866,7 +1920,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       },
@@ -1876,7 +1930,7 @@
         "status": "ended",
         "archived": false,
         "endedTs": 1789743698.0,
-        "endedNote": "ended \u00b7 session closed",
+        "endedNote": "ended · session closed",
         "derived": {
           "label": "agent-three-earlier",
           "paneId": "w2:p26",
@@ -1893,7 +1947,7 @@
           "stop": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: pane is gone \u2014 nothing to stop"
+            "reason": "refused: pane is gone — nothing to stop"
           },
           "close": {
             "enabled": false,
@@ -1903,7 +1957,7 @@
           "relaunch": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "refused: relaunch is the undo for Stop \u2014 pane is gone"
+            "reason": "refused: relaunch is the undo for Stop — pane is gone"
           },
           "archive": {
             "enabled": true,
@@ -1913,7 +1967,7 @@
           "unarchive": {
             "enabled": false,
             "needsConfirm": false,
-            "reason": "not archived \u2014 nothing to restore"
+            "reason": "not archived — nothing to restore"
           }
         }
       }

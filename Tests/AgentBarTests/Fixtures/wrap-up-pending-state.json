@@ -178,17 +178,17 @@
      "stop": {
       "enabled": false,
       "needsConfirm": false,
-      "reason": "refused: claude-desktop session, not a herdr pane \u2014 status only, act on it in its own app"
+      "reason": "refused: claude-desktop session, not a herdr pane — status only, act on it in its own app"
      },
      "close": {
       "enabled": false,
       "needsConfirm": false,
-      "reason": "refused: claude-desktop session, not a herdr pane \u2014 status only, act on it in its own app"
+      "reason": "refused: claude-desktop session, not a herdr pane — status only, act on it in its own app"
      },
      "relaunch": {
       "enabled": false,
       "needsConfirm": false,
-      "reason": "refused: claude-desktop session, not a herdr pane \u2014 status only, act on it in its own app"
+      "reason": "refused: claude-desktop session, not a herdr pane — status only, act on it in its own app"
      },
      "archive": {
       "enabled": true,
@@ -198,9 +198,14 @@
      "unarchive": {
       "enabled": false,
       "needsConfirm": false,
-      "reason": "not archived \u2014 nothing to restore"
+      "reason": "not archived — nothing to restore"
      }
-    }
+    },
+    "pinKey": "local|command-bar-macos|desktop session",
+    "feedStale": false,
+    "reason": "turn-end-question",
+    "answerMode": "send-message",
+    "section": "needsYou"
    }
   ],
   "needsYou": [
@@ -226,7 +231,14 @@
       }
      ]
     },
-    "machine": "local"
+    "machine": "local",
+    "rowId": "cbb71693-be55-4d23-adce-55cfae1f942b",
+    "pinKey": "local|command-bar-macos|desktop session",
+    "reason": "turn-end-question",
+    "answerMode": "send-message",
+    "asleep": false,
+    "section": "needsYou",
+    "order": 0
    }
   ]
  }

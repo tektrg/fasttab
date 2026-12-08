@@ -843,6 +843,10 @@ final class AgentPanelModel: ObservableObject {
     private let completedHoldSeconds: TimeInterval
     private var frecency: [String: FrecencyEntry]
     private var triage: TriageState
+    private var isMigratingParks = false
+    private var lastParkMigrationAttempt: Date?
+    /// Collapsed sections the user opened (`toggleSection`); for this run only.
+    private(set) var expandedSections: Set<AgentSection> = []
     /// Shared persistent error slot: newer replaces, Esc/✕ closes it first.
     private var failureNotice = CommandBarErrorNoticeSlot<PanelFooterNotice>()
     private var hotkeyIssue: String?
@@ -997,6 +1001,7 @@ final class AgentPanelModel: ObservableObject {
         treeModel.receive(received)
         // A dead feed shows no agents; that must not read as "they all went away".
         if !snapshot.health.isDown, triage.observe(snapshot.agents) { triageStore.save(triage) }
+        migrateLocalParksIfDue(snapshot)
         rebuild()
         trackNeedsYou()
         selectedAgentID = AgentSelection.reconciled(selectedAgentID, in: presentation.selectableAgentIDs)
@@ -1577,6 +1582,7 @@ final class AgentPanelModel: ObservableObject {
         rowActionStates[agentID] = nil
         if isParked { triage.park(agentID) } else { triage.unpark(agentID) }
         triageStore.save(triage)
+        postParked(isParked, agent: agent)
         rebuild()
         trackNeedsYou()
         // A parked row leaves the top of the list: carry on with the next one.
@@ -1594,6 +1600,49 @@ final class AgentPanelModel: ObservableObject {
         if isParked, RowButtons.takesCompactJob(agent) {
             startCompactJob(on: agent, draft: CompactDraft(instructions: nil, followUp: nil))
         }
+    }
+
+    /// Puts the press on the dashboard's shared park list (the web app sees it on its next poll). An older
+    /// dashboard (no pinKey) keeps it in the local list only. Refused: the row goes back, with a notice.
+    private func postParked(_ isParked: Bool, agent: AgentSnapshot) {
+        guard let statusSource, let pinKey = agent.pinKey else { return }
+        let agentID = agent.id
+        Task { [weak self] in
+            let outcome = await statusSource.setParked(isParked, pinKeys: [pinKey])
+            guard let self, case .failed(let reason) = outcome else { return }
+            self.triage.forget(agentID)
+            self.rebuild()
+            self.trackNeedsYou(reportingArrivals: false)
+            self.showFailureNotice(.actionFailed("Couldn't \(isParked ? "park" : "unpark") \(agent.label): \(reason)"))
+        }
+    }
+
+    /// First run against a dashboard with a park list (rows carry pinKeys): posts the local list once,
+    /// then clears it (`TriageStore.markMigrated`). Until that succeeds the local list keeps parking
+    /// (retried at most once a minute).
+    private func migrateLocalParksIfDue(_ snapshot: StatusSnapshot) {
+        guard !triageStore.isMigrated, !isMigratingParks, !snapshot.health.isDown, let statusSource,
+              snapshot.agents.contains(where: { $0.pinKey != nil }) else { return }
+        if let last = lastParkMigrationAttempt, now().timeIntervalSince(last) < 60 { return }
+        let keys = Self.pinKeys(forParked: triage.parkedIDs, in: snapshot.agents)
+        guard !keys.isEmpty else {
+            triageStore.markMigrated()
+            return
+        }
+        isMigratingParks = true
+        lastParkMigrationAttempt = now()
+        Task { [weak self] in
+            let outcome = await statusSource.setParked(true, pinKeys: keys)
+            guard let self else { return }
+            self.isMigratingParks = false
+            if outcome == .succeeded { self.triageStore.markMigrated() }
+        }
+    }
+
+    /// The pinKeys of the locally parked rows the dashboard can see (gone rows are dropped, as before).
+    static func pinKeys(forParked ids: Set<String>, in agents: [AgentSnapshot]) -> [String] {
+        let keys = agents.filter { ids.contains($0.id) }.compactMap(\.pinKey)
+        return Array(Set(keys)).sorted()
     }
 
     private func send(_ kind: SessionActionKind, confirmed: Bool, button: RowButton, agent: AgentSnapshot) -> Task<Void, Never>? {
@@ -1933,9 +1982,10 @@ final class AgentPanelModel: ObservableObject {
         permission.close()
     }
 
-    /// Compares Needs you with the previous reading and reports newcomers.
+    /// Compares Needs you + Finished (`AgentListBuilder.arrivalAgents`: a new question, or a turn just
+    /// done) with the previous reading and reports newcomers.
     private func trackNeedsYou(reportingArrivals: Bool = true) {
-        let needsYou = AgentListBuilder.needsYouAgents(snapshot: snapshot, settings: listSettings, triage: triage)
+        let needsYou = AgentListBuilder.arrivalAgents(snapshot: snapshot, settings: listSettings, triage: triage)
         let arrivals = arrivalDetector.observe(needsYou)
         if reportingArrivals, let needsYou, let content = CornerTabContent.forArrivals(arrivals, among: needsYou) {
             onNeedsYouArrival(content)
@@ -1959,7 +2009,14 @@ final class AgentPanelModel: ObservableObject {
     func rebuild() {
         presentation = AgentListBuilder.presentation(
             snapshot: snapshot, query: query, frecency: frecency, now: now(), settings: listSettings, triage: triage,
-            view: pages.activeView
+            view: pages.activeView, expandedSections: expandedSections
         )
+    }
+
+    /// Opens or closes a collapsed section (Older questions: `AgentSection.startsCollapsed`).
+    func toggleSection(_ section: AgentSection) {
+        if expandedSections.contains(section) { expandedSections.remove(section) } else { expandedSections.insert(section) }
+        rebuild()
+        selectedAgentID = AgentSelection.reconciled(selectedAgentID, in: presentation.selectableAgentIDs)
     }
 }

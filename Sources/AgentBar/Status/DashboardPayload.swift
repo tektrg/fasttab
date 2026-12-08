@@ -179,9 +179,18 @@ struct DashboardAgent: Decodable {
     let limitWall: Bool?
     /// Which Claude account the session runs on: an `accounts.json` id, "default" (~/.claude), or null (unknown).
     let account: String?
+    /// The dashboard's one needs-you rule (`needs_you_sections.py`): which section this row is in
+    /// ("needsYou" | "olderQuestions" | "working" | "parked" | "finished"). Absent from an older dashboard.
+    let section: String?
+    /// Why it waits ("permission" | "question" | "turn-end-question" | "login" | "waiting"), null when it doesn't.
+    let reason: String?
+    /// Stable identity (`machine|project|label`) the server's park store and pins key on.
+    let pinKey: String?
+    /// The row's machine feed is down: this is its last known reading.
+    let feedStale: Bool?
 
     private enum CodingKeys: String, CodingKey {
-        case limitWall, account
+        case limitWall, account, section, reason, pinKey, feedStale
         case paneId, label, cwd, hookState, hookSinceSec, screenActivitySec, hasHookData, residue
         case agentSession, hookReason, screenState, screenSignal, screenQuestion, rowId, actions
         case source, openUrl, tmuxTarget, messageVia, agentKind, messageRefusal, acceptsImages, hookRequest, transcriptQuestion
@@ -217,6 +226,10 @@ struct DashboardAgent: Decodable {
         wrapUpQuestion = container.lenient(.wrapUpQuestion)
         limitWall = container.lenient(.limitWall)
         account = container.lenient(.account)
+        section = container.lenient(.section)
+        reason = container.lenient(.reason)
+        pinKey = container.lenient(.pinKey)
+        feedStale = container.lenient(.feedStale)
     }
 }
 
@@ -242,10 +255,16 @@ struct DashboardNeedsYou: Decodable {
     let transcriptQuestion: DashboardTranscriptQuestion?
     /// A status-only "blocked" entry whose turn ended on a question (Claude Desktop wrap_up); see `WrapUpQuestion`.
     let wrapUpQuestion: DashboardWrapUpQuestion?
+    /// The server's place for this entry (`needs_you_sections.py`): 0 = first. Absent from an older dashboard.
+    let order: Int?
+    /// "needsYou" | "olderQuestions" | "parked".
+    let section: String?
+    /// True for a sleeping Claude Desktop session's question (it has no live agent row).
+    let asleep: Bool?
 
     private enum CodingKeys: String, CodingKey {
         case kind, paneId, detail, sinceSec, question, questionPreview, permission, agentSession, hookRequest
-        case transcriptQuestion, wrapUpQuestion
+        case transcriptQuestion, wrapUpQuestion, order, section, asleep
     }
 
     init(from decoder: Decoder) throws {
@@ -261,6 +280,9 @@ struct DashboardNeedsYou: Decodable {
         hookRequest = container.lenient(.hookRequest)
         transcriptQuestion = container.lenient(.transcriptQuestion)
         wrapUpQuestion = container.lenient(.wrapUpQuestion)
+        order = container.lenient(.order)
+        section = container.lenient(.section)
+        asleep = container.lenient(.asleep)
     }
 }
 

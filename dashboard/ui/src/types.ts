@@ -133,6 +133,21 @@ export interface SessionPlanResponse {
  *  `feed-broken` = the list cannot see and says so. */
 export type NeedsYouKind = "blocked" | "question" | "feed-broken";
 
+/** The one needs-you rule's verdict (server needs_you_sections.py, contract
+ *  .claude/needs-you-contract.md). Clients render it, never re-decide. */
+export type ServerSection = "needsYou" | "olderQuestions" | "working" | "parked" | "finished" | "sleeping";
+export type WaitReasonWord = "feed-broken" | "permission" | "question" | "turn-end-question" | "login" | "waiting";
+export type AnswerMode = "hook-card" | "pane" | "send-message" | "open-in-claude" | "open-app" | "terminal";
+
+/** Server-decided fields carried on agents, sleeping sessions and live board rows. Absent on older payloads. */
+export interface SectionFields {
+  section?: ServerSection;
+  reason?: WaitReasonWord | null;
+  answerMode?: AnswerMode | null;
+  /** The row's machine feed is down: this is its last known reading. */
+  feedStale?: boolean;
+}
+
 /** Mirrors server/lib/transcript_wrap_up.py: app actions are already dropped,
  *  and `message` is always set (the label when the transcript had none). */
 export interface WrapUpQuestion {
@@ -172,6 +187,16 @@ export interface NeedsYouRow {
   // "local" or a configured remote machine (e.g. "air-m1"). Absent on
   // older payloads — render as local.
   machine?: string;
+  /** Server needs-you rule (needs_you_sections.py): where this entry is shown
+   *  (`parked` = not in the Inbox), why it waits, how it is answered, and its
+   *  place (0 = first). `asleep` = a sleeping Desktop session (answer wakes it). */
+  section?: "needsYou" | "olderQuestions" | "parked";
+  reason?: WaitReasonWord;
+  answerMode?: AnswerMode | null;
+  order?: number;
+  rowId?: string | null;
+  pinKey?: string | null;
+  asleep?: boolean;
 }
 
 // Mirrors server/lib/hook_permission_summary.py build_hook_request_view.
@@ -212,7 +237,7 @@ export interface TranscriptQuestion {
   questionCount: number;
 }
 
-export interface AgentRow {
+export interface AgentRow extends SectionFields {
   rowId?: string;
   paneId: string | null;
   paneIdSanitized: string | null;
@@ -333,6 +358,10 @@ export interface BoardRow {
   endedNote?: string;
   /** Stable identity for pinning (`machine|project|label`, server session_pins.py). */
   pinKey?: string;
+  /** Live rows: the server needs-you rule's verdict (copied from the agent). */
+  section?: ServerSection;
+  reason?: WaitReasonWord | null;
+  feedStale?: boolean;
 }
 
 export interface SessionActionState {
@@ -433,6 +462,10 @@ export interface SleepingSession {
   openUrl: string;
   /** Stable identity for pinning (server session_pins.py). */
   pinKey?: string;
+  rowId?: string | null;
+  wrapUpQuestion?: WrapUpQuestion | null;
+  section?: ServerSection;
+  reason?: WaitReasonWord | null;
 }
 
 /** One pinned agent (GET/POST /api/pins, also on every state push). It
@@ -464,6 +497,11 @@ export interface FullState {
     /** Claude Desktop sessions whose process stopped (server
      *  computed.sleepingSessions). Absent on older payloads. */
     sleepingSessions?: SleepingSession[];
+    /** Rows per server section (needs_you_sections.py). Absent on older payloads. */
+    sectionCounts?: Partial<Record<ServerSection, number>>;
+    /** Machines whose feed is down (their rows are the last known reading). */
+    staleMachines?: string[];
+    olderAfterSec?: number;
   };
   board?: BoardState;
   /** Pinned agents, newest first. Absent on older payloads. */

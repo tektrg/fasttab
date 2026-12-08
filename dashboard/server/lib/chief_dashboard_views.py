@@ -20,6 +20,8 @@ import desktop_wake  # transcript_path (chief check-in heartbeat)
 import hook_permissions  # prompts answerable via the PermissionRequest hook
 import image_attachments  # acceptsImages: which rows can Read an attached image
 import message_gate  # non-Claude panes are never typed into
+import needs_you_sections  # the one needs-you rule (sections for both apps)
+import session_parks  # parked rows, shared by Agent Bar and web
 import pane_screen_signals
 import tui_status_events  # OpenCode/Codex exact status (plugin / hooks)
 import tui_answers  # OpenCode/Codex pending prompts answerable as hookRequest
@@ -654,6 +656,9 @@ def get_full_state():
     # configured (today's exact shape — no new key for zero machines).
     feeds_snap = dict(feeds_snap)
     sleeping = _sleeping_sessions(feeds_snap, agents)
+    # The ONE needs-you rule (needs_you_sections.py): every row's section,
+    # rendered as-is by Agent Bar and the web app.
+    sections = apply_sections(feeds_snap, agents, needs_you, sleeping)
     if MACHINES:
         feeds_snap["machines"] = machines_status()
     # A parse error must survive even though it always makes MACHINES falsy
@@ -674,8 +679,31 @@ def get_full_state():
             # Claude Desktop sessions with no running process (AgentBar's
             # "sleeping" rows) — kept out of `agents`: not live, no status.
             "sleepingSessions": sleeping,
+            "sectionCounts": sections["counts"],
+            "staleMachines": sections["staleMachines"],
+            "olderAfterSec": needs_you_sections.OLDER_AFTER_SEC,
         },
     }
+
+
+def apply_sections(feeds_snap, agents, needs_you, sleeping, now=None):
+    """needs_you_sections.annotate over this snapshot + the park store, and the
+    store's one write: a parked row seen working is unparked. Never raises
+    into /api/state: a broken park file costs only the Parked section."""
+    try:
+        parked = session_parks.keys()
+    except Exception:
+        parked = set()
+    stale = needs_you_sections.stale_machines(feeds_snap, herdr_transport.LOCAL_MACHINE, MACHINES)
+    out = needs_you_sections.annotate(agents, needs_you, sleeping, parked,
+                                      time.time() if now is None else now, stale)
+    if out["unpark"]:
+        try:
+            session_parks.unpark_many(out["unpark"])
+        except Exception:
+            pass
+    out["staleMachines"] = stale
+    return out
 
 
 def _sleeping_sessions(feeds_snap, agents):

@@ -126,7 +126,7 @@ describe("pins model", () => {
   test("pinnedEntries: live beats lingering ended, needs-you attached, gone pin kept", () => {
     const ended = row("x", { rowId: "old", status: "ended", pinKey: "local|work|x" });
     const live = row("x", { rowId: "new", pinKey: "local|work|x" });
-    const agents = buildAgents([ended, live, row("y")], new Set(), [], 1000);
+    const agents = buildAgents([ended, live, row("y")], { excludeInbox: false }, [], 1000);
     const entries = pinnedEntries([pin("x"), pin("y"), pin("gone")], agents, [ny("y", "w:y")]);
     expect(entries.map((e) => e.agent?.rowId ?? null)).toEqual(["new", "y", null]);
     expect(entries.map((e) => e.needs?.paneId ?? null)).toEqual([null, "w:y", null]);
@@ -136,10 +136,10 @@ describe("pins model", () => {
 
   test("a Desktop row's prompt matches by session id; ended rows never claim a prompt", () => {
     const desk = row("d", { derived: { ...row("d").derived, paneId: null } });
-    const agents = buildAgents([desk], new Set(), [], 1000);
+    const agents = buildAgents([desk], { excludeInbox: false }, [], 1000);
     const n = { ...ny("d", "", "blocked"), paneId: null, agentSession: "d" };
     expect(pinnedEntries([pin("d")], agents, [n])[0].needs).toBe(n);
-    const endedAgents = buildAgents([row("e", { status: "ended" })], new Set(), [], 1000);
+    const endedAgents = buildAgents([row("e", { status: "ended" })], { excludeInbox: false }, [], 1000);
     expect(pinnedEntries([pin("e")], endedAgents, [ny("e", "w:e")])[0].needs).toBeNull();
   });
 });
@@ -151,12 +151,12 @@ describe("phone home screen", () => {
     const m = mount(<ToastProvider><PinsProvider serverPins={s.pins}><PhoneShell state={s} /></PinsProvider></ToastProvider>);
     await settle();
     const sections = [...m.host.querySelectorAll("[data-section]")].map((x) => x.getAttribute("data-section"));
-    expect(sections).toEqual(["pinned", "questions"]);
+    expect(sections).toEqual(["pinned", "needsYou"]);
     const pinnedNames = [...m.host.querySelectorAll('[data-section="pinned"] .ui-row__name')].map((n) => n.textContent);
     expect(pinnedNames).toEqual(["alpha", "beta", "gone"]);
     // beta waits on you: needs-you tint on its pinned row, and not again under Questions.
     expect(m.host.querySelector('[data-pin="local|work|beta"] .ui-row')?.hasAttribute("data-needs-you")).toBe(true);
-    const questions = [...m.host.querySelectorAll('[data-section="questions"] .ui-row__name')].map((n) => n.textContent);
+    const questions = [...m.host.querySelectorAll('[data-section="needsYou"] .ui-row__name')].map((n) => n.textContent);
     expect(questions).toEqual(["other"]);
     const gone = m.host.querySelector('[data-pin="local|work|gone"] .ui-row')!;
     expect(gone.hasAttribute("data-dim")).toBe(true);

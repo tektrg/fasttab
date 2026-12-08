@@ -4,7 +4,7 @@ import type { FullState } from "../types";
 import { fmtAge } from "../api";
 import { usePins } from "../PinsContext";
 import { notRunningText, pinnedEntries } from "../pins";
-import { buildAgents, needsYouUiStatus } from "./phone/phoneModel";
+import { buildAgents, needsYouSubtitle, needsYouUiStatus } from "./phone/phoneModel";
 import { StatusBadge } from "../ui/StatusBadge";
 import { Icon } from "../ui/Icon";
 
@@ -27,7 +27,7 @@ export function PinnedSection({
     () =>
       pinnedEntries(
         pinsApi?.pins ?? [],
-        buildAgents(rows ?? [], new Set(), state.computed.sleepingSessions ?? [], state.serverTimeTs),
+        buildAgents(rows ?? [], { excludeInbox: false }, state.computed.sleepingSessions ?? [], state.serverTimeTs),
         state.computed.needsYou,
       ),
     [pinsApi?.pins, rows, state.computed.sleepingSessions, state.computed.needsYou, state.serverTimeTs],
@@ -52,8 +52,8 @@ export function PinnedSection({
         <tbody>
           {entries.map(({ pin, agent, needs }) => {
             const paneId = agent && agent.bucket !== "ended" ? agent.row?.derived.paneId ?? null : null;
-            const status = needs ? needsYouUiStatus(needs.kind) : agent ? agent.ui : "end";
-            const detail = needs ? needs.detail : agent ? agent.subtitle : notRunningText(pin);
+            const status = needs ? needsYouUiStatus(needs.kind, needs.reason) : agent ? agent.ui : "end";
+            const detail = needs ? needsYouSubtitle(needs) : agent ? agent.subtitle : notRunningText(pin);
             const name = agent?.name ?? pin.name;
             return (
               <tr

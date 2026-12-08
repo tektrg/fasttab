@@ -8,6 +8,7 @@ import { NeedsYou } from "./components/NeedsYou";
 import { BoardSection } from "./components/BoardSection";
 import { ChiefCheckinsCard } from "./components/ChiefCheckinsCard";
 import { PhoneShell } from "./components/phone/PhoneShell";
+import { groupInbox, sortNeedsYou } from "./components/phone/phoneModel";
 import { FeedbackTab } from "./feedback/FeedbackTab";
 import { useFeedbackUnread } from "./feedback/feedbackUnread";
 import { initialTabFromUrl, useOpenTabRequests } from "./feedback/feedbackPush";
@@ -86,6 +87,13 @@ export default function App() {
   }
 
   const c = state.computed;
+  // The server files every entry (needs_you_sections.py): Needs you in its
+  // order (feed notices included), Older questions collapsed, Parked left out.
+  const shownNeeds = (rows: NeedsYouRow[]) =>
+    filterAgents(rows.map((n) => ({ ...needsYouSearchable(n), _n: n })), query).map((x) => x._n as NeedsYouRow);
+  const inboxGroups = groupInbox(c.needsYou);
+  const inboxNow = shownNeeds(sortNeedsYou([...inboxGroups.feed, ...inboxGroups.needsYou]));
+  const inboxOlder = shownNeeds(inboxGroups.older);
 
   // Phone layout: a completely separate tree, not CSS-hidden desktop chrome
   // — the table/kanban/bulk-bar/column-menus/view-switcher are simply never
@@ -154,16 +162,16 @@ export default function App() {
         <h2>
           <span>NEEDS YOU</span>
           <span id="needsyou-count" className="small">
-            {filterAgents(c.needsYou.map((n) => ({ ...needsYouSearchable(n), _n: n })), query).length}
+            {inboxNow.length}
           </span>
         </h2>
-        <NeedsYou
-          rows={filterAgents(c.needsYou.map((n) => ({ ...needsYouSearchable(n), _n: n })), query).map(
-            (x) => x._n as NeedsYouRow,
-          )}
-          onFocus={onFocus}
-          onToast={onToast}
-        />
+        <NeedsYou rows={inboxNow} onFocus={onFocus} onToast={onToast} />
+        {inboxOlder.length > 0 && (
+          <details data-section="older">
+            <summary className="small">Older questions ({inboxOlder.length}) — waited over 3 days</summary>
+            <NeedsYou rows={inboxOlder} onFocus={onFocus} onToast={onToast} />
+          </details>
+        )}
       </section>
 
       <section>

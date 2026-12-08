@@ -155,17 +155,24 @@ function stubBoardFetch(board: BoardState, state?: FullState) {
 }
 
 describe("PhoneShell: Inbox sections", () => {
-  test("Questions list first, then Blocked, then feed notices; tab badge counts blocked + questions", () => {
+  test("Needs you in the server's order, Older questions collapsed, then feed notices; badge counts Needs you only", () => {
     const state = fullState([
-      needsYouRow("feed-broken", "feed", null),
-      needsYouRow("blocked", "blocked-agent", "w1:p2"),
-      needsYouRow("question", "picker-agent", "w1:p1"),
+      { ...needsYouRow("feed-broken", "feed", null), order: 0 },
+      { ...needsYouRow("blocked", "blocked-agent", "w1:p2"), order: 1, reason: "permission" },
+      { ...needsYouRow("question", "picker-agent", "w1:p1"), order: 2, reason: "question" },
+      { ...needsYouRow("question", "old-agent", "w1:p3"), order: 3, section: "olderQuestions" },
+      { ...needsYouRow("blocked", "parked-agent", "w1:p4"), order: 4, section: "parked" },
     ]);
     const { host, unmount } = mount(<ToastProvider><PhoneShell state={state} /></ToastProvider>);
     const sections = [...host.querySelectorAll("[data-section]")].map((n) => n.getAttribute("data-section"));
-    expect(sections).toEqual(["questions", "blocked", "feed"]);
-    const labels = [...host.querySelectorAll(".ui-row__name")].map((n) => n.textContent);
-    expect(labels).toEqual(["picker-agent", "blocked-agent", "feed"]);
+    expect(sections).toEqual(["needsYou", "older", "feed"]);
+    const labels = () => [...host.querySelectorAll(".ui-row__name")].map((n) => n.textContent);
+    expect(labels()).toEqual(["blocked-agent", "picker-agent", "feed"]);
+    expect(host.querySelector('[data-section="needsYou"] .ui-row')?.textContent).toContain("Permission");
+    act(() => {
+      (host.querySelector('[data-section="older"] button') as HTMLElement).click();
+    });
+    expect(labels()).toEqual(["blocked-agent", "picker-agent", "old-agent", "feed"]);
     expect(host.querySelector(".phone-tabbar__badge")?.textContent).toBe("2");
     unmount();
   });

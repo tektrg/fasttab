@@ -51,6 +51,9 @@ function playAlert() {
 export function alertFor(
   i: NeedsYouRow,
 ): { slot: string; key: string; title: string; body: string } | null {
+  // Only news: an asleep session's old question, an older (> 3 days) or a
+  // parked entry never alerts (server sections, needs_you_sections.py).
+  if (i.asleep || (i.section && i.section !== "needsYou")) return null;
   if (i.paneId) {
     // The hook's early preview and the sweep's parsed picker share one key,
     // so the preview alerts first and the parsed question never re-alerts.

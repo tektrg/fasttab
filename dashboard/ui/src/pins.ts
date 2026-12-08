@@ -33,7 +33,7 @@ export interface PinnedEntry {
   needs: NeedsYouRow | null;
 }
 
-const LIVE = new Set(["working", "parked"]);
+const LIVE = new Set(["working", "finished", "parked"]);
 
 /** One entry per pin, in pin order. `agents` must include sessions that need you
  *  (build them with no Inbox exclusion). A name shared by a lingering ended row
@@ -49,12 +49,18 @@ export function pinnedEntries(pins: Pin[], agents: PhoneAgent[], needsYou: Needs
       null;
     const paneId = agent?.row?.derived.paneId ?? null;
     const rowId = agent?.row?.rowId ?? null;
-    const needs =
-      agent && LIVE.has(agent.bucket)
-        ? needsYou.find(
-            (n) => n.kind !== "feed-broken" && ((paneId && n.paneId === paneId) || (rowId && n.agentSession === rowId)),
-          ) ?? null
-        : null;
+    // A sleeping Desktop session that ended on a question has a prompt too (`asleep` entry).
+    const waits = agent && (LIVE.has(agent.bucket) || agent.bucket === "sleeping");
+    const needs = waits
+      ? needsYou.find(
+          (n) =>
+            n.kind !== "feed-broken" &&
+            n.section !== "parked" &&
+            ((n.rowId && n.rowId === agent.rowId) ||
+              (paneId && n.paneId === paneId) ||
+              (rowId && n.agentSession === rowId)),
+        ) ?? null
+      : null;
     return { pin, agent, needs };
   });
 }

@@ -278,7 +278,8 @@ struct ContentView: View {
         HStack {
             Spacer()
             Button {
-                openSettings()
+                dismissCommandBar()
+                SettingsWindowTracker.shared.open(using: openSettings)
             } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 13))

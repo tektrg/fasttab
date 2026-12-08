@@ -649,7 +649,7 @@ struct FastTabApp: App {
             lastSuccessfulSyncAt: syncService.lastSuccessfulSyncAt
         )
 
-        SettingsLink {
+        MenuBarSettingsButton(tab: .sync) {
             if syncService.syncHealth.isBlocked {
                 Label(statusLine, systemImage: "exclamationmark.icloud.fill")
             } else {
@@ -682,9 +682,10 @@ struct FastTabApp: App {
 
         Divider()
 
-        SettingsLink {
+        MenuBarSettingsButton {
             Text("Settings…")
         }
+        .keyboardShortcut(",", modifiers: .command)
 
         Button(OnboardingWindowController.replayMenuTitle) {
             OnboardingWindowController.shared.show()
@@ -725,6 +726,22 @@ struct FastTabApp: App {
 
         Button("Quit") {
             NSApp.terminate(nil)
+        }
+    }
+}
+
+/// Opens Settings from `MenuBarExtra` via `SettingsWindowTracker` so the window
+/// activates and comes to the front (plain `SettingsLink` opens buried in an `.accessory` app).
+private struct MenuBarSettingsButton<Label: View>: View {
+    var tab: SettingsTab? = nil
+    @ViewBuilder var label: () -> Label
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        Button {
+            SettingsWindowTracker.shared.open(tab, using: openSettings)
+        } label: {
+            label()
         }
     }
 }

@@ -368,7 +368,8 @@ extension ContentView {
             }
         case .openSettings:
             // Same as the bar's gear button.
-            openSettings()
+            dismissCommandBar()
+            SettingsWindowTracker.shared.open(using: openSettings)
         }
         return true
     }

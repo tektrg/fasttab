@@ -73,7 +73,7 @@ struct PlanCardView: View {
             case .unavailable(let reason):
                 Text(reason)
                     .font(.avenir(size: 12, weight: .medium))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(AgentBarColors.danger)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 6)
@@ -126,8 +126,8 @@ struct PlanCardView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .frame(height: Self.feedbackFieldHeight)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.07)))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.15)))
+            .background(RoundedRectangle(cornerRadius: 8).fill(AgentBarColors.input))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AgentBarColors.inputBorder))
             Text(plan.isFeedbackTooLong ? PlanCardState.feedbackTooLongNote : PlanCardState.feedbackNote)
                 .font(.avenir(size: 11, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
@@ -144,7 +144,7 @@ struct PlanCardView: View {
             if let confirmText = plan.confirmText {
                 Text(confirmText)
                     .font(.avenir(size: 11, weight: .semibold))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(AgentBarColors.danger)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 10) {
@@ -155,7 +155,7 @@ struct PlanCardView: View {
                 case .checking, .ready:
                     Button(plan.actionTitle) { permission.pressSend() }
                         .disabled(!plan.canSend)
-                        .tint(plan.isConfirmingPrivilege ? .red : nil)
+                        .tint(plan.isConfirmingPrivilege ? AgentBarColors.danger : nil)
                         .keepsColorWhenInactive()
                 }
             }
@@ -163,6 +163,6 @@ struct PlanCardView: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 6)
         .frame(minHeight: AgentPanelMetrics.answerBottomBarHeight)
-        .background(Color.primary.opacity(0.04))
+        .background(AgentBarColors.raised)
     }
 }

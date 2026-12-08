@@ -26,8 +26,8 @@ struct PlanTextView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.07)))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.red.opacity(0.35)))
+        .background(RoundedRectangle(cornerRadius: 8).fill(AgentBarColors.raised))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AgentBarColors.need.opacity(0.45)))
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
     }

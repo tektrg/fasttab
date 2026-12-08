@@ -61,10 +61,11 @@ struct CornerTabView: View {
         }
     }
 
-    /// Red once someone must answer or approve (like the red Answer / Review button), else orange; grey when idle.
+    /// `need` (red) once someone must answer or approve (like the red Answer / Review button), else `warn`;
+    /// grey when idle.
     private var dotColor: Color {
-        if state.content.blockedCount > 0 { return .red }
-        return state.content.count == 0 ? .secondary : AgentSection.needsYou.dotColor
+        if state.content.blockedCount > 0 { return AgentBarColors.need }
+        return state.content.count == 0 ? .secondary : AgentBarColors.warn
     }
 
     private var pill: some View {
@@ -86,9 +87,9 @@ struct CornerTabView: View {
         }
         .padding(.horizontal, 14)
         .frame(width: CornerTabPlacement.tabWidth, height: CornerTabPlacement.tabHeight)
-        .background(.regularMaterial)
+        .background(AgentBarColors.panel)
         .clipShape(RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.primary.opacity(0.12)))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(AgentBarColors.border))
         .contentShape(RoundedRectangle(cornerRadius: 14))
         .onTapGesture(perform: onOpenPanel)
     }

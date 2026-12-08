@@ -58,18 +58,18 @@ struct PanelFooterView: View {
 extension PanelFooterNotice {
     var tint: Color {
         switch self {
-        case .switchFailed, .actionFailed: .red
-        case .hotkeyUnavailable, .warning: .orange
-        case .created: .green
+        case .switchFailed, .actionFailed: AgentBarColors.danger
+        case .hotkeyUnavailable, .warning: AgentBarColors.warn
+        case .created: AgentBarColors.run
         }
     }
 
-    /// The notice's words: the tint is a fill, and plain orange is too faint as small text.
+    /// The notice's words (status tokens, AA as small text on the panel).
     var textColor: Color {
         switch self {
-        case .switchFailed, .actionFailed: .red
+        case .switchFailed, .actionFailed: AgentBarColors.danger
         case .hotkeyUnavailable, .warning: WarningTextColor.color
-        case .created: .green
+        case .created: AgentBarColors.run
         }
     }
 }

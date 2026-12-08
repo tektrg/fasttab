@@ -7,6 +7,8 @@ import "@tektrg/design-tokens/tokens.css";
 import App from "./App";
 import { cssVariablesResolver, theme } from "./theme";
 import "./index.css";
+// Glass controls (buttons, chips, segmented controls); surfaces stay solid.
+import "./ui/glass.css";
 import { applyFontPref, applyFontScale } from "./fontPref";
 
 applyFontPref();

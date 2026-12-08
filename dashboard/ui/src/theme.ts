@@ -1,4 +1,4 @@
-import { createTheme, type CSSVariablesResolver } from "@mantine/core";
+import { Button, createTheme, type CSSVariablesResolver } from "@mantine/core";
 import { indieTokens } from "@tektrg/design-tokens";
 
 // Mantine side of the portfolio design system (@tektrg/design-tokens).
@@ -67,7 +67,40 @@ export const theme = createTheme({
   },
   defaultRadius: "md",
   shadows: { sm: "var(--shadow-float)" },
+  components: { Button: Button.extend({ vars: (_theme, props) => ({ root: glassButtonVars(props.variant, props.color) }) }) },
 });
+
+// Glass controls (owner rule: glass on things you press, solid on things
+// you read; ui/glass.css holds the shared variables). Every Mantine Button
+// maps onto it here, once, instead of per call site:
+//   filled (the default)  → prominent glass: accent-tinted (Allow, Send,
+//                           Submit…; the old green/blue/ink fills), or
+//                           need-tinted for color="red" (destructive confirm)
+//   light/outline/subtle/default → neutral glass; red keeps need-colored text
+// Other variants (transparent, white, gradient) keep Mantine's own look.
+const NEUTRAL_GLASS = new Set(["light", "outline", "subtle", "default"]);
+export function glassButtonVars(variant: string | undefined, color: string | undefined): Record<string, string> {
+  const v = variant ?? "filled";
+  const danger = color === "red";
+  if (v === "filled") {
+    const tint = danger ? "var(--need)" : "var(--accent)";
+    return {
+      "--button-bg": `color-mix(in srgb, ${tint} var(--glass-prominent-alpha), transparent)`,
+      "--button-hover": tint,
+      "--button-color": danger ? "var(--indie-text-inverse)" : "var(--on-accent)",
+      "--button-hover-color": danger ? "var(--indie-text-inverse)" : "var(--on-accent)",
+      "--button-bd": "1px solid transparent",
+    };
+  }
+  if (!NEUTRAL_GLASS.has(v)) return {};
+  return {
+    "--button-bg": "var(--glass-bg)",
+    "--button-hover": "var(--glass-bg-hover)",
+    "--button-color": danger ? "var(--need)" : "var(--ink)",
+    "--button-hover-color": danger ? "var(--need)" : "var(--ink)",
+    "--button-bd": "1px solid var(--glass-border)",
+  };
+}
 
 // Mantine's surface/text/border variables, pointed at the tokens. The same
 // map serves both schemes because the tokens themselves switch with the

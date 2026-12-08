@@ -1,0 +1,1245 @@
+{
+ "about": "Shared needs-you contract fixture (.claude/needs-you-contract.md). Input -> server rule -> statePayload; every client renders statePayload into `sections` (row labels, display order inside needsYou). Edit here, then UPDATE_FIXTURE=1 python3 dashboard/tests/test_needs_you_sections.py to regenerate statePayload and the two client copies.",
+ "input": {
+  "agents": [
+   {
+    "agentKind": "claude",
+    "agentSession": "s-perm",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": true,
+    "herdrStatus": null,
+    "hookSinceSec": 60.0,
+    "hookState": "blocked",
+    "label": "perm-pane",
+    "machine": "local",
+    "messageVia": "pane",
+    "paneId": "p1",
+    "residue": false,
+    "screenSignal": "perm-pane last line",
+    "screenState": "NEEDS_HUMAN",
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   },
+   {
+    "agentSession": "s-hookq",
+    "cwd": "/home/u/01_Project/demo",
+    "focused": false,
+    "hasHookData": true,
+    "hookRequest": {
+     "kind": "question",
+     "questions": [
+      {
+       "header": "Pick",
+       "multiSelect": false,
+       "options": [
+        {
+         "label": "A"
+        },
+        {
+         "label": "B"
+        }
+       ],
+       "question": "Which one?"
+      }
+     ],
+     "requestId": "req-1"
+    },
+    "hookSinceSec": 120.0,
+    "hookState": "blocked",
+    "label": "hook-question",
+    "machine": "local",
+    "messageVia": "inbox",
+    "openUrl": "claude://code/continue?session=local_s-hookq",
+    "paneId": null,
+    "residue": false,
+    "screenState": null,
+    "sessionStatus": "waiting",
+    "source": "claude-desktop"
+   },
+   {
+    "agentSession": "s-wrap",
+    "cwd": "/home/u/01_Project/demo",
+    "focused": false,
+    "hasHookData": true,
+    "hookSinceSec": 120.0,
+    "hookState": "idle",
+    "label": "desktop-wrapup-live",
+    "machine": "local",
+    "messageVia": "inbox",
+    "openUrl": "claude://code/continue?session=local_s-wrap",
+    "paneId": null,
+    "residue": false,
+    "screenState": null,
+    "sessionStatus": "idle",
+    "source": "claude-desktop",
+    "wrapUpQuestion": {
+     "actions": [
+      {
+       "label": "Yes",
+       "message": "yes"
+      },
+      {
+       "label": "No",
+       "message": "no"
+      }
+     ],
+     "ask": "Ship it?",
+     "recap": null
+    }
+   },
+   {
+    "agentKind": "claude",
+    "agentSession": "s-oldq",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": true,
+    "herdrStatus": null,
+    "hookSinceSec": 345600.0,
+    "hookState": "blocked",
+    "label": "old-pane-question",
+    "machine": "local",
+    "messageVia": "pane",
+    "paneId": "p2",
+    "residue": false,
+    "screenSignal": "old-pane-question last line",
+    "screenState": "NEEDS_HUMAN",
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   },
+   {
+    "agentKind": "claude",
+    "agentSession": "s-busy",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": true,
+    "herdrStatus": null,
+    "hookSinceSec": 60.0,
+    "hookState": "working",
+    "label": "worker-busy",
+    "machine": "local",
+    "messageVia": "pane",
+    "paneId": "p3",
+    "residue": false,
+    "screenSignal": "worker-busy last line",
+    "screenState": "ACTIVE",
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   },
+   {
+    "agentKind": "claude",
+    "agentSession": "s-idle",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": true,
+    "herdrStatus": null,
+    "hookSinceSec": 60.0,
+    "hookState": "idle",
+    "label": "idle-done",
+    "machine": "local",
+    "messageVia": "pane",
+    "paneId": "p4",
+    "residue": false,
+    "screenSignal": "idle-done last line",
+    "screenState": "WAITING",
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   },
+   {
+    "agentKind": "claude",
+    "agentSession": "s-pidle",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": true,
+    "herdrStatus": null,
+    "hookSinceSec": 60.0,
+    "hookState": "idle",
+    "label": "parked-idle",
+    "machine": "local",
+    "messageVia": "pane",
+    "paneId": "p5",
+    "residue": false,
+    "screenSignal": "parked-idle last line",
+    "screenState": "WAITING",
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   },
+   {
+    "agentKind": "claude",
+    "agentSession": "s-pwork",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": true,
+    "herdrStatus": null,
+    "hookSinceSec": 60.0,
+    "hookState": "working",
+    "label": "parked-but-working",
+    "machine": "local",
+    "messageVia": "pane",
+    "paneId": "p6",
+    "residue": false,
+    "screenSignal": "parked-but-working last line",
+    "screenState": "ACTIVE",
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   },
+   {
+    "agentKind": "claude",
+    "agentSession": "s-pq",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": true,
+    "herdrStatus": null,
+    "hookSinceSec": 60.0,
+    "hookState": "blocked",
+    "label": "parked-question",
+    "machine": "local",
+    "messageVia": "pane",
+    "paneId": "p7",
+    "residue": false,
+    "screenSignal": "parked-question last line",
+    "screenState": "NEEDS_HUMAN",
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   },
+   {
+    "agentKind": "claude",
+    "agentSession": "s-air",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": false,
+    "herdrStatus": null,
+    "hookSinceSec": 60.0,
+    "hookState": null,
+    "label": "air-stale",
+    "machine": "air-m1",
+    "messageVia": "pane",
+    "paneId": "air-m1:p8",
+    "residue": false,
+    "screenSignal": "air-stale last line",
+    "screenState": "WAITING",
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   },
+   {
+    "agentKind": "claude",
+    "agentSession": "s-ora",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": false,
+    "herdrStatus": null,
+    "hookSinceSec": 60.0,
+    "hookState": null,
+    "label": "remote-active",
+    "machine": "oracle",
+    "messageVia": "pane",
+    "paneId": "oracle:p9",
+    "residue": false,
+    "screenSignal": "remote-active last line",
+    "screenState": "ACTIVE",
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   },
+   {
+    "agentKind": "claude",
+    "agentSession": "s-login",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": true,
+    "herdrStatus": null,
+    "hookSinceSec": 60.0,
+    "hookState": "idle",
+    "label": "login-pane",
+    "machine": "local",
+    "messageVia": "pane",
+    "paneId": "p10",
+    "residue": false,
+    "screenSignal": "login-pane last line",
+    "screenState": "NEEDS_LOGIN",
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   }
+  ],
+  "needsYou": [
+   {
+    "detail": "perm-pane detail",
+    "identity": null,
+    "kind": "blocked",
+    "label": "perm-pane",
+    "machine": "local",
+    "paneId": "p1",
+    "permission": {
+     "command": "ls",
+     "kind": "tool",
+     "tool": "Bash"
+    },
+    "sinceSec": 60.0,
+    "urgency": 1,
+    "waitReason": "approval"
+   },
+   {
+    "agentSession": "s-hookq",
+    "detail": "hook-question detail",
+    "hookRequest": {
+     "kind": "question",
+     "questions": [
+      {
+       "header": "Pick",
+       "multiSelect": false,
+       "options": [
+        {
+         "label": "A"
+        },
+        {
+         "label": "B"
+        }
+       ],
+       "question": "Which one?"
+      }
+     ],
+     "requestId": "req-1"
+    },
+    "identity": "s-hookq",
+    "kind": "blocked",
+    "label": "hook-question",
+    "machine": "local",
+    "openUrl": "claude://code/continue?session=local_s-hookq",
+    "paneId": null,
+    "permission": null,
+    "sinceSec": 120.0,
+    "source": "claude-desktop",
+    "urgency": 1,
+    "waitReason": "question"
+   },
+   {
+    "agentSession": "s-wrap",
+    "detail": "desktop-wrapup-live detail",
+    "identity": "s-wrap",
+    "kind": "blocked",
+    "label": "desktop-wrapup-live",
+    "machine": "local",
+    "openUrl": "claude://code/continue?session=local_s-wrap",
+    "paneId": null,
+    "permission": null,
+    "sinceSec": 120.0,
+    "source": "claude-desktop",
+    "urgency": 1,
+    "waitReason": "question",
+    "wrapUpQuestion": {
+     "actions": [
+      {
+       "label": "Yes",
+       "message": "yes"
+      },
+      {
+       "label": "No",
+       "message": "no"
+      }
+     ],
+     "ask": "Ship it?",
+     "recap": null
+    }
+   },
+   {
+    "detail": "old-pane-question detail",
+    "identity": null,
+    "kind": "question",
+    "label": "old-pane-question",
+    "machine": "local",
+    "paneId": "p2",
+    "question": {
+     "multi": false,
+     "options": [
+      {
+       "index": 1,
+       "label": "Yes"
+      }
+     ],
+     "question": "Still?",
+     "title": "Old"
+    },
+    "sinceSec": 345600.0,
+    "urgency": 1,
+    "waitReason": "question"
+   },
+   {
+    "detail": "parked-question detail",
+    "identity": null,
+    "kind": "blocked",
+    "label": "parked-question",
+    "machine": "local",
+    "paneId": "p7",
+    "permission": null,
+    "sinceSec": 60.0,
+    "urgency": 1,
+    "waitReason": "approval"
+   },
+   {
+    "detail": "login-pane detail",
+    "identity": null,
+    "kind": "blocked",
+    "label": "login-pane",
+    "machine": "local",
+    "paneId": "p10",
+    "permission": null,
+    "sinceSec": 60.0,
+    "urgency": 1,
+    "waitReason": "login"
+   },
+   {
+    "detail": "timeout",
+    "identity": null,
+    "kind": "feed-broken",
+    "label": "paneScreen:air-m1 feed",
+    "machine": "local",
+    "paneId": null,
+    "sinceSec": null,
+    "urgency": 0
+   }
+  ],
+  "parkedKeys": [
+   "local|demo|parked-idle",
+   "local|demo|parked-but-working",
+   "local|demo|parked-question"
+  ],
+  "sleepingSessions": [
+   {
+    "cliSessionId": "s-asleepq",
+    "cwd": "/home/u/01_Project/demo",
+    "desktopSessionId": "local_s-asleepq",
+    "label": "asleep-question",
+    "lastActiveTs": 1799996400.0,
+    "openUrl": "claude://code/continue?session=local_s-asleepq",
+    "wrapUpQuestion": {
+     "actions": [
+      {
+       "label": "Yes",
+       "message": "yes"
+      },
+      {
+       "label": "No",
+       "message": "no"
+      }
+     ],
+     "ask": "Merge now?",
+     "recap": null
+    }
+   },
+   {
+    "cliSessionId": "s-asleepold",
+    "cwd": "/home/u/01_Project/demo",
+    "desktopSessionId": "local_s-asleepold",
+    "label": "asleep-old-question",
+    "lastActiveTs": 1799568000.0,
+    "openUrl": "claude://code/continue?session=local_s-asleepold",
+    "wrapUpQuestion": {
+     "actions": [
+      {
+       "label": "Yes",
+       "message": "yes"
+      },
+      {
+       "label": "No",
+       "message": "no"
+      }
+     ],
+     "ask": "Old plan ok?",
+     "recap": null
+    }
+   },
+   {
+    "cliSessionId": "s-asleep",
+    "cwd": "/home/u/01_Project/demo",
+    "desktopSessionId": "local_s-asleep",
+    "label": "asleep-plain",
+    "lastActiveTs": 1799992800.0,
+    "openUrl": "claude://code/continue?session=local_s-asleep"
+   }
+  ],
+  "staleMachines": [
+   "air-m1"
+  ]
+ },
+ "now": 1800000000.0,
+ "sections": {
+  "finished": [
+   "idle-done",
+   "air-stale"
+  ],
+  "needsYou": [
+   "paneScreen:air-m1 feed",
+   "perm-pane",
+   "hook-question",
+   "asleep-question",
+   "desktop-wrapup-live",
+   "login-pane"
+  ],
+  "olderQuestions": [
+   "old-pane-question",
+   "asleep-old-question"
+  ],
+  "parked": [
+   "parked-idle",
+   "parked-question"
+  ],
+  "sleeping": [
+   "asleep-plain"
+  ],
+  "working": [
+   "worker-busy",
+   "parked-but-working",
+   "remote-active"
+  ]
+ },
+ "statePayload": {
+  "computed": {
+   "agents": [
+    {
+     "agentKind": "claude",
+     "agentSession": "s-perm",
+     "answerMode": "pane",
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "herdrStatus": null,
+     "hookSinceSec": 60.0,
+     "hookState": "blocked",
+     "label": "perm-pane",
+     "machine": "local",
+     "messageVia": "pane",
+     "paneId": "p1",
+     "pinKey": "local|demo|perm-pane",
+     "reason": "permission",
+     "residue": false,
+     "rowId": "s-perm",
+     "screenSignal": "perm-pane last line",
+     "screenState": "NEEDS_HUMAN",
+     "section": "needsYou",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    },
+    {
+     "agentSession": "s-hookq",
+     "answerMode": "hook-card",
+     "cwd": "/home/u/01_Project/demo",
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "hookRequest": {
+      "kind": "question",
+      "questions": [
+       {
+        "header": "Pick",
+        "multiSelect": false,
+        "options": [
+         {
+          "label": "A"
+         },
+         {
+          "label": "B"
+         }
+        ],
+        "question": "Which one?"
+       }
+      ],
+      "requestId": "req-1"
+     },
+     "hookSinceSec": 120.0,
+     "hookState": "blocked",
+     "label": "hook-question",
+     "machine": "local",
+     "messageVia": "inbox",
+     "openUrl": "claude://code/continue?session=local_s-hookq",
+     "paneId": null,
+     "pinKey": "local|demo|hook-question",
+     "reason": "question",
+     "residue": false,
+     "rowId": "s-hookq",
+     "screenState": null,
+     "section": "needsYou",
+     "sessionStatus": "waiting",
+     "source": "claude-desktop"
+    },
+    {
+     "agentSession": "s-wrap",
+     "answerMode": "send-message",
+     "cwd": "/home/u/01_Project/demo",
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "hookSinceSec": 120.0,
+     "hookState": "idle",
+     "label": "desktop-wrapup-live",
+     "machine": "local",
+     "messageVia": "inbox",
+     "openUrl": "claude://code/continue?session=local_s-wrap",
+     "paneId": null,
+     "pinKey": "local|demo|desktop-wrapup-live",
+     "reason": "turn-end-question",
+     "residue": false,
+     "rowId": "s-wrap",
+     "screenState": null,
+     "section": "needsYou",
+     "sessionStatus": "idle",
+     "source": "claude-desktop",
+     "wrapUpQuestion": {
+      "actions": [
+       {
+        "label": "Yes",
+        "message": "yes"
+       },
+       {
+        "label": "No",
+        "message": "no"
+       }
+      ],
+      "ask": "Ship it?",
+      "recap": null
+     }
+    },
+    {
+     "agentKind": "claude",
+     "agentSession": "s-oldq",
+     "answerMode": "pane",
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "herdrStatus": null,
+     "hookSinceSec": 345600.0,
+     "hookState": "blocked",
+     "label": "old-pane-question",
+     "machine": "local",
+     "messageVia": "pane",
+     "paneId": "p2",
+     "pinKey": "local|demo|old-pane-question",
+     "reason": "question",
+     "residue": false,
+     "rowId": "s-oldq",
+     "screenSignal": "old-pane-question last line",
+     "screenState": "NEEDS_HUMAN",
+     "section": "olderQuestions",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    },
+    {
+     "agentKind": "claude",
+     "agentSession": "s-busy",
+     "answerMode": null,
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "herdrStatus": null,
+     "hookSinceSec": 60.0,
+     "hookState": "working",
+     "label": "worker-busy",
+     "machine": "local",
+     "messageVia": "pane",
+     "paneId": "p3",
+     "pinKey": "local|demo|worker-busy",
+     "reason": null,
+     "residue": false,
+     "rowId": "s-busy",
+     "screenSignal": "worker-busy last line",
+     "screenState": "ACTIVE",
+     "section": "working",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    },
+    {
+     "agentKind": "claude",
+     "agentSession": "s-idle",
+     "answerMode": null,
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "herdrStatus": null,
+     "hookSinceSec": 60.0,
+     "hookState": "idle",
+     "label": "idle-done",
+     "machine": "local",
+     "messageVia": "pane",
+     "paneId": "p4",
+     "pinKey": "local|demo|idle-done",
+     "reason": null,
+     "residue": false,
+     "rowId": "s-idle",
+     "screenSignal": "idle-done last line",
+     "screenState": "WAITING",
+     "section": "finished",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    },
+    {
+     "agentKind": "claude",
+     "agentSession": "s-pidle",
+     "answerMode": null,
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "herdrStatus": null,
+     "hookSinceSec": 60.0,
+     "hookState": "idle",
+     "label": "parked-idle",
+     "machine": "local",
+     "messageVia": "pane",
+     "paneId": "p5",
+     "pinKey": "local|demo|parked-idle",
+     "reason": null,
+     "residue": false,
+     "rowId": "s-pidle",
+     "screenSignal": "parked-idle last line",
+     "screenState": "WAITING",
+     "section": "parked",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    },
+    {
+     "agentKind": "claude",
+     "agentSession": "s-pwork",
+     "answerMode": null,
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "herdrStatus": null,
+     "hookSinceSec": 60.0,
+     "hookState": "working",
+     "label": "parked-but-working",
+     "machine": "local",
+     "messageVia": "pane",
+     "paneId": "p6",
+     "pinKey": "local|demo|parked-but-working",
+     "reason": null,
+     "residue": false,
+     "rowId": "s-pwork",
+     "screenSignal": "parked-but-working last line",
+     "screenState": "ACTIVE",
+     "section": "working",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    },
+    {
+     "agentKind": "claude",
+     "agentSession": "s-pq",
+     "answerMode": "pane",
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "herdrStatus": null,
+     "hookSinceSec": 60.0,
+     "hookState": "blocked",
+     "label": "parked-question",
+     "machine": "local",
+     "messageVia": "pane",
+     "paneId": "p7",
+     "pinKey": "local|demo|parked-question",
+     "reason": "permission",
+     "residue": false,
+     "rowId": "s-pq",
+     "screenSignal": "parked-question last line",
+     "screenState": "NEEDS_HUMAN",
+     "section": "parked",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    },
+    {
+     "agentKind": "claude",
+     "agentSession": "s-air",
+     "answerMode": null,
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": true,
+     "focused": false,
+     "hasHookData": false,
+     "herdrStatus": null,
+     "hookSinceSec": 60.0,
+     "hookState": null,
+     "label": "air-stale",
+     "machine": "air-m1",
+     "messageVia": "pane",
+     "paneId": "air-m1:p8",
+     "pinKey": "air-m1|demo|air-stale",
+     "reason": null,
+     "residue": false,
+     "rowId": "s-air",
+     "screenSignal": "air-stale last line",
+     "screenState": "WAITING",
+     "section": "finished",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    },
+    {
+     "agentKind": "claude",
+     "agentSession": "s-ora",
+     "answerMode": null,
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": false,
+     "herdrStatus": null,
+     "hookSinceSec": 60.0,
+     "hookState": null,
+     "label": "remote-active",
+     "machine": "oracle",
+     "messageVia": "pane",
+     "paneId": "oracle:p9",
+     "pinKey": "oracle|demo|remote-active",
+     "reason": null,
+     "residue": false,
+     "rowId": "s-ora",
+     "screenSignal": "remote-active last line",
+     "screenState": "ACTIVE",
+     "section": "working",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    },
+    {
+     "agentKind": "claude",
+     "agentSession": "s-login",
+     "answerMode": "terminal",
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "herdrStatus": null,
+     "hookSinceSec": 60.0,
+     "hookState": "idle",
+     "label": "login-pane",
+     "machine": "local",
+     "messageVia": "pane",
+     "paneId": "p10",
+     "pinKey": "local|demo|login-pane",
+     "reason": "login",
+     "residue": false,
+     "rowId": "s-login",
+     "screenSignal": "login-pane last line",
+     "screenState": "NEEDS_LOGIN",
+     "section": "needsYou",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    }
+   ],
+   "needsYou": [
+    {
+     "answerMode": null,
+     "asleep": false,
+     "detail": "timeout",
+     "identity": null,
+     "kind": "feed-broken",
+     "label": "paneScreen:air-m1 feed",
+     "machine": "local",
+     "order": 0,
+     "paneId": null,
+     "pinKey": null,
+     "reason": "feed-broken",
+     "rowId": null,
+     "section": "needsYou",
+     "sinceSec": null,
+     "urgency": 0
+    },
+    {
+     "answerMode": "pane",
+     "asleep": false,
+     "detail": "perm-pane detail",
+     "identity": null,
+     "kind": "blocked",
+     "label": "perm-pane",
+     "machine": "local",
+     "order": 1,
+     "paneId": "p1",
+     "permission": {
+      "command": "ls",
+      "kind": "tool",
+      "tool": "Bash"
+     },
+     "pinKey": "local|demo|perm-pane",
+     "reason": "permission",
+     "rowId": "s-perm",
+     "section": "needsYou",
+     "sinceSec": 60.0,
+     "urgency": 1,
+     "waitReason": "approval"
+    },
+    {
+     "answerMode": "pane",
+     "asleep": false,
+     "detail": "parked-question detail",
+     "identity": null,
+     "kind": "blocked",
+     "label": "parked-question",
+     "machine": "local",
+     "order": 2,
+     "paneId": "p7",
+     "permission": null,
+     "pinKey": "local|demo|parked-question",
+     "reason": "permission",
+     "rowId": "s-pq",
+     "section": "parked",
+     "sinceSec": 60.0,
+     "urgency": 1,
+     "waitReason": "approval"
+    },
+    {
+     "answerMode": "pane",
+     "asleep": false,
+     "detail": "old-pane-question detail",
+     "identity": null,
+     "kind": "question",
+     "label": "old-pane-question",
+     "machine": "local",
+     "order": 3,
+     "paneId": "p2",
+     "pinKey": "local|demo|old-pane-question",
+     "question": {
+      "multi": false,
+      "options": [
+       {
+        "index": 1,
+        "label": "Yes"
+       }
+      ],
+      "question": "Still?",
+      "title": "Old"
+     },
+     "reason": "question",
+     "rowId": "s-oldq",
+     "section": "olderQuestions",
+     "sinceSec": 345600.0,
+     "urgency": 1,
+     "waitReason": "question"
+    },
+    {
+     "agentSession": "s-hookq",
+     "answerMode": "hook-card",
+     "asleep": false,
+     "detail": "hook-question detail",
+     "hookRequest": {
+      "kind": "question",
+      "questions": [
+       {
+        "header": "Pick",
+        "multiSelect": false,
+        "options": [
+         {
+          "label": "A"
+         },
+         {
+          "label": "B"
+         }
+        ],
+        "question": "Which one?"
+       }
+      ],
+      "requestId": "req-1"
+     },
+     "identity": "s-hookq",
+     "kind": "blocked",
+     "label": "hook-question",
+     "machine": "local",
+     "openUrl": "claude://code/continue?session=local_s-hookq",
+     "order": 4,
+     "paneId": null,
+     "permission": null,
+     "pinKey": "local|demo|hook-question",
+     "reason": "question",
+     "rowId": "s-hookq",
+     "section": "needsYou",
+     "sinceSec": 120.0,
+     "source": "claude-desktop",
+     "urgency": 1,
+     "waitReason": "question"
+    },
+    {
+     "agentSession": "s-asleepold",
+     "answerMode": "send-message",
+     "asleep": true,
+     "detail": "Old plan ok?",
+     "identity": "s-asleepold",
+     "kind": "blocked",
+     "label": "asleep-old-question",
+     "machine": "local",
+     "openUrl": "claude://code/continue?session=local_s-asleepold",
+     "order": 5,
+     "paneId": null,
+     "permission": null,
+     "pinKey": "local|demo|asleep-old-question",
+     "reason": "turn-end-question",
+     "rowId": "s-asleepold",
+     "section": "olderQuestions",
+     "sinceSec": 432000.0,
+     "source": "claude-desktop",
+     "urgency": 1,
+     "waitReason": "question",
+     "wrapUpQuestion": {
+      "actions": [
+       {
+        "label": "Yes",
+        "message": "yes"
+       },
+       {
+        "label": "No",
+        "message": "no"
+       }
+      ],
+      "ask": "Old plan ok?",
+      "recap": null
+     }
+    },
+    {
+     "agentSession": "s-asleepq",
+     "answerMode": "send-message",
+     "asleep": true,
+     "detail": "Merge now?",
+     "identity": "s-asleepq",
+     "kind": "blocked",
+     "label": "asleep-question",
+     "machine": "local",
+     "openUrl": "claude://code/continue?session=local_s-asleepq",
+     "order": 6,
+     "paneId": null,
+     "permission": null,
+     "pinKey": "local|demo|asleep-question",
+     "reason": "turn-end-question",
+     "rowId": "s-asleepq",
+     "section": "needsYou",
+     "sinceSec": 3600.0,
+     "source": "claude-desktop",
+     "urgency": 1,
+     "waitReason": "question",
+     "wrapUpQuestion": {
+      "actions": [
+       {
+        "label": "Yes",
+        "message": "yes"
+       },
+       {
+        "label": "No",
+        "message": "no"
+       }
+      ],
+      "ask": "Merge now?",
+      "recap": null
+     }
+    },
+    {
+     "agentSession": "s-wrap",
+     "answerMode": "send-message",
+     "asleep": false,
+     "detail": "desktop-wrapup-live detail",
+     "identity": "s-wrap",
+     "kind": "blocked",
+     "label": "desktop-wrapup-live",
+     "machine": "local",
+     "openUrl": "claude://code/continue?session=local_s-wrap",
+     "order": 7,
+     "paneId": null,
+     "permission": null,
+     "pinKey": "local|demo|desktop-wrapup-live",
+     "reason": "turn-end-question",
+     "rowId": "s-wrap",
+     "section": "needsYou",
+     "sinceSec": 120.0,
+     "source": "claude-desktop",
+     "urgency": 1,
+     "waitReason": "question",
+     "wrapUpQuestion": {
+      "actions": [
+       {
+        "label": "Yes",
+        "message": "yes"
+       },
+       {
+        "label": "No",
+        "message": "no"
+       }
+      ],
+      "ask": "Ship it?",
+      "recap": null
+     }
+    },
+    {
+     "answerMode": "terminal",
+     "asleep": false,
+     "detail": "login-pane detail",
+     "identity": null,
+     "kind": "blocked",
+     "label": "login-pane",
+     "machine": "local",
+     "order": 8,
+     "paneId": "p10",
+     "permission": null,
+     "pinKey": "local|demo|login-pane",
+     "reason": "login",
+     "rowId": "s-login",
+     "section": "needsYou",
+     "sinceSec": 60.0,
+     "urgency": 1,
+     "waitReason": "login"
+    }
+   ],
+   "olderAfterSec": 259200,
+   "sectionCounts": {
+    "finished": 2,
+    "needsYou": 5,
+    "olderQuestions": 2,
+    "parked": 2,
+    "sleeping": 1,
+    "working": 3
+   },
+   "sleepingSessions": [
+    {
+     "answerMode": "send-message",
+     "cliSessionId": "s-asleepq",
+     "cwd": "/home/u/01_Project/demo",
+     "desktopSessionId": "local_s-asleepq",
+     "feedStale": false,
+     "label": "asleep-question",
+     "lastActiveTs": 1799996400.0,
+     "openUrl": "claude://code/continue?session=local_s-asleepq",
+     "pinKey": "local|demo|asleep-question",
+     "reason": "turn-end-question",
+     "rowId": "s-asleepq",
+     "section": "needsYou",
+     "wrapUpQuestion": {
+      "actions": [
+       {
+        "label": "Yes",
+        "message": "yes"
+       },
+       {
+        "label": "No",
+        "message": "no"
+       }
+      ],
+      "ask": "Merge now?",
+      "recap": null
+     }
+    },
+    {
+     "answerMode": "send-message",
+     "cliSessionId": "s-asleepold",
+     "cwd": "/home/u/01_Project/demo",
+     "desktopSessionId": "local_s-asleepold",
+     "feedStale": false,
+     "label": "asleep-old-question",
+     "lastActiveTs": 1799568000.0,
+     "openUrl": "claude://code/continue?session=local_s-asleepold",
+     "pinKey": "local|demo|asleep-old-question",
+     "reason": "turn-end-question",
+     "rowId": "s-asleepold",
+     "section": "olderQuestions",
+     "wrapUpQuestion": {
+      "actions": [
+       {
+        "label": "Yes",
+        "message": "yes"
+       },
+       {
+        "label": "No",
+        "message": "no"
+       }
+      ],
+      "ask": "Old plan ok?",
+      "recap": null
+     }
+    },
+    {
+     "answerMode": null,
+     "cliSessionId": "s-asleep",
+     "cwd": "/home/u/01_Project/demo",
+     "desktopSessionId": "local_s-asleep",
+     "feedStale": false,
+     "label": "asleep-plain",
+     "lastActiveTs": 1799992800.0,
+     "openUrl": "claude://code/continue?session=local_s-asleep",
+     "pinKey": "local|demo|asleep-plain",
+     "reason": null,
+     "rowId": "s-asleep",
+     "section": "sleeping"
+    }
+   ],
+   "staleMachines": [
+    "air-m1"
+   ]
+  },
+  "feeds": {
+   "board": {
+    "ageSec": 1.0,
+    "broken": false,
+    "lastSuccessTs": 1799999999.0,
+    "refreshIntervalSec": 5.0,
+    "warming": false
+   },
+   "herdr": {
+    "ageSec": 1.0,
+    "broken": false,
+    "lastSuccessTs": 1799999999.0,
+    "refreshIntervalSec": 5.0,
+    "warming": false
+   },
+   "hookCache": {
+    "ageSec": 1.0,
+    "broken": false,
+    "lastSuccessTs": 1799999999.0,
+    "refreshIntervalSec": 5.0,
+    "warming": false
+   },
+   "paneScreen": {
+    "ageSec": 1.0,
+    "broken": false,
+    "lastSuccessTs": 1799999999.0,
+    "refreshIntervalSec": 5.0,
+    "warming": false
+   }
+  },
+  "serverTimeTs": 1800000000.0
+ },
+ "unpark": [
+  "local|demo|parked-but-working"
+ ]
+}

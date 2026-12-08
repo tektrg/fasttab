@@ -222,6 +222,7 @@ import persona_suggestions  # noqa: E402  (GET /api/personas/suggestions, P4)
 import feedback_admin_proxy  # noqa: E402  (Feedback tab -> theindie-api admin)
 import feedback_seen  # noqa: E402  (Feedback tab new-dot: per-thread seen marks)
 import session_pins  # noqa: E402  (Pinned agents on the web home screen)
+import session_parks  # noqa: E402  (Parked agents, shared by Agent Bar and web)
 import feedback_push_proxy  # noqa: E402  (phone Web Push registration -> theindie-api)
 import apns_devices  # noqa: E402  (iOS app APNs device-token registry)
 import apns_agent_push  # noqa: E402  (agent question/finished -> iOS push)
@@ -504,7 +505,10 @@ def _enrich_agents_for_actions(state, agents):
         except Exception:
             owners = []
         was_stopped = ladder.get(row_id) == "stop"
-        is_archived = bool(archived_flags.get(row_id, {}).get("archived"))
+        # Parked (session_parks, keyed by pinKey: Agent Bar parks there) reads
+        # as archived too, so the web offers Unpark on a row parked on the Mac.
+        is_archived = (bool(archived_flags.get(row_id, {}).get("archived"))
+                       or agent.get("section") == "parked")
         try:
             agent["actions"] = session_actions.assess_row(
                 agent, row_id, live_pane_ids=live_ids,
@@ -518,6 +522,16 @@ def _enrich_agents_for_actions(state, agents):
                     "reason": f"refused: could not assess ({e})"}
                 for n in ("stop", "close", "relaunch", "archive",
                           "unarchive")}
+
+
+def _pin_key_of_row(row_id):
+    """pinKey of a live agent or sleeping session by row id; None if unknown."""
+    state = get_full_state()
+    computed = state.get("computed") or {}
+    for r in (computed.get("agents") or []) + (computed.get("sleepingSessions") or []):
+        if r.get("rowId") == row_id and r.get("pinKey"):
+            return r["pinKey"]
+    return None
 
 
 def _annotate_live_rows(board, agents):
@@ -554,6 +568,11 @@ def _annotate_live_rows(board, agents):
             r["contextPct"] = a["contextPct"]
         if a.get("autocompactPct") is not None:
             r["autocompactPct"] = a["autocompactPct"]
+        # The one needs-you rule's verdict (needs_you_sections.py): the web
+        # files the row by it, never re-deciding.
+        for k in ("section", "reason", "answerMode", "feedStale"):
+            if k in a:
+                r[k] = a[k]
 
 
 def _annotate_ended_rows(board):
@@ -1071,6 +1090,14 @@ def handle_session_action(action, body):
             STORE.set_archived("session", row_id, want, actor)
         except Exception as e:
             return {"ok": False, "error": str(e)}
+        # Park = archive, in the one park store Agent Bar reads too
+        # (session_parks, keyed by pinKey), so a phone Park clears the Mac.
+        try:
+            key = _pin_key_of_row(row_id)
+            if key:
+                (session_parks.park_many if want else session_parks.unpark_many)([key])
+        except Exception:
+            pass
         try:
             STORE.log_session_action(row_id, action, actor, "board-only")
         except Exception:
@@ -3370,6 +3397,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         feedback_reply = (feedback_seen.handle_get(path)
                           or session_pins.handle_get(path)
+                          or session_parks.handle_get(path)
                           or feedback_push_proxy.handle_get(path)
                           or feedback_admin_proxy.handle_get(path, parse_qs(parsed.query)))
         if feedback_reply is not None:
@@ -3561,6 +3589,7 @@ class Handler(BaseHTTPRequestHandler):
         self._note_remote_audit_row(feedback_admin_proxy.resolve_thread_id_of(path))
         feedback_reply = (feedback_seen.handle_post(path, self._read_json_body)
                           or session_pins.handle_post(path, self._read_json_body)
+                          or session_parks.handle_post(path, self._read_json_body)
                           or feedback_push_proxy.handle_post(path, self._read_json_body)
                           or feedback_admin_proxy.handle_post(path, self._read_json_body))
         if feedback_reply is not None:

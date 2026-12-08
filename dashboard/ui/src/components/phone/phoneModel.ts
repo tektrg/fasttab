@@ -9,34 +9,66 @@ import { folderBasename, type FolderGroupable } from "./folderGrouping";
 export type PhoneTab = "inbox" | "agents" | "feedback" | "settings";
 
 // ── Inbox ────────────────────────────────────────────────────────────────
+// The server decides every entry's section and order (needs_you_sections.py,
+// .claude/needs-you-contract.md); this side only splits and keeps the order.
 
-const NEEDSYOU_RANK: Record<NeedsYouRow["kind"], number> = { blocked: 0, question: 1, "feed-broken": 2 };
-
-/** Blocked first (a permission prompt can't wait), then questions, then feed
- *  outage notices. Stable otherwise. */
+/** Server order (`order`, 0 = first); payloads without it keep their own order. */
 export function sortNeedsYou(rows: NeedsYouRow[]): NeedsYouRow[] {
-  return [...rows].sort((a, b) => NEEDSYOU_RANK[a.kind] - NEEDSYOU_RANK[b.kind]);
+  return rows
+    .map((n, i) => ({ n, k: n.order ?? i }))
+    .sort((a, b) => a.k - b.k)
+    .map((x) => x.n);
+}
+
+/** Section of an entry; an older payload (no `section`) = Needs you. */
+export function entrySection(n: NeedsYouRow): "needsYou" | "olderQuestions" | "parked" {
+  return n.section ?? "needsYou";
 }
 
 export interface InboxGroups {
-  questions: NeedsYouRow[];
-  blocked: NeedsYouRow[];
+  /** Agents waiting on you now, most urgent first (server order). */
+  needsYou: NeedsYouRow[];
+  /** Waited past `olderAfterSec` (3 days): a collapsed group, still answerable. */
+  older: NeedsYouRow[];
   /** Feed outage notices: shown, but not an agent waiting on you. */
   feed: NeedsYouRow[];
 }
 
+/** Parked entries are left out (they live in Agents › Parked). */
 export function groupInbox(rows: NeedsYouRow[]): InboxGroups {
   const sorted = sortNeedsYou(rows);
+  const agentRows = sorted.filter((n) => n.kind !== "feed-broken");
   return {
-    questions: sorted.filter((n) => n.kind === "question"),
-    blocked: sorted.filter((n) => n.kind === "blocked"),
+    needsYou: agentRows.filter((n) => entrySection(n) === "needsYou"),
+    older: agentRows.filter((n) => entrySection(n) === "olderQuestions"),
     feed: sorted.filter((n) => n.kind === "feed-broken"),
   };
 }
 
-/** Inbox tab badge: agents waiting on you = blocked + questions. */
+/** Inbox tab badge: agents waiting on you now (not older, parked or feed notices). */
 export function inboxBadgeCount(rows: NeedsYouRow[]): number {
-  return rows.filter((n) => n.kind === "blocked" || n.kind === "question").length;
+  return groupInbox(rows).needsYou.length;
+}
+
+const REASON_WORD: Record<string, string> = {
+  permission: "Permission",
+  question: "Question",
+  "turn-end-question": "Asks",
+  login: "Log in",
+  waiting: "Waiting",
+};
+
+/** One word saying why an entry waits (the reason chip), or null. */
+export function reasonWord(n: NeedsYouRow): string | null {
+  return (n.reason && REASON_WORD[n.reason]) ?? null;
+}
+
+/** Row subtitle: machine, reason chip, then the detail line. */
+export function needsYouSubtitle(n: NeedsYouRow): string {
+  const asleep = n.asleep ? "asleep" : null;
+  return [n.machine && n.machine !== "local" ? n.machine : null, reasonWord(n), asleep, n.detail]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function emptyInboxText(workingCount: number): string {
@@ -44,7 +76,9 @@ export function emptyInboxText(workingCount: number): string {
   return `Nothing needs you. ${workingCount} ${workingCount === 1 ? "agent" : "agents"} working.`;
 }
 
-export function needsYouUiStatus(kind: NeedsYouRow["kind"]): UiStatus {
+export function needsYouUiStatus(kind: NeedsYouRow["kind"], reason?: NeedsYouRow["reason"]): UiStatus {
+  if (reason === "question" || reason === "turn-end-question") return "ask";
+  if (reason === "permission" || reason === "login" || reason === "waiting") return "need";
   return kind === "blocked" ? "need" : kind === "question" ? "ask" : "warn";
 }
 
@@ -60,8 +94,8 @@ export function initialsOf(name: string): string {
 
 // ── Agents ───────────────────────────────────────────────────────────────
 
-export type Bucket = "working" | "parked" | "ended" | "sleeping";
-export type AgentFilter = "all" | "working" | "parked" | "sleeping" | "folder";
+export type Bucket = "working" | "finished" | "parked" | "ended" | "sleeping";
+export type AgentFilter = "all" | "working" | "finished" | "parked" | "sleeping" | "folder";
 
 export interface PhoneAgent extends FolderGroupable {
   /** Board row behind it; null for a sleeping session the board doesn't list. */
@@ -76,7 +110,20 @@ export interface PhoneAgent extends FolderGroupable {
   pinKey: string | null;
 }
 
-const BUCKET_UI: Record<Bucket, UiStatus> = { working: "run", parked: "park", ended: "end", sleeping: "sleep" };
+const BUCKET_UI: Record<Bucket, UiStatus> = { working: "run", finished: "done", parked: "park", ended: "end", sleeping: "sleep" };
+
+const IN_INBOX = new Set<string | undefined>(["needsYou", "olderQuestions"]);
+
+/** A live row's bucket, as the server filed it (`section`). An older payload
+ *  (no section) keeps the old rule: archived = parked, else working. */
+function liveBucket(r: BoardRow): Bucket {
+  switch (r.section) {
+    case "parked": return "parked";
+    case "finished": return "finished";
+    case "working": return "working";
+    default: return r.archived ? "parked" : "working";
+  }
+}
 
 function rowStatusText(row: BoardRow): string {
   const fromValues = row.values["derived:state"];
@@ -94,36 +141,44 @@ export function agentSearchable(a: PhoneAgent): SearchableAgent {
   };
 }
 
-/** Board rows + sleeping sessions -> the Agents tab's rows. A pane already
- *  shown in the Inbox (`needsYouPanes`) is left out. An ended board row that
- *  is a sleeping Desktop session (same Claude session id) becomes ONE
- *  sleeping row that still opens the sheet (it can be woken by a message). */
+export interface BuildAgentsOptions {
+  /** Leave out rows the Inbox shows (server section needsYou / olderQuestions),
+   *  so no row is listed twice. Off for the pinned rows, which carry their prompt. */
+  excludeInbox: boolean;
+}
+
+/** Board rows + sleeping sessions -> the Agents tab's rows, bucketed by the
+ *  server's `section`. An ended board row that is a sleeping Desktop session
+ *  (same Claude session id) becomes ONE sleeping row that still opens the
+ *  sheet (it can be woken by a message). */
 export function buildAgents(
   rows: BoardRow[],
-  needsYouPanes: ReadonlySet<string>,
+  opts: BuildAgentsOptions,
   sleeping: SleepingSession[],
   nowTs: number,
 ): PhoneAgent[] {
   const sleepingByRowId = new Map<string, SleepingSession>();
   for (const s of sleeping) if (s.cliSessionId) sleepingByRowId.set(s.cliSessionId, s);
+  const inInbox = (section: string | undefined) => opts.excludeInbox && IN_INBOX.has(section);
   const used = new Set<string>();
   const out: PhoneAgent[] = [];
 
   for (const r of rows) {
-    if (needsYouPanes.has(r.derived.paneId ?? "")) continue;
     const ended = r.status === "ended";
     const asleep = ended ? sleepingByRowId.get(r.rowId) ?? null : null;
     if (asleep) used.add(r.rowId);
-    const bucket: Bucket = asleep ? "sleeping" : ended ? "ended" : r.archived ? "parked" : "working";
+    if (inInbox(ended ? asleep?.section : r.section)) continue;
+    const bucket: Bucket = asleep ? (asleep.section === "parked" ? "parked" : "sleeping") : ended ? "ended" : liveBucket(r);
     const line = String(r.values["derived:lastline"] ?? "").trim();
     const machine = r.derived.machine || "local";
     const text = ended ? r.endedNote || "ended" : line || rowStatusText(r);
+    const stale = r.feedStale ? "last known" : null;
     out.push({
       row: r,
       sleeping: asleep,
       rowId: r.rowId,
       name: rowLabel(r),
-      subtitle: machine !== "local" ? `${machine} · ${text}` : text,
+      subtitle: [machine !== "local" ? machine : null, stale, text].filter(Boolean).join(" · "),
       ageSec: asleep ? Math.max(0, nowTs - asleep.lastActiveTs) : r.derived.hookSinceSec ?? null,
       cwd: r.derived.cwd ?? null,
       machine,
@@ -135,6 +190,8 @@ export function buildAgents(
   }
   for (const s of sleeping) {
     if (s.cliSessionId && used.has(s.cliSessionId)) continue;
+    if (inInbox(s.section)) continue;
+    const bucket: Bucket = s.section === "parked" ? "parked" : "sleeping";
     out.push({
       row: null,
       sleeping: s,
@@ -145,8 +202,8 @@ export function buildAgents(
       cwd: s.cwd,
       machine: "local",
       needsYouKind: null,
-      bucket: "sleeping",
-      ui: "sleep",
+      bucket,
+      ui: BUCKET_UI[bucket],
       pinKey: s.pinKey ?? null,
     });
   }
@@ -156,13 +213,14 @@ export function buildAgents(
 export interface FilterCounts {
   all: number;
   working: number;
+  finished: number;
   parked: number;
   sleeping: number;
 }
 
 export function filterCounts(agents: PhoneAgent[]): FilterCounts {
   const n = (b: Bucket) => agents.filter((a) => a.bucket === b).length;
-  return { all: agents.length, working: n("working"), parked: n("parked"), sleeping: n("sleeping") };
+  return { all: agents.length, working: n("working"), finished: n("finished"), parked: n("parked"), sleeping: n("sleeping") };
 }
 
 export interface AgentSection {
@@ -173,6 +231,7 @@ export interface AgentSection {
 
 const SECTION_ORDER: [Bucket, string][] = [
   ["working", "Working"],
+  ["finished", "Finished"],
   ["parked", "Parked"],
   ["ended", "Ended"],
   ["sleeping", "Sleeping"],
@@ -191,6 +250,7 @@ export function agentsEmptyText(filter: AgentFilter, searching: boolean): string
   if (searching) return "No agents match.";
   switch (filter) {
     case "working": return "No agents working.";
+    case "finished": return "Nothing finished.";
     case "parked": return "Nothing parked.";
     case "sleeping": return "No sleeping sessions.";
     default: return "No agents yet.";
@@ -205,7 +265,8 @@ export function sheetStatus(row: BoardRow, asleep: boolean): UiStatus {
   if (row.status === "ended") return asleep ? "sleep" : "end";
   if (row.derived.screenPermission) return "need";
   if (row.derived.screenQuestion) return "ask";
-  return row.archived ? "park" : "run";
+  if (row.section === "parked" || (!row.section && row.archived)) return "park";
+  return row.section === "finished" ? "done" : "run";
 }
 
 export type SheetTab = "activity" | "terminal" | "plan";

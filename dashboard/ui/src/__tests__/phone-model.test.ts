@@ -54,15 +54,22 @@ const sleep = (cli: string | null, label = "asleep"): SleepingSession => ({
 });
 
 describe("Inbox", () => {
-  test("badge = blocked + questions, feed notices excluded", () => {
+  test("badge = agents in Needs you; feed notices, older and parked excluded", () => {
     expect(inboxBadgeCount([ny("blocked", "a"), ny("question", "b"), ny("feed-broken", "c"), ny("question", "d")])).toBe(3);
+    expect(inboxBadgeCount([{ ...ny("question", "o"), section: "olderQuestions" }, { ...ny("blocked", "p"), section: "parked" }])).toBe(0);
     expect(inboxBadgeCount([])).toBe(0);
   });
 
-  test("groups split questions / blocked / feed, order kept within a group", () => {
-    const g = groupInbox([ny("question", "q1"), ny("blocked", "b1"), ny("feed-broken", "f"), ny("question", "q2")]);
-    expect(g.questions.map((n) => n.label)).toEqual(["q1", "q2"]);
-    expect(g.blocked.map((n) => n.label)).toEqual(["b1"]);
+  test("groups follow the server: section + order; parked left out; no section = needs you", () => {
+    const g = groupInbox([
+      { ...ny("question", "q1"), order: 3 },
+      { ...ny("blocked", "b1"), order: 1 },
+      { ...ny("feed-broken", "f"), order: 0 },
+      { ...ny("question", "old"), section: "olderQuestions", order: 2 },
+      { ...ny("blocked", "parked"), section: "parked", order: 4 },
+    ]);
+    expect(g.needsYou.map((n) => n.label)).toEqual(["b1", "q1"]);
+    expect(g.older.map((n) => n.label)).toEqual(["old"]);
     expect(g.feed.map((n) => n.label)).toEqual(["f"]);
   });
 
@@ -86,13 +93,20 @@ describe("Agents", () => {
     row("p1", { archived: true }),
     row("e1", { status: "ended", endedNote: "ended · stopped" }),
     row("s1", { status: "ended" }),
-    row("blocked", {}, { paneId: "in-inbox" }),
+    row("blocked", { section: "needsYou" }, { paneId: "in-inbox" }),
+    row("f1", { section: "finished" }),
+    row("p2", { section: "parked" }),
   ];
-  const agents = buildAgents(rows, new Set(["in-inbox"]), [sleep("s1"), sleep("only-desktop", "desktop only")], 1000);
+  const agents = buildAgents(
+    rows,
+    { excludeInbox: true },
+    [sleep("s1"), sleep("only-desktop", "desktop only"), { ...sleep("asleep-q", "asks"), section: "needsYou" }],
+    1000,
+  );
 
-  test("buckets, inbox panes left out, sleeping merged with its ended board row", () => {
+  test("buckets from the server's section, inbox rows left out, sleeping merged with its ended board row", () => {
     expect(agents.map((a) => `${a.rowId}:${a.bucket}`)).toEqual([
-      "w1:working", "w2:working", "p1:parked", "e1:ended", "s1:sleeping", "only-desktop:sleeping",
+      "w1:working", "w2:working", "p1:parked", "e1:ended", "s1:sleeping", "f1:finished", "p2:parked", "only-desktop:sleeping",
     ]);
     expect(agents.find((a) => a.rowId === "s1")?.row).not.toBeNull();
     expect(agents.find((a) => a.rowId === "only-desktop")?.row).toBeNull();
@@ -100,11 +114,11 @@ describe("Agents", () => {
   });
 
   test("filter counts", () => {
-    expect(filterCounts(agents)).toEqual({ all: 6, working: 2, parked: 1, sleeping: 2 });
+    expect(filterCounts(agents)).toEqual({ all: 8, working: 2, finished: 1, parked: 2, sleeping: 2 });
   });
 
   test("sections: All shows every non-empty bucket in order; a chip shows one", () => {
-    expect(agentSections(agents, "all").map((s) => s.title)).toEqual(["Working", "Parked", "Ended", "Sleeping"]);
+    expect(agentSections(agents, "all").map((s) => s.title)).toEqual(["Working", "Finished", "Parked", "Ended", "Sleeping"]);
     expect(agentSections(agents, "parked").map((s) => s.title)).toEqual(["Parked"]);
     expect(agentSections(agents.filter((a) => a.bucket === "working"), "all").map((s) => s.title)).toEqual(["Working"]);
     expect(agentSections(agents, "folder")).toEqual([]);
@@ -112,7 +126,7 @@ describe("Agents", () => {
 
   test("folder chip groups by working folder", () => {
     const groups = groupByFolder(agents);
-    expect(groups.map((g) => g.folderName).sort()).toEqual(["e1", "p1", "s1", "w1", "w2", "x"]);
+    expect(groups.map((g) => g.folderName).sort()).toEqual(["e1", "f1", "p1", "p2", "s1", "w1", "w2", "x"]);
     expect(groups.find((g) => g.folderName === "x")?.rows.length).toBe(1);
   });
 

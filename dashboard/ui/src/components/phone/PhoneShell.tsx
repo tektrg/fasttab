@@ -54,11 +54,11 @@ export function PhoneShell({ state }: { state: FullState }) {
 
   const rows = board?.rows ?? [];
   const needsYou = useMemo(() => sortNeedsYou(state.computed.needsYou), [state.computed.needsYou]);
-  const agents = useMemo(() => {
-    const panes = new Set<string>();
-    for (const n of needsYou) if (n.paneId) panes.add(n.paneId);
-    return buildAgents(rows, panes, state.computed.sleepingSessions ?? [], state.serverTimeTs);
-  }, [rows, needsYou, state.computed.sleepingSessions, state.serverTimeTs]);
+  // Rows the Inbox shows (server section needsYou / olderQuestions) are left out.
+  const agents = useMemo(
+    () => buildAgents(rows, { excludeInbox: true }, state.computed.sleepingSessions ?? [], state.serverTimeTs),
+    [rows, state.computed.sleepingSessions, state.serverTimeTs],
+  );
   const workingCount = filterCounts(agents).working;
   // Pinned agents lead the home screen, including ones waiting on you
   // (built with no Inbox exclusion so their prompt rides on the pinned row).
@@ -67,7 +67,7 @@ export function PhoneShell({ state }: { state: FullState }) {
     () =>
       pinnedEntries(
         pinsApi?.pins ?? [],
-        buildAgents(rows, new Set(), state.computed.sleepingSessions ?? [], state.serverTimeTs),
+        buildAgents(rows, { excludeInbox: false }, state.computed.sleepingSessions ?? [], state.serverTimeTs),
         needsYou,
       ),
     [pinsApi?.pins, rows, needsYou, state.computed.sleepingSessions, state.serverTimeTs],

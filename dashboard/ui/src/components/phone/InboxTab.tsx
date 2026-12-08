@@ -1,9 +1,10 @@
+import { useState } from "react";
 import type { NeedsYouRow } from "../../types";
 import { fmtAge } from "../../api";
 import { AgentRow } from "../../ui/AgentRow";
 import { SwipeRow } from "../../ui/SwipeRow";
 import { QuickAnswerBar } from "./QuickAnswerBar";
-import { emptyInboxText, groupInbox, initialsOf, needsYouUiStatus, type PhoneAgent } from "./phoneModel";
+import { emptyInboxText, groupInbox, initialsOf, needsYouSubtitle, needsYouUiStatus, type PhoneAgent } from "./phoneModel";
 import { notRunningText, type PinnedEntry } from "../../pins";
 
 const needsKey = (n: NeedsYouRow) => (n.paneId ?? n.agentSession ?? n.label) + "::" + n.kind + "::" + (n.hookRequest?.requestId ?? "");
@@ -14,9 +15,9 @@ function NeedsYouItem({ n, pinned, onOpen }: { n: NeedsYouRow; pinned?: boolean;
     <AgentRow
       initials={initialsOf(n.label)}
       name={n.label}
-      subtitle={n.machine && n.machine !== "local" ? `${n.machine} · ${n.detail}` : n.detail}
+      subtitle={needsYouSubtitle(n)}
       age={fmtAge(n.sinceSec)}
-      status={needsYouUiStatus(n.kind)}
+      status={needsYouUiStatus(n.kind, n.reason)}
       needsYou={n.kind !== "feed-broken"}
       pinned={pinned}
       onPress={n.kind === "feed-broken" ? undefined : () => onOpen(n)}
@@ -25,9 +26,11 @@ function NeedsYouItem({ n, pinned, onOpen }: { n: NeedsYouRow; pinned?: boolean;
 }
 
 /** Inbox tab (the home screen): Pinned agents first, then agents waiting on
- *  you — Questions, then Blocked (then feed outage notices). A pinned agent
- *  that needs you answers from its pinned row and is not listed twice. Never
- *  blank: the empty state says how many agents work. */
+ *  you in the server's order (needs_you_sections.py), then "Older questions"
+ *  (waited > 3 days, collapsed), then feed outage notices. Parked entries are
+ *  not here (Agents › Parked). A pinned agent that needs you answers from its
+ *  pinned row and is not listed twice. Never blank: the empty state says how
+ *  many agents work. */
 export function InboxTab({
   needsYou,
   pinned = [],
@@ -50,9 +53,10 @@ export function InboxTab({
   const shownPinned = new Set(pinned.map((e) => e.needs).filter(Boolean));
   const rest = needsYou.filter((n) => !shownPinned.has(n));
   const g = groupInbox(rest);
+  const [olderOpen, setOlderOpen] = useState(false);
   const sections: [string, string, NeedsYouRow[]][] = [
-    ["questions", "Questions", g.questions],
-    ["blocked", "Blocked", g.blocked],
+    ["needsYou", "Needs you", g.needsYou],
+    ["older", "Older questions", g.older],
     ["feed", "Feed problems", g.feed],
   ];
 
@@ -95,7 +99,7 @@ export function InboxTab({
     );
   };
 
-  const empty = rest.length === 0;
+  const empty = g.needsYou.length + g.older.length + g.feed.length === 0;
   return (
     <div className="phone-list">
       {pinned.length > 0 && (
@@ -119,18 +123,30 @@ export function InboxTab({
           .filter(([, , rows]) => rows.length > 0)
           .map(([id, title, rows]) => (
             <section key={id} data-section={id}>
-              <div className="phone-section-head">
-                <span>{title}</span>
-                <span className="phone-section-head__count">{rows.length}</span>
-              </div>
-              <div className="phone-section-body">
+              {id === "older" ? (
+                <button
+                  type="button"
+                  className="phone-section-head"
+                  aria-expanded={olderOpen}
+                  onClick={() => setOlderOpen((o) => !o)}
+                >
+                  <span>{title}</span>
+                  <span className="phone-section-head__count">{rows.length}</span>
+                </button>
+              ) : (
+                <div className="phone-section-head">
+                  <span>{title}</span>
+                  <span className="phone-section-head__count">{rows.length}</span>
+                </div>
+              )}
+              {(id !== "older" || olderOpen) && <div className="phone-section-body">
                 {rows.map((n) => (
                   <div key={needsKey(n)}>
                     <NeedsYouItem n={n} onOpen={onOpen} />
                     <QuickAnswerBar key={n.hookRequest?.requestId} request={n.hookRequest} onToast={onToast} />
                   </div>
                 ))}
-              </div>
+              </div>}
             </section>
           ))
       )}

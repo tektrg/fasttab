@@ -174,7 +174,9 @@ class AgentEventPusher:
         asking = set()  # agents waiting on the user this pass: no "finished" for them
         for row in needs_you:
             reason = row.get("waitReason") if isinstance(row, dict) else None
-            if row_kind(row) not in QUESTION_KINDS or reason not in SUBTITLES:
+            if row_kind(row) not in QUESTION_KINDS or reason not in SUBTITLES or row.get("asleep"):
+                # `asleep`: a sleeping Desktop session's old question
+                # (needs_you_sections) — never news worth a push.
                 continue  # idle nudge / unknown block: the turn just ended -> "finished"
             agent = by_session.get(row.get("identity")) or by_pane.get(row.get("paneId")) or {}
             key = chief_dashboard_store.resolve_agent_row_id(agent) if agent else None

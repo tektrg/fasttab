@@ -127,6 +127,7 @@ struct AnswerCardView: View {
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 Button("Submit", action: { answer.pressSend() })
+                    .buttonStyle(.agentBarGlass(prominent: true))
                     .disabled(!form.canSubmit)
                     .keepsColorWhenInactive()
             case .sending(let question):
@@ -144,6 +145,7 @@ struct AnswerCardView: View {
                     .textSelection(.enabled)
                 Spacer(minLength: 0)
                 Button("Close", action: { answer.handle(.escape) })
+                    .buttonStyle(.agentBarGlass())
             }
         }
         .padding(.horizontal, 18)
@@ -162,6 +164,7 @@ struct AnswerCardView: View {
             }
             Spacer(minLength: 0)
             Button(sendTitle(card.state.question), action: { answer.pressSend() })
+                .buttonStyle(.agentBarGlass(prominent: true))
                 .keepsColorWhenInactive()
                 .disabled(card.state.readyChoice == nil)
         }

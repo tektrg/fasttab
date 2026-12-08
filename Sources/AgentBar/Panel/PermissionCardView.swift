@@ -149,7 +149,7 @@ struct PermissionCardView: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 4)
         case .ready:
-            VStack(spacing: 2) {
+            VStack(spacing: 4) {
                 ForEach(state.choices, id: \.self) { choice in
                     choiceRow(choice, state: state)
                 }
@@ -181,6 +181,7 @@ struct PermissionCardView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
         .background(RoundedRectangle(cornerRadius: 8).fill(isHighlighted ? AnswerOptionRowView.selectionFill : .clear))
+        .agentBarGlass(shape: .rounded(8))
         .contentShape(Rectangle())
         .onTapGesture { permission.clickChoice(choice) }
     }
@@ -193,10 +194,11 @@ struct PermissionCardView: View {
                 switch card.state.phase {
                 case .unavailable:
                     Button("Open terminal") { permission.openTerminal() }
+                        .buttonStyle(.agentBarGlass())
                 case .checking, .ready:
                     Button(card.state.actionTitle) { permission.pressSend() }
+                        .buttonStyle(.agentBarGlass(prominent: true, tint: card.state.isConfirmingAlways ? AgentBarGlassColors.dangerFill.color : nil))
                         .disabled(!card.state.canSend)
-                        .tint(card.state.isConfirmingAlways ? AgentBarColors.danger : nil)
                         .keepsColorWhenInactive()
                 }
             }

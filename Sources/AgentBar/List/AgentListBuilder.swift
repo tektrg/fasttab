@@ -13,7 +13,8 @@ enum AgentListBuilder {
         now: Date,
         settings: AgentListSettings = .standard,
         triage: TriageState = .empty,
-        view: AgentSavedView? = nil
+        view: AgentSavedView? = nil,
+        expandedSections: Set<AgentSection> = []
     ) -> AgentListPresentation {
         guard let snapshot else { return .connecting }
 
@@ -42,7 +43,7 @@ enum AgentListBuilder {
                 isSearching: isSearching, frecency: frecency, now: now,
                 relevance: relevance(of: matching, matching: query)
             )
-            return AgentListPresentation(state: .list, rows: rows, showsBoardNote: note)
+            return collapsed(rows, isSearching: isSearching, expanded: expandedSections, note: note)
         }
 
         let matching = agents(shown, matching: query)
@@ -50,12 +51,43 @@ enum AgentListBuilder {
             return AgentListPresentation(state: .noMatches, rows: [], showsBoardNote: note)
         }
 
-        return AgentListPresentation(
-            state: .list,
-            rows: rows(for: matching, tree: snapshot.agentTree, isSearching: isSearching, frecency: frecency, now: now,
-                       relevance: relevance(of: matching, matching: query)),
-            showsBoardNote: note
+        return collapsed(
+            rows(for: matching, tree: snapshot.agentTree, isSearching: isSearching, frecency: frecency, now: now,
+                 relevance: relevance(of: matching, matching: query)),
+            isSearching: isSearching, expanded: expandedSections, note: note
         )
+    }
+
+    /// A collapsible section's header: its hidden count and which way a tap goes.
+    static func headerTitle(_ section: AgentSection, hidden: Int?, expanded: Bool) -> String {
+        guard section.startsCollapsed else { return section.title }
+        if let hidden, hidden > 0 { return "\(section.title) (\(hidden)) ▸" }
+        return expanded ? "\(section.title) ▾" : section.title
+    }
+
+    /// A collapsed section (`AgentSection.startsCollapsed`: Older questions) keeps only its header until the
+    /// user opens it (`expanded`); a search shows everything. The hidden rows are still there to search.
+    static func collapsed(
+        _ rows: [AgentListRow], isSearching: Bool, expanded: Set<AgentSection>, note: Bool
+    ) -> AgentListPresentation {
+        var kept: [AgentListRow] = []
+        var hidden: [AgentSection: Int] = [:]
+        var hiding: AgentSection?
+        for row in rows {
+            if case .header(let section) = row {
+                hiding = !isSearching && section.startsCollapsed && !expanded.contains(section) ? section : nil
+                kept.append(row)
+                continue
+            }
+            if let hiding {
+                if case .agent = row { hidden[hiding, default: 0] += 1 }
+                continue
+            }
+            kept.append(row)
+        }
+        var presentation = AgentListPresentation(state: .list, rows: kept, showsBoardNote: note)
+        presentation.hiddenCounts = hidden
+        return presentation
     }
 
     /// The agents the user can see: parking and list settings applied. Searching also brings in
@@ -71,6 +103,14 @@ enum AgentListBuilder {
     static func needsYouAgents(snapshot: StatusSnapshot?, settings: AgentListSettings, triage: TriageState) -> [AgentSnapshot]? {
         guard let snapshot, !snapshot.health.isDown else { return nil }
         return shownAgents(in: snapshot, settings: settings, triage: triage).filter { $0.section == .needsYou }
+    }
+
+    /// Needs you plus Finished: the agents whose arrival is news (a question to answer, or a turn just done:
+    /// the "agent done" sound). Only Needs you is counted as waiting (`needsYouAgents`).
+    static func arrivalAgents(snapshot: StatusSnapshot?, settings: AgentListSettings, triage: TriageState) -> [AgentSnapshot]? {
+        guard let snapshot, !snapshot.health.isDown else { return nil }
+        return shownAgents(in: snapshot, settings: settings, triage: triage)
+            .filter { $0.section == .needsYou || $0.section == .finished }
     }
 
     /// A query that filters: any words, or a `*wildcard*` / `/regex/` (`TextPattern`).

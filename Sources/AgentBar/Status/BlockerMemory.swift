@@ -43,7 +43,7 @@ struct BlockerMemory {
         var remembered: [String: Sighting] = [:]
         let result = agents.map { agent -> AgentSnapshot in
             guard let blocker = agent.blocker else {
-                guard agent.section == .needsYou, let seen = sightings[agent.id], seen.readFromPane,
+                guard agent.section.asksTheUser, let seen = sightings[agent.id], seen.readFromPane,
                       now.timeIntervalSince(seen.at) <= Self.unconfirmedGraceSeconds else { return agent }
                 remembered[agent.id] = seen
                 return agent.withBlocker(seen.blocker)

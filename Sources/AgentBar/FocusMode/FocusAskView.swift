@@ -48,6 +48,7 @@ struct FocusAskView: View {
                 }
                 HStack(spacing: 10) {
                     Button("Park", action: session.park)
+                        .buttonStyle(.agentBarGlassLarge())
                         .help("Set this agent aside: it leaves Needs you")
                     FocusGoToButton(session: session)
                     Spacer()
@@ -102,7 +103,7 @@ struct FocusAskView: View {
                 }
                 Spacer()
                 Button(state.question.isMultiSelect ? "Submit ↩" : "Answer ↩") { answer.pressSend() }
-                    .controlSize(.large)
+                    .buttonStyle(.agentBarGlassLarge(prominent: true))
                     .disabled(state.readyChoice == nil)
             }
             .padding(.bottom, fit.body * 0.6)
@@ -168,7 +169,7 @@ struct FocusAskView: View {
                 .foregroundStyle(FocusPalette.mute)
             Spacer()
             Button("Submit ↩") { answer.handle(.enter) }
-                .controlSize(.large)
+                .buttonStyle(.agentBarGlassLarge(prominent: true))
                 .disabled(!form.canSubmit)
         }
         .padding(.top, 10)
@@ -263,7 +264,7 @@ struct FocusAskView: View {
                 HStack {
                     Spacer()
                     Button("\(state.actionTitle) ↩") { permission.pressSend() }
-                        .controlSize(.large)
+                        .buttonStyle(.agentBarGlassLarge(prominent: true, tint: state.isConfirmingAlways ? AgentBarGlassColors.dangerFill.color : nil))
                         .disabled(!state.canSend)
                 }
                 .padding(.bottom, fit.body * 0.6)
@@ -347,9 +348,8 @@ struct FocusAskView: View {
                     Spacer()
                     if !Self.isUnavailable(plan.phase) {
                         Button("\(plan.actionTitle) ↩") { permission.pressSend() }
-                            .controlSize(.large)
+                            .buttonStyle(.agentBarGlassLarge(prominent: true, tint: plan.isConfirmingPrivilege ? AgentBarGlassColors.dangerFill.color : nil))
                             .disabled(!plan.canSend)
-                            .tint(plan.isConfirmingPrivilege ? .red : nil)
                     }
                 }
                 .padding(.bottom, 12)
@@ -501,6 +501,7 @@ struct FocusGoToButton: View {
                 Label(destination.isEnabled ? "\(destination.buttonTitle)  ⌘↩" : destination.buttonTitle,
                       systemImage: destination.isEnabled ? "arrow.up.forward.app" : "nosign")
             }
+            .buttonStyle(.agentBarGlassLarge())
             .disabled(!destination.isEnabled)
             .help(destination.reason ?? "Switch to this agent; Focus mode pauses (⌥⇧F resumes)")
         }

@@ -93,8 +93,9 @@ extension AgentSection {
     /// The row's status dot, by section (the status colours above).
     var dotColor: Color {
         switch self {
-        case .needsYou: AgentBarColors.need
+        case .needsYou, .olderQuestions: AgentBarColors.need
         case .working: AgentBarColors.run
+        case .finished: AgentBarColors.ended
         case .parked: AgentBarColors.park
         case .ended: AgentBarColors.ended
         case .sleeping: .clear   // no live status to show

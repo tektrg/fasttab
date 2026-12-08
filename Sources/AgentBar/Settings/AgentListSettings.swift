@@ -127,6 +127,8 @@ struct AgentListSettings: Equatable, Sendable {
             } else if !showsClaudeOutsideHerdr && !agent.host.isHerdr {
                 return false
             }
+            // A question is never aged out: an old one waits in Older questions (the dashboard's section).
+            if agent.section.asksTheUser || agent.section == .parked { return true }
             if agent.section == .sleeping || agent.isSleepingSession { return sleepingWindow > 0 && (agent.secondsInStatus ?? .infinity) <= sleepingWindow }
             guard agent.section == .ended else { return true }
             guard (agent.secondsInStatus ?? 0) <= endedWindowSeconds, endedKept < maxEndedRows else { return false }

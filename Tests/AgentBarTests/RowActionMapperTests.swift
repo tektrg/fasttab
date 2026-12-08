@@ -27,7 +27,7 @@ struct RowActionMapperTests {
 
     @Test func aFinishedAgentShowsItsRecapNotAPrompt() throws {
         let finished = try #require(healthy.agent(labelled: "agent-four"))
-        #expect(finished.section == .needsYou)
+        #expect(finished.section == .finished)
         #expect(finished.statusText.contains("recap"))
     }
 

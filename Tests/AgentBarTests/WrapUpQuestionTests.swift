@@ -260,11 +260,13 @@ struct SleepingWrapUpQuestionTests {
         #expect(MessageRoute(agent: row) == nil)
     }
 
-    @Test func oldSleepingWrapUpRespectsSleepingWindow() throws {
+    @Test func aSleepingQuestionIsNeverAgedOutBySleepingWindow() throws {
+        // An old question stays answerable (the dashboard files it in Older questions); plain sleepers age out.
         let recent = try Self.sleepingRow(ageSeconds: 3_600)
         let old = try Self.sleepingRow(ageSeconds: 10 * 86_400)
+        let plainOld = try Self.sleepingRow(ageSeconds: 10 * 86_400, withQuestion: false)
         let settings = AgentListSettings.standard // sleepingListDays = 3, sleepingSearchDays = 7
-        #expect(settings.applying(to: [recent, old], isSearching: false).map(\.id) == [recent.id])
+        #expect(settings.applying(to: [recent, old, plainOld], isSearching: false).map(\.id) == [recent.id, old.id])
     }
 
     @Test func pressingWrapUpActionOnSleepingRowConfirmsWakeThenSends() async throws {

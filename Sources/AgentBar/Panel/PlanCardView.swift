@@ -152,10 +152,11 @@ struct PlanCardView: View {
                 switch plan.phase {
                 case .unavailable:
                     Button("Open terminal") { permission.openTerminal() }
+                        .buttonStyle(.agentBarGlass())
                 case .checking, .ready:
                     Button(plan.actionTitle) { permission.pressSend() }
+                        .buttonStyle(.agentBarGlass(prominent: true, tint: plan.isConfirmingPrivilege ? AgentBarGlassColors.dangerFill.color : nil))
                         .disabled(!plan.canSend)
-                        .tint(plan.isConfirmingPrivilege ? AgentBarColors.danger : nil)
                         .keepsColorWhenInactive()
                 }
             }

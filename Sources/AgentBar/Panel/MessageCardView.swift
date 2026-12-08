@@ -82,9 +82,8 @@ struct MessageCardView: View {
             Label("Back to choices", systemImage: "chevron.left")
                 .font(.avenir(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.agentBarGlass(padding: AgentBarGlassButtonStyle.smallPadding))
         .help("Show the question's buttons again (Esc)")
         .padding(.horizontal, 22)
         .padding(.top, 6)

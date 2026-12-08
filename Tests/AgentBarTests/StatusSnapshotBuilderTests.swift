@@ -16,20 +16,21 @@ struct StatusSnapshotBuilderTests {
 
     @Test func liveAgentsLandInTheRightSectionsInDisplayOrder() {
         func labels(_ section: AgentSection) -> [String] { healthy.agents(in: section).map(\.label) }
-        // Real prompts first, then agents that merely finished, server order kept.
-        #expect(labels(.needsYou) == ["agent-one", "agent-two", "agent-four", "agent-five", "shell-one"])
+        // The dashboard's sections: real prompts wait on you, agents that merely finished are Finished.
+        #expect(labels(.needsYou) == ["agent-one", "agent-two"])
         #expect(labels(.working) == ["agent-three", "agent-six", "agent-seven"])
+        #expect(labels(.finished) == ["agent-four", "agent-five", "shell-one"])
         #expect(labels(.parked).isEmpty)   // parking is the user's, never the feed's
         #expect(healthy.agents.map(\.section) == healthy.agents.map(\.section).sorted())
     }
 
-    @Test func needsYouComesFromDashboardListAndFromScreenState() throws {
+    @Test func theSectionIsTheDashboardsNotTheScreens() throws {
         let questionRow = try #require(healthy.agent(labelled: "agent-one"))
         let permissionRow = try #require(healthy.agent(labelled: "agent-two"))
         #expect(questionRow.section == .needsYou)
         #expect(permissionRow.section == .needsYou)
 
-        // Drop the dashboard's needsYou list: the NEEDS_HUMAN screen alone still flags both.
+        // Drop the dashboard's needsYou list: each row's own `section` still files both.
         let withoutList = try StatusSnapshotBuilder.snapshot(
             fromJSON: StatusFixtures.data("state-healthy") { object in
                 var computed = object["computed"] as! [String: Any]
@@ -47,6 +48,7 @@ struct StatusSnapshotBuilderTests {
                 var computed = object["computed"] as! [String: Any]
                 var agents = computed["agents"] as! [[String: Any]]
                 agents[4]["screenState"] = NSNull()   // agent-five: hook blocked, screen unknown
+                agents[4]["section"] = "needsYou"     // the dashboard filed it (its entry below)
                 computed["agents"] = agents
                 computed["needsYou"] = (computed["needsYou"] as! [Any]) + [
                     ["kind": "blocked", "urgency": 1, "label": "agent-five", "paneId": "w1:p5", "detail": "unconfirmed", "sinceSec": 60.0]
@@ -59,19 +61,16 @@ struct StatusSnapshotBuilderTests {
         #expect(snapshot.agent(labelled: "agent-five")?.secondsInStatus == 60.0)
     }
 
-    @Test func finishedAgentWithoutAPromptIsStillNeedsYouButNotFirst() throws {
-        // hook says blocked, screen says waiting: no real prompt, yet not working either.
+    @Test func finishedAgentWithoutAPromptIsFinishedNotNeedsYou() throws {
+        // hook says blocked, screen says waiting: no real prompt, not working either.
         let finished = try #require(healthy.agent(labelled: "agent-five"))
-        #expect(finished.section == .needsYou)
-        let needsYouLabels = healthy.agents(in: .needsYou).map(\.label)
-        let finishedIndex = try #require(needsYouLabels.firstIndex(of: "agent-five"))
-        let promptIndex = try #require(needsYouLabels.firstIndex(of: "agent-two"))
-        #expect(finishedIndex > promptIndex)
+        #expect(finished.section == .finished)
+        #expect(!healthy.agents(in: .needsYou).map(\.label).contains("agent-five"))
     }
 
-    @Test func nonClaudePaneHasNoHookDataAndNeedsYou() throws {
+    @Test func nonClaudePaneHasNoHookDataAndIsFinished() throws {
         let shell = try #require(healthy.agent(labelled: "shell-one"))
-        #expect(shell.section == .needsYou)
+        #expect(shell.section == .finished)
         #expect(!shell.hasHookData)
         #expect(shell.secondsInStatus == nil)
         #expect(shell.id == "w1:p8")   // no session id: falls back to the pane id
@@ -177,7 +176,8 @@ struct StatusSnapshotBuilderTests {
         #expect(!snapshot.boardIsCurrent)
         #expect(snapshot.agents(in: .ended).isEmpty)
         #expect(snapshot.agents.allSatisfy { !$0.hasUnpushedCommits })
-        #expect(snapshot.agents(in: .needsYou).count == 5)   // live statuses are unaffected
+        #expect(snapshot.agents(in: .needsYou).count == 2)   // live statuses are unaffected
+        #expect(snapshot.agents(in: .finished).count == 3)
         #expect(snapshot.agents(in: .working).count == 3)
     }
 }

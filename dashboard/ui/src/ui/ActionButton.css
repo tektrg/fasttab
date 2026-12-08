@@ -1,10 +1,12 @@
+/* Glass control (ui/glass.css): neutral glass by default; primary and ask
+   are prominent (accent- / ask-tinted glass); danger is neutral glass with
+   need-colored text, never a red fill. */
 .ui-btn {
   --btn-h: 44px; --btn-px: var(--s4);
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   height: var(--btn-h); padding: 0 var(--btn-px); border-radius: var(--r-md);
-  border: 1px solid var(--hair); background: var(--paper); color: var(--ink);
   font: 600 15px var(--sans); cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: transform 80ms ease-out, opacity 80ms ease-out;
+  transition: transform 80ms ease-out, opacity 80ms ease-out, background-color 80ms ease-out;
 }
 .ui-btn[data-size="sm"] { --btn-h: 36px; --btn-px: var(--s3); font-size: 14px; }
 /* 44pt hit area around the 36pt visual button. */
@@ -14,8 +16,7 @@
   .ui-btn[data-size="sm"] { --btn-h: 44px; }
   .ui-btn[data-size="sm"]::after { display: none; }
 }
-.ui-btn[data-variant="primary"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.ui-btn[data-variant="ask"] { background: var(--ask); color: var(--paper); border-color: var(--ask); }
+.ui-btn[data-variant="ask"] { --glass-tint: var(--ask); --glass-on: var(--paper); }
 .ui-btn[data-variant="danger"] { color: var(--need); }
 .ui-btn:active:not(:disabled) { transform: scale(.98); }
 .ui-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

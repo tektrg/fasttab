@@ -1,7 +1,7 @@
 import Foundation
 
 /// A button on an agent row. Done and Close pane talk to the dashboard
-/// (`sessionAction`); Park and Unpark are local (`TriageState`); Answer opens
+/// (`sessionAction`); Park and Unpark go to the dashboard's shared park list (`TriageState` shows them at once); Answer opens
 /// the answer card of a blocked question, Review opens the card of a permission box
 /// (approve or deny), and Open terminal switches to the
 /// agent (the way out for a blocker the panel cannot answer). Message opens the card
@@ -121,7 +121,7 @@ enum RowButtons {
 
     private static func sectionButtons(for agent: AgentSnapshot) -> [RowButtonSpec] {
         switch agent.section {
-        case .needsYou:
+        case .needsYou, .olderQuestions, .finished:
             needsYouButtons(for: agent)
         case .parked:
             [RowButtonSpec(button: .unpark, disabledReason: nil), RowButtonSpec(button: .peek, disabledReason: nil)]
@@ -153,7 +153,7 @@ enum RowButtons {
 
     private static func sectionMenuItems(for agent: AgentSnapshot) -> [RowButtonSpec] {
         switch agent.section {
-        case .needsYou where agent.blockedOnYou == nil:
+        case .needsYou where agent.blockedOnYou == nil, .olderQuestions where agent.blockedOnYou == nil, .finished:
             [spec(.done, for: agent)] + quickCommandItems(for: agent)
         case .parked:
             [spec(.done, for: agent)] + quickCommandItems(for: agent)
@@ -193,7 +193,7 @@ enum RowButtons {
     /// entry; a hook-held prompt is a blocker and never gets here), not because its turn ended on a wrap_up question.
     private static func waitsInClaudeDesktop(_ agent: AgentSnapshot) -> Bool {
         guard case .claudeDesktop = agent.host else { return false }
-        return agent.section == .needsYou && agent.awaitsPrompt && agent.hookRequest == nil && agent.wrapUpQuestion == nil
+        return agent.section.asksTheUser && agent.awaitsPrompt && agent.hookRequest == nil && agent.wrapUpQuestion == nil
     }
 
     /// A desktop-app row's way into its session in Claude.app or Antigravity.app (Enter does the same).

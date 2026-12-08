@@ -25,6 +25,7 @@ struct RowActionButtonView: View {
             font: .avenir(size: fontSize, weight: .medium),
             action: onPress
         )
+        .agentBarGlass()   // glass behind the shared capsule (its own faint fill reads as the glass tint)
     }
 
     /// The shared phase for `button`: only the button the row's action is about leaves idle.

@@ -69,6 +69,7 @@ struct AnswerOptionRowView: View {
         .padding(.vertical, 6)
         // A neutral selection inside cards: an accent tint behind the text read poorly with warm accents.
         .background(RoundedRectangle(cornerRadius: 8).fill(isHighlighted ? Self.selectionFill : .clear))
+        .modifier(OptionGlass(isOn: !isTypingHere))
         .contentShape(Rectangle())
     }
 
@@ -104,4 +105,14 @@ struct AnswerOptionRowView: View {
 
     /// About three lines; longer text scrolls inside.
     static let textHeight: CGFloat = 52
+}
+
+/// An answer option is a button: glass (indie-design: glass on controls). While the user types in it,
+/// it is a text box and stays solid.
+private struct OptionGlass: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn { content.agentBarGlass(shape: .rounded(8)) } else { content }
+    }
 }

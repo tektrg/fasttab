@@ -119,7 +119,7 @@ struct MessageCardView: View {
         HStack(spacing: 8) {
             if let hint = card.draftHint {
                 Text(hint)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(AgentBarColors.danger)
             } else if let compactHint = card.compactHint {
                 Text(compactHint)
                     .foregroundStyle(.secondary)
@@ -134,7 +134,7 @@ struct MessageCardView: View {
             Spacer(minLength: 0)
             if let counter = card.counterText {
                 Text(counter)
-                    .foregroundStyle(card.draftHint == nil ? .secondary : Color.red)
+                    .foregroundStyle(card.draftHint == nil ? .secondary : AgentBarColors.danger)
                     .monospacedDigit()
             }
         }
@@ -158,7 +158,7 @@ struct MessageCardView: View {
         .padding(.horizontal, 18)
         .padding(.vertical, largeTextSize == nil ? 6 : 12)
         .frame(minHeight: AgentPanelMetrics.answerBottomBarHeight)
-        .background(Color.primary.opacity(0.04))
+        .background(AgentBarColors.raised)
     }
 
     @ViewBuilder
@@ -174,7 +174,7 @@ struct MessageCardView: View {
         } else if let error = card.errorText {
             Text(error)
                 .font(.avenir(size: 11, weight: .medium))
-                .foregroundStyle(.red)
+                .foregroundStyle(AgentBarColors.danger)
                 .lineLimit(4)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -195,7 +195,7 @@ struct MessageCardView: View {
         VStack(alignment: .leading, spacing: 2) {
             if let line = compact.line {
                 Text(line)
-                    .foregroundStyle(compact.isFailure ? Color.red : Color.secondary)
+                    .foregroundStyle(compact.isFailure ? AgentBarColors.danger : Color.secondary)
             }
             if let detail = message.compactDetail {
                 Text(detail)

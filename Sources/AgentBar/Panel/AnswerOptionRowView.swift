@@ -1,9 +1,11 @@
+import IndieCommandBar
 import SwiftUI
 
 /// One option of the question: its number (the key that picks it), label and
 /// description; a tick box in a multi-select; the text field on the free-text
 /// row while the user types.
 struct AnswerOptionRowView: View {
+    @Environment(\.commandBarTheme) private var theme
     let option: AnswerableQuestion.Option
     let isMultiSelect: Bool
     let isHighlighted: Bool
@@ -75,7 +77,7 @@ struct AnswerOptionRowView: View {
         case .checkbox: isChecked ? "checkmark.square.fill" : "square"
         case .radio: isChecked ? "largecircle.fill.circle" : "circle"
         }
-        return Image(systemName: symbol).foregroundStyle(isChecked ? Color.accentColor : .secondary)
+        return Image(systemName: symbol).foregroundStyle(isChecked ? theme.accentColor : .secondary)
     }
 
     /// Return sends; Shift+Return adds a line.

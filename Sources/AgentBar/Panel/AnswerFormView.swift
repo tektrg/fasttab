@@ -38,11 +38,11 @@ struct AnswerFormView: View {
         switch outcome {
         case .waiting: EmptyView()
         case .sending: chip("Sending…", .secondary)
-        case .landed: chip("Sent", .green)
+        case .landed: chip("Sent", AgentBarColors.run)
         case .skipped: chip("Skipped", WarningTextColor.color)
-        case .refused: chip("Refused", .red)
-        case .notSent: chip("Not sent", .red)
-        case .recorded(_, let chose): chose == nil ? chip("Recorded", .green) : chip("Check it", WarningTextColor.color)
+        case .refused: chip("Refused", AgentBarColors.danger)
+        case .notSent: chip("Not sent", AgentBarColors.danger)
+        case .recorded(_, let chose): chose == nil ? chip("Recorded", AgentBarColors.run) : chip("Check it", WarningTextColor.color)
         }
     }
 

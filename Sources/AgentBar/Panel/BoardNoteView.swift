@@ -8,6 +8,6 @@ struct BoardNoteView: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
             .frame(height: AgentPanelMetrics.noteHeight)
-            .background(Color.orange.opacity(0.10))
+            .background(AgentBarColors.warnBg)
     }
 }

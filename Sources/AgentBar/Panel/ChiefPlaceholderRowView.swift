@@ -28,7 +28,7 @@ struct ChiefPlaceholderRowView: View {
             if needsYouHint > 0 {
                 Text("\(needsYouHint) needs you")
                     .font(.avenir(size: 10, weight: .semibold))
-                    .foregroundStyle(Color.red.opacity(0.7))
+                    .foregroundStyle(AgentBarColors.need)
             }
             if let machineBadge = node.machineBadge { MachineBadgeView(text: machineBadge) }
             if let checkIn = node.checkIn {

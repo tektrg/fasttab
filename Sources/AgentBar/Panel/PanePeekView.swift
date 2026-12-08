@@ -195,7 +195,7 @@ struct PanePeekView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .defaultScrollAnchor(.bottomLeading)
-                .background(Color.primary.opacity(0.05))
+                .background(AgentBarColors.raised)
                 HStack {
                     Text("Read at \(readAt.formatted(.dateTime.hour().minute().second())) · read-only")
                         .lineLimit(1)

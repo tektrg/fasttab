@@ -41,9 +41,9 @@ struct ChiefCheckInBadge: View {
 
     private func color(_ tone: ChiefCheckInText.Tone) -> Color {
         switch tone {
-        case .ok: .green
-        case .warn: .orange
-        case .danger: .red
+        case .ok: AgentBarColors.run
+        case .warn: AgentBarColors.warn
+        case .danger: AgentBarColors.danger
         case .muted: .secondary
         }
     }

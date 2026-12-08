@@ -18,7 +18,7 @@ struct CopyIdentityButton: View {
             Button(action: onCopy) {
                 Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
                     .font(.avenir(size: 11))
-                    .foregroundStyle(isCopied ? Color.green : .secondary)
+                    .foregroundStyle(isCopied ? AgentBarColors.run : .secondary)
                     .frame(width: 20, height: 18)
                     .contentShape(Rectangle())
             }

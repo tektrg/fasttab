@@ -61,7 +61,7 @@ struct LastMessageView: View {
             }
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.05)))
+        .background(RoundedRectangle(cornerRadius: 8).fill(AgentBarColors.raised))
         .padding(.horizontal, 14)
         .padding(.bottom, 8)
         .id(text)

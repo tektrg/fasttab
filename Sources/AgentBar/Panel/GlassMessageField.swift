@@ -1,7 +1,8 @@
 import AppKit
+import IndieCommandBar
 import SwiftUI
 
-/// The message box: a rounded Liquid Glass field (material on macOS < 26) with the send arrow inside at the
+/// The message box: a rounded solid field (design-system input fill + border, no glass) with the send arrow inside at the
 /// trailing edge, disabled while nothing can go. Keys stay `MultiLineAnswerField`'s: Return sends, Shift+Return
 /// adds a line, Esc leaves. Grows with its text from one line up to `maxTextHeight`, then scrolls inside.
 struct GlassMessageField: View {
@@ -23,6 +24,7 @@ struct GlassMessageField: View {
     private static let sendSize: CGFloat = 24
 
     @State private var textHeight: CGFloat = 0
+    @Environment(\.commandBarTheme) private var theme
 
     private var font: CGFloat { fontSize ?? 13 }
     /// One line of the text view (font line height + its 2pt top/bottom inset).
@@ -56,8 +58,8 @@ struct GlassMessageField: View {
         .padding(.leading, 10)
         .padding(.trailing, 5)
         .padding(.vertical, 5)
-        .glassField(shape)
-        .overlay(shape.strokeBorder(Color.primary.opacity(0.10)).allowsHitTesting(false))
+        .background(AgentBarColors.input, in: shape)
+        .overlay(shape.strokeBorder(AgentBarColors.inputBorder).allowsHitTesting(false))
     }
 
     /// The draft laid out like the text view (same font, width minus padding), never drawn: its height drives the field's.
@@ -77,7 +79,7 @@ struct GlassMessageField: View {
             Image(systemName: "arrow.up.circle.fill")
                 .font(.system(size: Self.sendSize, weight: .semibold))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(canSend ? (isConfirming ? Color.orange : Color.accentColor) : Color.secondary.opacity(0.5))
+                .foregroundStyle(canSend ? (isConfirming ? AgentBarColors.warn : theme.accentColor) : Color.secondary.opacity(0.5))
                 .frame(width: Self.sendSize + 4, height: Self.sendSize + 4)
                 .contentShape(Circle())
         }
@@ -86,17 +88,5 @@ struct GlassMessageField: View {
         .help("\(sendHelp) (↩)")
         .accessibilityLabel(sendHelp)
         .keepsColorWhenInactive()
-    }
-}
-
-private extension View {
-    /// Liquid Glass on macOS 26 (the SDK this builds with), the regular material before it.
-    @ViewBuilder
-    func glassField(_ shape: RoundedRectangle) -> some View {
-        if #available(macOS 26.0, *) {
-            glassEffect(.regular.interactive(), in: shape)
-        } else {
-            background(.regularMaterial, in: shape)
-        }
     }
 }

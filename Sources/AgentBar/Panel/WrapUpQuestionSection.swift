@@ -41,7 +41,7 @@ struct WrapUpQuestionSection: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
-        .background(Color.orange.opacity(0.08))
+        .background(AgentBarColors.warnBg)
     }
 
     @ViewBuilder

@@ -1,0 +1,92 @@
+/* ── Glass controls: the one glass primitive of Agent Bar web ────────────
+   Owner rule (2026-12-08, skill indie-design references/glass-and-materials.md):
+   glass on things you PRESS (buttons, icon buttons, chips, segmented
+   controls, the send button), never on things you READ — sections, cards,
+   sheets, menus and text fields stay solid on surface tokens.
+
+   Controls never set their own translucency: they read these variables.
+     neutral    background var(--glass-bg) · border var(--glass-border)
+                · box-shadow var(--glass-shadow) · backdrop-filter var(--glass-filter)
+                · text var(--ink) (destructive: var(--need))
+     prominent  the one primary action per group (Allow, Send, Submit):
+                background var(--glass-prominent) = --glass-tint (default the
+                app accent) at --glass-prominent-alpha, text --glass-on.
+   Contrast lives in the tint, not the blur: __tests__/glass-contrast.test.ts
+   checks the blended tint against its text in light and dark.
+   Reduced transparency / more contrast → the same tokens, fully solid. */
+:root {
+  --glass-alpha: 62%;
+  --glass-prominent-alpha: 90%;
+  --glass-filter: blur(12px) saturate(160%);
+  --glass-bg: color-mix(in srgb, var(--indie-surface-raised) var(--glass-alpha), transparent);
+  --glass-bg-hover: color-mix(in srgb, var(--indie-surface-sunken) var(--glass-alpha), transparent);
+  --glass-border: var(--indie-border-glass);
+  --glass-shadow: var(--indie-shadow-float);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --glass-alpha: 100%;
+    --glass-prominent-alpha: 100%;
+    --glass-filter: none;
+    --glass-border: var(--indie-border-default);
+  }
+}
+
+/* Utility class for any new control. Existing primitives (ActionButton,
+   IconButton, phone chips, answer options) read the variables directly. */
+.ui-glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .ui-glass:not(:disabled):not([data-glass="prominent"]):hover { background: var(--glass-bg-hover); }
+}
+/* Prominent: set --glass-tint / --glass-on on the element to tint with a
+   status color instead of the accent (ActionButton variant "ask"). */
+.ui-glass[data-glass="prominent"] {
+  background: color-mix(in srgb, var(--glass-tint, var(--accent)) var(--glass-prominent-alpha), transparent);
+  border-color: transparent;
+  color: var(--glass-on, var(--on-accent));
+}
+@media (hover: hover) {
+  .ui-glass[data-glass="prominent"]:not(:disabled):hover { background: var(--glass-tint, var(--accent)); }
+}
+
+/* ── Mantine controls ────────────────────────────────────────────────────
+   Buttons get their glass colors from theme.ts (Button vars); this block adds
+   the material (blur + edge) every Mantine button, chip and segmented
+   control shares. Disabled controls keep Mantine's flat disabled look. */
+.mantine-Button-root:not(:disabled):not([data-disabled]),
+.mantine-SegmentedControl-root {
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+:root .mantine-Chip-label:not([data-disabled]) {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  :root .mantine-Chip-label:not([data-disabled]):not([data-checked]):hover { background: var(--glass-bg-hover); }
+}
+:root .mantine-Chip-label:not([data-disabled])[data-checked] {
+  --chip-icon-color: var(--on-accent);
+  background: color-mix(in srgb, var(--accent) var(--glass-prominent-alpha), transparent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+@media (hover: hover) {
+  :root .mantine-Chip-label:not([data-disabled])[data-checked]:hover { background: var(--accent); }
+}
+:root .mantine-SegmentedControl-root {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+}

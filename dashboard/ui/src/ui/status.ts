@@ -1,6 +1,6 @@
 /** Status language shared by every AgentBar surface: each state has a unique
  *  shape + colour + word, so it reads without colour. Only `run` animates. */
-export type UiStatus = "need" | "ask" | "run" | "park" | "sleep" | "end" | "warn";
+export type UiStatus = "need" | "ask" | "run" | "done" | "park" | "sleep" | "end" | "warn";
 
 export type StatusShape =
   | "diamond"
@@ -9,7 +9,8 @@ export type StatusShape =
   | "square"
   | "dashed-ring"
   | "hollow-ring"
-  | "triangle";
+  | "triangle"
+  | "half";
 
 export interface StatusMeta {
   label: string;
@@ -23,6 +24,7 @@ export const STATUS_META: Record<UiStatus, StatusMeta> = {
   need: { label: "Blocked", shape: "diamond", colorVar: "--need", pulses: false },
   ask: { label: "Ask", shape: "ring", colorVar: "--ask", pulses: false },
   run: { label: "Working", shape: "dot", colorVar: "--run", pulses: true },
+  done: { label: "Finished", shape: "half", colorVar: "--run", pulses: false },
   park: { label: "Parked", shape: "square", colorVar: "--park", pulses: false },
   sleep: { label: "Sleeping", shape: "dashed-ring", colorVar: "--ink-4", pulses: false },
   end: { label: "Ended", shape: "hollow-ring", colorVar: "--ink-4", pulses: false },

@@ -106,10 +106,10 @@ describe("Agents tab", () => {
     await settle();
     click(m.host.querySelector('[aria-label="Main"] button:nth-child(2)'));
     const chips = [...m.host.querySelectorAll(".phone-chip")].map((c) => c.textContent);
-    expect(chips).toEqual(["All3", "Working1", "Parked1", "Sleeping1", "Folder"]);
-    click([...m.host.querySelectorAll(".phone-chip")][3]);
-    expect([...m.host.querySelectorAll(".ui-row__name")].map((n) => n.textContent)).toEqual(["old chat"]);
+    expect(chips).toEqual(["All3", "Working1", "Finished0", "Parked1", "Sleeping1", "Folder"]);
     click([...m.host.querySelectorAll(".phone-chip")][4]);
+    expect([...m.host.querySelectorAll(".ui-row__name")].map((n) => n.textContent)).toEqual(["old chat"]);
+    click([...m.host.querySelectorAll(".phone-chip")][5]);
     expect(m.host.querySelectorAll("[data-section]").length).toBe(3);
     m.unmount();
   });

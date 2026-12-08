@@ -9,6 +9,8 @@
 .ui-mark[data-shape="square"] { border-radius: 2px; }
 .ui-mark[data-shape="dashed-ring"] { background: none; border: 1.5px dashed var(--c); }
 .ui-mark[data-shape="hollow-ring"] { background: none; border: 1.5px solid var(--c); }
+/* Finished: turn done, nothing asked — half filled. */
+.ui-mark[data-shape="half"] { background: linear-gradient(90deg, var(--c) 50%, transparent 50%); border: 1.5px solid var(--c); }
 .ui-mark[data-shape="triangle"] {
   width: 0; height: 0; background: none; border-radius: 0;
   border-left: calc(var(--mark) / 2) solid transparent;

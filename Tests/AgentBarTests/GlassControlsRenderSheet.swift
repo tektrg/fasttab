@@ -1,11 +1,13 @@
 import AppKit
+import ScreenCaptureKit
 import SwiftUI
 import Testing
 @testable import AgentBar
 
 /// Renders Agent Bar's glass controls (on a solid card, as in the panel) light and dark to PNGs, offscreen.
-/// A tool, not a check: runs only when `AGENTBAR_GLASS_RENDER_OUT` is set. `cacheDisplay` may not draw
-/// macOS 26 Liquid Glass faithfully (it is a window-server backdrop); the shapes, tints and labels show.
+/// A tool, not a check: runs only when `AGENTBAR_GLASS_RENDER_OUT` is set. A bitmap capture (`cacheDisplay`)
+/// skips macOS 26 Liquid Glass and everything inside it, so the solid fallback is rendered that way and the
+/// glass through ScreenCaptureKit on an off-screen window.
 @MainActor @Suite(.serialized)
 struct GlassControlsRenderSheet {
     nonisolated static let outDir = ProcessInfo.processInfo.environment["AGENTBAR_GLASS_RENDER_OUT"]
@@ -40,7 +42,7 @@ struct GlassControlsRenderSheet {
                 }
                 HStack(spacing: 10) {
                     Button("Disabled") {}.buttonStyle(.agentBarGlass(prominent: true)).disabled(true)
-                    Button("Allow always") {}.buttonStyle(.agentBarGlass(prominent: true, tint: AgentBarColors.danger))
+                    Button("Allow always") {}.buttonStyle(.agentBarGlass(prominent: true, tint: AgentBarGlassColors.dangerFill.color))
                     Spacer()
                     Image(systemName: "ellipsis").frame(width: 20, height: 20).agentBarGlass(shape: .circle)
                 }
@@ -61,20 +63,49 @@ struct GlassControlsRenderSheet {
         let size = CGSize(width: AgentPanelMetrics.width, height: 420)
         for dark in [false, true] {
             let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-            let root = Gallery()
+            let suffix = dark ? "dark" : "light"
+            // 1. The solid (pre-macOS 26) controls: a plain bitmap capture, which skips Liquid Glass.
+            let solid = NSHostingView(rootView: Gallery()
                 .frame(width: size.width, height: size.height)
                 .environment(\.colorScheme, dark ? .dark : .light)
-            let host = NSHostingView(rootView: root)
-            host.appearance = appearance
-            host.frame = CGRect(origin: .zero, size: size)
+                .environment(\.agentBarGlassDrawsSolid, true))
+            solid.appearance = appearance
+            solid.frame = CGRect(origin: .zero, size: size)
             for _ in 0..<4 {
-                host.layoutSubtreeIfNeeded()
+                solid.layoutSubtreeIfNeeded()
                 try await Task.sleep(for: .milliseconds(200))
             }
-            let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-            appearance?.performAsCurrentDrawingAppearance { host.cacheDisplay(in: host.bounds, to: bitmap) }
-            let png = try #require(bitmap.representation(using: .png, properties: [:]))
-            try png.write(to: dir.appendingPathComponent("controls-\(dark ? "dark" : "light").png"))
+            let bitmap = try #require(solid.bitmapImageRepForCachingDisplay(in: solid.bounds))
+            appearance?.performAsCurrentDrawingAppearance { solid.cacheDisplay(in: solid.bounds, to: bitmap) }
+            try #require(bitmap.representation(using: .png, properties: [:]))
+                .write(to: dir.appendingPathComponent("controls-solid-\(suffix).png"))
+
+            // 2. The real glass: an off-screen window captured by ScreenCaptureKit (needs Screen Recording
+            // permission for the test host; skipped with a note when denied).
+            let window = NSWindow(contentRect: CGRect(x: -20_000, y: -20_000, width: size.width, height: size.height),
+                                  styleMask: .borderless, backing: .buffered, defer: false)
+            window.appearance = appearance
+            window.contentView = NSHostingView(rootView: Gallery()
+                .frame(width: size.width, height: size.height)
+                .environment(\.colorScheme, dark ? .dark : .light))
+            window.orderFrontRegardless()
+            defer { window.orderOut(nil) }
+            try await Task.sleep(for: .milliseconds(900))
+            do {
+                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+                let scWindow = try #require(content.windows.first { $0.windowID == CGWindowID(window.windowNumber) })
+                let config = SCStreamConfiguration()
+                config.width = Int(size.width * 2)
+                config.height = Int(size.height * 2)
+                let image = try await SCScreenshotManager.captureImage(
+                    contentFilter: SCContentFilter(desktopIndependentWindow: scWindow), configuration: config)
+                let rep = NSBitmapImageRep(cgImage: image)
+                try #require(rep.representation(using: .png, properties: [:]))
+                    .write(to: dir.appendingPathComponent("controls-glass-\(suffix).png"))
+            } catch {
+                try "glass capture unavailable: \(error)".write(
+                    to: dir.appendingPathComponent("controls-glass-\(suffix).txt"), atomically: true, encoding: .utf8)
+            }
         }
     }
 }

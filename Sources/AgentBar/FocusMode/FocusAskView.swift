@@ -264,7 +264,7 @@ struct FocusAskView: View {
                 HStack {
                     Spacer()
                     Button("\(state.actionTitle) ↩") { permission.pressSend() }
-                        .buttonStyle(.agentBarGlassLarge(prominent: true, tint: state.isConfirmingAlways ? AgentBarColors.danger : nil))
+                        .buttonStyle(.agentBarGlassLarge(prominent: true, tint: state.isConfirmingAlways ? AgentBarGlassColors.dangerFill.color : nil))
                         .disabled(!state.canSend)
                 }
                 .padding(.bottom, fit.body * 0.6)
@@ -348,7 +348,7 @@ struct FocusAskView: View {
                     Spacer()
                     if !Self.isUnavailable(plan.phase) {
                         Button("\(plan.actionTitle) ↩") { permission.pressSend() }
-                            .buttonStyle(.agentBarGlassLarge(prominent: true, tint: plan.isConfirmingPrivilege ? AgentBarColors.danger : nil))
+                            .buttonStyle(.agentBarGlassLarge(prominent: true, tint: plan.isConfirmingPrivilege ? AgentBarGlassColors.dangerFill.color : nil))
                             .disabled(!plan.canSend)
                     }
                 }

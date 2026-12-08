@@ -155,7 +155,7 @@ struct PlanCardView: View {
                         .buttonStyle(.agentBarGlass())
                 case .checking, .ready:
                     Button(plan.actionTitle) { permission.pressSend() }
-                        .buttonStyle(.agentBarGlass(prominent: true, tint: plan.isConfirmingPrivilege ? AgentBarColors.danger : nil))
+                        .buttonStyle(.agentBarGlass(prominent: true, tint: plan.isConfirmingPrivilege ? AgentBarGlassColors.dangerFill.color : nil))
                         .disabled(!plan.canSend)
                         .keepsColorWhenInactive()
                 }

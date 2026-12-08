@@ -21,6 +21,7 @@ import { Icon } from "../../ui/Icon";
 const CHIPS: { id: AgentFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "working", label: "Working" },
+  { id: "finished", label: "Finished" },
   { id: "parked", label: "Parked" },
   { id: "sleeping", label: "Sleeping" },
   { id: "folder", label: "Folder" },

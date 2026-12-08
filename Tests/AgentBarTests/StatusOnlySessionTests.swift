@@ -76,11 +76,11 @@ struct StatusOnlyMapperTests {
         #expect(row.canFocus)
     }
 
-    @Test func busyIsWorkingAndIdleIsNeedsYou() throws {
+    @Test func busyIsWorkingAndIdleIsFinished() throws {
         let busy = try S.snapshot(agents: [S.desktopRow(status: "busy", hookState: "working")])
         #expect(busy.agents.first?.section == .working)
         let idle = try S.snapshot(agents: [S.desktopRow(status: "idle", hookState: "idle")])
-        #expect(idle.agents.first?.section == .needsYou)
+        #expect(idle.agents.first?.section == .finished)
         #expect(idle.agents.first?.blocker == nil)
         #expect(idle.agents.first?.isWaitingOnYou == false)   // finished, not asking: not top tier
     }

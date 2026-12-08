@@ -19,10 +19,9 @@ struct CopyIdentityButton: View {
                 Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
                     .font(.avenir(size: 11))
                     .foregroundStyle(isCopied ? AgentBarColors.run : .secondary)
-                    .frame(width: 20, height: 18)
-                    .contentShape(Rectangle())
+                    .frame(width: 16, height: 16)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.agentBarGlassIcon)
             .help("Copy agent name, pane ID and folder")
             .accessibilityLabel("Copy agent details")
         }

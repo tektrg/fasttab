@@ -24,7 +24,6 @@ struct GlassMessageField: View {
     private static let sendSize: CGFloat = 24
 
     @State private var textHeight: CGFloat = 0
-    @Environment(\.commandBarTheme) private var theme
 
     private var font: CGFloat { fontSize ?? 13 }
     /// One line of the text view (font line height + its 2pt top/bottom inset).
@@ -74,16 +73,18 @@ struct GlassMessageField: View {
             .onContentHeightChange { textHeight = $0 }
     }
 
+    /// The one glass control in the box (indie-design: glass on controls, solid on content): accent-tinted
+    /// glass when a send can go, warn-tinted while a risky send is armed, neutral glass while disabled.
     private var sendButton: some View {
         Button(action: onSubmit) {
-            Image(systemName: "arrow.up.circle.fill")
-                .font(.system(size: Self.sendSize, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(canSend ? (isConfirming ? AgentBarColors.warn : theme.accentColor) : Color.secondary.opacity(0.5))
-                .frame(width: Self.sendSize + 4, height: Self.sendSize + 4)
-                .contentShape(Circle())
+            Image(systemName: "arrow.up")
+                .font(.system(size: Self.sendSize * 0.55, weight: .bold))
+                .frame(width: Self.sendSize, height: Self.sendSize)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.agentBarGlass(
+            prominent: canSend, shape: .circle, tint: isConfirming ? AgentBarGlassColors.warnFill.color : nil,
+            padding: EdgeInsets(top: 2, leading: 2, bottom: 2, trailing: 2)
+        ))
         .disabled(!canSend)
         .help("\(sendHelp) (↩)")
         .accessibilityLabel(sendHelp)

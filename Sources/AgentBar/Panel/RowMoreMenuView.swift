@@ -64,6 +64,7 @@ struct RowMoreMenuView: View, Equatable {
                 onSelect(spec.button)
             }
         }
+        .agentBarGlass(shape: .circle)   // the ⋯ trigger is a control: glass (the opened menu stays native)
     }
 
     nonisolated static let reportToPrefix = "reportTo:"

@@ -78,6 +78,9 @@ struct AgentListPresentation: Equatable {
     /// True when the slow delivery-board feed is stale: Ended rows and
     /// unpushed markers are then missing rather than "none".
     let showsBoardNote: Bool
+    /// Rows left out of a collapsed section (`AgentSection.startsCollapsed`, e.g. Older questions), by section:
+    /// its header still shows, with this count. Empty while searching.
+    var hiddenCounts: [AgentSection: Int] = [:]
 
     /// `rows` are deduped by id, first kept: SwiftUI's `LazyVStack`/`ForEach` loops forever placing
     /// rows whose ids collide (the 2026-11-24 100% CPU hang), so no grouping path may ever hand it two.

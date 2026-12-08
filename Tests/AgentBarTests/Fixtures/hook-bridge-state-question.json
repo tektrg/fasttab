@@ -164,17 +164,17 @@
      "stop": {
       "enabled": false,
       "needsConfirm": false,
-      "reason": "refused: claude-cli session, not a herdr pane \u2014 status only, act on it in its own app"
+      "reason": "refused: claude-cli session, not a herdr pane — status only, act on it in its own app"
      },
      "close": {
       "enabled": false,
       "needsConfirm": false,
-      "reason": "refused: claude-cli session, not a herdr pane \u2014 status only, act on it in its own app"
+      "reason": "refused: claude-cli session, not a herdr pane — status only, act on it in its own app"
      },
      "relaunch": {
       "enabled": false,
       "needsConfirm": false,
-      "reason": "refused: claude-cli session, not a herdr pane \u2014 status only, act on it in its own app"
+      "reason": "refused: claude-cli session, not a herdr pane — status only, act on it in its own app"
      },
      "archive": {
       "enabled": true,
@@ -184,9 +184,14 @@
      "unarchive": {
       "enabled": false,
       "needsConfirm": false,
-      "reason": "not archived \u2014 nothing to restore"
+      "reason": "not archived — nothing to restore"
      }
-    }
+    },
+    "pinKey": "local|proj|proj-43",
+    "feedStale": false,
+    "reason": "question",
+    "answerMode": "hook-card",
+    "section": "needsYou"
    }
   ],
   "needsYou": [
@@ -225,7 +230,14 @@
        ]
       }
      ]
-    }
+    },
+    "rowId": "d242bb95-f324-476b-a401-cffd6d021940",
+    "pinKey": "local|proj|proj-43",
+    "reason": "question",
+    "answerMode": "hook-card",
+    "asleep": false,
+    "section": "needsYou",
+    "order": 0
    }
   ]
  }

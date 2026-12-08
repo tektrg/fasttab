@@ -168,7 +168,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|agent-one",
+        "feedStale": false,
+        "reason": "question",
+        "answerMode": "pane",
+        "section": "needsYou"
       },
       "not-an-object",
       42,
@@ -221,7 +226,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|agent-two",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "finished"
       },
       {
         "paneId": "w1:p3",
@@ -272,7 +282,12 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|other-tool|agent-three",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "working"
       },
       {
         "paneId": "w1:p4",
@@ -323,13 +338,17 @@
             "needsConfirm": false,
             "reason": "not archived — nothing to restore"
           }
-        }
+        },
+        "pinKey": "local|sample-app|7",
+        "feedStale": false,
+        "reason": null,
+        "answerMode": null,
+        "section": "finished"
       }
     ],
     "residueCount": 0,
     "disagreementCount": 0,
     "needsYou": [
-      null,
       {
         "kind": "question",
         "urgency": 1,
@@ -369,8 +388,16 @@
           "otherIndex": 3,
           "hasSubmit": false,
           "context": "Sample context line."
-        }
-      }
+        },
+        "rowId": "00000000-0000-4000-8000-000000000001",
+        "pinKey": "local|sample-app|agent-one",
+        "reason": "question",
+        "answerMode": "pane",
+        "asleep": false,
+        "section": "needsYou",
+        "order": 0
+      },
+      null
     ],
     "git": {}
   },

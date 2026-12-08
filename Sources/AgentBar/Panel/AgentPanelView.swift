@@ -118,6 +118,7 @@ struct AgentPanelView: View {
         .overlay(RoundedRectangle(cornerRadius: CommandBarLayout.surfaceCornerRadius, style: .continuous).strokeBorder(AgentBarColors.border))
         .environment(\.commandBarTheme, AgentBarTheme.theme(for: model.listSettings.accent))
         .tint(AgentBarColors.controlTint(for: model.listSettings.accent))
+        .environment(\.agentBarControlTint, AgentBarColors.controlTint(for: model.listSettings.accent))
         .environment(\.agentBarOnAccent, AgentBarColors.onAccent(for: model.listSettings.accent))
         .confirmationDialog(
             "Attach across projects?",
@@ -334,8 +335,9 @@ private struct CornerCardBar: View {
             Spacer(minLength: 0)
             Button(action: chrome.onExpand) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right").font(.avenir(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                    .frame(width: 16, height: 16)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.agentBarGlassIcon)
             .help("Open the full switcher")
             .accessibilityLabel("Open AgentBar")
             CornerDismissButton(action: chrome.onDismiss)

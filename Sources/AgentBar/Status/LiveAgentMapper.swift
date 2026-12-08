@@ -1,7 +1,7 @@
 import Foundation
 
-/// Maps the dashboard's live agent rows into `AgentSnapshot`s: every live agent
-/// is `.working` or `.needsYou` (see `AgentSectionClassifier`).
+/// Maps the dashboard's live agent rows into `AgentSnapshot`s, each in the section the dashboard filed it in
+/// (`section`, its one needs-you rule `needs_you_sections.py`, shared with the web app). Nothing is re-decided here.
 enum LiveAgentMapper {
     /// Safety cap only: the row wraps the status line in full, so this just bounds a runaway screen line.
     static let statusTextMaxLength = 600
@@ -14,12 +14,11 @@ enum LiveAgentMapper {
     ) -> [AgentSnapshot] {
         let needsYouIndex = NeedsYouIndex(needsYou)
         let snapshots = agents.compactMap { snapshot(for: $0, needsYouIndex: needsYouIndex, board: board) }
-        // Sections in display order; inside Needs you an agent with a real prompt
-        // comes before one that merely finished; the server's order is kept otherwise.
+        // Sections in display order; inside a waiting section the dashboard's order (`order`), else the given one.
         return snapshots.enumerated()
-            .sorted { ($0.element.snapshot.section, $0.element.hasPrompt ? 0 : 1, $0.offset)
-                < ($1.element.snapshot.section, $1.element.hasPrompt ? 0 : 1, $1.offset) }
-            .map(\.element.snapshot)
+            .sorted { ($0.element.section, $0.element.waitOrder ?? Int.max, $0.offset)
+                < ($1.element.section, $1.element.waitOrder ?? Int.max, $1.offset) }
+            .map(\.element)
     }
 
     /// The dashboard's question/blocked entries: herdr ones by pane, status-only (pane-less)
@@ -48,11 +47,21 @@ enum LiveAgentMapper {
         text.flatMap { $0.isEmpty ? nil : $0 }
     }
 
+    /// The dashboard's section; an older dashboard (no `section`) files a row with a needs-you entry under
+    /// Needs you and every other row under Working (no rule of AgentBar's own).
+    /// The dashboard's `section`. A dashboard older than the needs-you rule sends none: then only what it
+    /// said outright (an entry = waiting, a busy hook/screen = working), the rest finished.
+    static func section(of agent: DashboardAgent, hasNeedsYouEntry: Bool) -> AgentSection {
+        if let section = AgentSection(serverSection: agent.section) { return section }
+        if hasNeedsYouEntry { return .needsYou }
+        return agent.hookState == "working" || agent.screenState == "ACTIVE" ? .working : .finished
+    }
+
     private static func snapshot(
         for agent: DashboardAgent,
         needsYouIndex: NeedsYouIndex,
         board: BoardIndex
-    ) -> (snapshot: AgentSnapshot, hasPrompt: Bool)? {
+    ) -> AgentSnapshot? {
         // Residue = a leftover hook file whose pane is gone; nothing to switch to.
         guard agent.residue != true else { return nil }
         let paneId = nonEmpty(agent.paneId)
@@ -63,14 +72,9 @@ enum LiveAgentMapper {
             ?? (paneId == nil ? nil : .herdr)
         guard let host, let id = host.isHerdr ? paneId.map({ sessionId ?? $0 }) : sessionId else { return nil }
         let needsYouEntry = needsYouIndex.entry(paneId: host.isHerdr ? paneId : nil, sessionId: sessionId)
-        let hasPrompt = AgentSectionClassifier.isAwaitingPrompt(
-            screenState: agent.screenState, paneIsInDashboardNeedsYou: needsYouEntry != nil
-        )
-        let section = AgentSectionClassifier.section(
-            hookState: agent.hookState,
-            screenState: agent.screenState,
-            paneIsInDashboardNeedsYou: needsYouEntry != nil
-        )
+        // A needs-you entry = the dashboard says it waits on the user's answer.
+        let hasPrompt = needsYouEntry != nil
+        let section = Self.section(of: agent, hasNeedsYouEntry: hasPrompt)
         let pushText = board.unpushedText(rowId: agent.rowId, paneId: paneId)
         // A row in Needs you whose prompt the hook bridge holds (any host: a herdr pane scrolled away from
         // its picker included) answers through it; a herdr row without one keeps its screen path.
@@ -127,9 +131,12 @@ enum LiveAgentMapper {
             awaitsPrompt: hasPrompt,
             wrapUpQuestion: wrapUpQuestion,
             limitWall: agent.limitWall ?? false,
-            account: agent.account
+            account: agent.account,
+            pinKey: agent.pinKey,
+            waitReason: agent.reason,
+            waitOrder: needsYouEntry?.order
         )
-        return (snapshot, hasPrompt)
+        return snapshot
     }
 
     /// OpenCode, Codex, and Antigravity CLI rows are messaged as a plain prompt (see `MessageRoute.toolPane`); everything else is Claude.
@@ -177,7 +184,7 @@ enum LiveAgentMapper {
     ) -> String {
         let hookReason = StatusTextCleaner.singleLine(agent.hookReason, maxLength: statusTextMaxLength)
         switch section {
-        case .needsYou where hasPrompt:
+        case .needsYou where hasPrompt, .olderQuestions where hasPrompt, .parked where hasPrompt:
             // The question (its title, then its text) is what is being asked. The dashboard's own
             // `detail` comes next: for a hook-preview question ("options loading")
             // it is fresher than the screen line, which is then stale. For a plain
@@ -190,7 +197,7 @@ enum LiveAgentMapper {
             return (asked.isEmpty ? nil : asked) ?? detail ?? screenSignal ?? hookReason ?? "Waiting for your answer"
         case .working:
             return screenSignal ?? hookReason ?? "Working"
-        case .needsYou, .parked, .ended, .sleeping:
+        case .needsYou, .olderQuestions, .finished, .parked, .ended, .sleeping:
             // Finished or idle with no prompt: the last screen line / recap.
             return screenSignal ?? hookReason ?? "Idle"
         }

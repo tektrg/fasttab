@@ -1,3 +1,4 @@
+import IndieCommandBar
 import SwiftUI
 
 /// The ⌘K keyboard menu (`RowKeyMenu`): the agent's answer options (if it waits on a question), a
@@ -7,6 +8,8 @@ struct RowKeyMenuView: View {
     let menu: RowKeyMenu
     let agentLabel: String
     let onChoose: (Int) -> Void
+    @Environment(\.agentBarOnAccent) private var onAccent
+    @Environment(\.commandBarTheme) private var theme
 
     static let answerLabelMaxWidth: CGFloat = 300
 
@@ -30,8 +33,8 @@ struct RowKeyMenuView: View {
         }
         .padding(4)
         .fixedSize()
-        .background(RoundedRectangle(cornerRadius: 10).fill(.regularMaterial))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.12)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(AgentBarColors.raised))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(AgentBarColors.border))
         .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
     }
 
@@ -51,15 +54,15 @@ struct RowKeyMenuView: View {
             HStack(spacing: 10) {
                 Text(RowKeyMenu.number(at: index) ?? " ")
                     .font(.avenirMono(size: 11, weight: .semibold))
-                    .foregroundStyle(isOn ? Color.white.opacity(0.9) : .secondary)
+                    .foregroundStyle(isOn ? onAccent.opacity(0.9) : .secondary)
                     .frame(width: 12)
                 label(entry)
                 Spacer(minLength: 16)
             }
-            .foregroundStyle(isOn ? Color.white : (entry.isEnabled ? Color.primary : Color.secondary))
+            .foregroundStyle(isOn ? onAccent : (entry.isEnabled ? Color.primary : Color.secondary))
             .padding(.horizontal, 10)
             .frame(minWidth: 200, minHeight: 26, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 6).fill(isOn ? Color.accentColor : .clear))
+            .background(RoundedRectangle(cornerRadius: 6).fill(isOn ? theme.accentColor : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

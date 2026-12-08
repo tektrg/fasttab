@@ -10,7 +10,7 @@ struct UnpushedBadgeView: View {
             .foregroundStyle(WarningTextColor.color)
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
-            .background(Capsule().fill(Color.orange.opacity(0.15)))
+            .background(Capsule().fill(AgentBarColors.warnBg))
             .help(detail ?? "Has commits that are not pushed")
     }
 }

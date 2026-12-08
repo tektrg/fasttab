@@ -101,8 +101,8 @@ struct PermissionCardView: View {
             }
             .textSelection(.enabled)
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.07)))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.red.opacity(0.35)))
+            .background(RoundedRectangle(cornerRadius: 8).fill(AgentBarColors.raised))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AgentBarColors.need.opacity(0.45)))
             if let reason = prompt.hookReason {
                 Text("A safety hook asks: \(reason)")
                     .font(.avenir(size: 12))
@@ -144,7 +144,7 @@ struct PermissionCardView: View {
         case .unavailable(let reason):
             Text(reason)
                 .font(.avenir(size: 12, weight: .medium))
-                .foregroundStyle(.red)
+                .foregroundStyle(AgentBarColors.danger)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 18)
                 .padding(.top, 4)
@@ -196,7 +196,7 @@ struct PermissionCardView: View {
                 case .checking, .ready:
                     Button(card.state.actionTitle) { permission.pressSend() }
                         .disabled(!card.state.canSend)
-                        .tint(card.state.isConfirmingAlways ? .red : nil)
+                        .tint(card.state.isConfirmingAlways ? AgentBarColors.danger : nil)
                         .keepsColorWhenInactive()
                 }
             }
@@ -204,7 +204,7 @@ struct PermissionCardView: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 6)
         .frame(minHeight: AgentPanelMetrics.answerBottomBarHeight)
-        .background(Color.primary.opacity(0.04))
+        .background(AgentBarColors.raised)
     }
 
     /// A hook suggestion's label already names the exact rule ("Always allow `…` in this project"); a pane box's
@@ -220,7 +220,7 @@ struct PermissionCardView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(Self.confirmAlwaysText(state))
                 .font(.avenir(size: 11, weight: .semibold))
-                .foregroundStyle(.red)
+                .foregroundStyle(AgentBarColors.danger)
                 .fixedSize(horizontal: false, vertical: true)
             Text(state.prompt.detail)
                 .font(.avenirMono(size: 11))

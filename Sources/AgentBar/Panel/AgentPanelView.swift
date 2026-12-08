@@ -111,12 +111,14 @@ struct AgentPanelView: View {
         .overlay(alignment: .top) { CopiedToast(copier: model.copier) }
         .frame(width: AgentPanelMetrics.width)
         .frame(maxHeight: .infinity, alignment: .bottom)
-        // Fast Tab's look: the shared glass, corner radius and theme. Agent Bar sets only its accent and icon.
-        .background(CommandBarFrostedBackground())
+        // Opaque, not the shared glass (owner 2026-12-08: glass was hard to read over busy desktops):
+        // the design-system canvas surface (`AgentBarColors`), Fast Tab's corner radius, cobalt accent.
+        .background(AgentBarColors.panel)
         .clipShape(RoundedRectangle(cornerRadius: CommandBarLayout.surfaceCornerRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: CommandBarLayout.surfaceCornerRadius, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+        .overlay(RoundedRectangle(cornerRadius: CommandBarLayout.surfaceCornerRadius, style: .continuous).strokeBorder(AgentBarColors.border))
         .environment(\.commandBarTheme, AgentBarTheme.theme(for: model.listSettings.accent))
-        .tint(model.listSettings.accent.color)
+        .tint(AgentBarColors.controlTint(for: model.listSettings.accent))
+        .environment(\.agentBarOnAccent, AgentBarColors.onAccent(for: model.listSettings.accent))
         .confirmationDialog(
             "Attach across projects?",
             isPresented: Binding(get: { model.treeModel.pendingConfirm != nil }, set: { if !$0 { model.treeModel.cancelPendingAttach() } }),
@@ -292,13 +294,14 @@ struct AgentPanelView: View {
     }
 }
 
-/// Agent Bar's only look settings on the shared shell: its accent colour (Settings › Appearance) and app icon.
+/// Agent Bar's only look settings on the shared shell: its accent colour (cobalt unless Settings › Appearance
+/// picks another) and app icon.
 enum AgentBarTheme {
     /// Read once: the app icon does not change while running.
     @MainActor static let appIcon = NSApp.applicationIconImage
 
     @MainActor static func theme(for accent: CommandBarAccent) -> CommandBarTheme {
-        CommandBarTheme(accent: accent, appIcon: appIcon)
+        CommandBarTheme(accentColor: AgentBarColors.accent(for: accent), appIcon: appIcon)
     }
 }
 
@@ -326,7 +329,7 @@ private struct CornerCardBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Circle().fill(Color.red).frame(width: 9, height: 9)
+            Circle().fill(AgentBarColors.need).frame(width: 9, height: 9)
             Text("Waiting for your answer").font(.avenir(size: 13, weight: .semibold))
             Spacer(minLength: 0)
             Button(action: chrome.onExpand) {

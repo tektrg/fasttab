@@ -221,6 +221,7 @@ private extension FastTabMobileApp {
     /// App Store screenshots (`AppStoreDemo`): demo library, no sync, no guide.
     private func startAppStoreDemo() {
         AppStoreDemo.seed()
+        AppStoreDemo.seedWidgets()
         if !appMode.isStandalone { AppStoreDemo.seedMac() }
         RecentAddedProvider.shared.refresh()
         EmergingContentProvider.shared.refresh()

@@ -91,6 +91,68 @@ extension SettingsTab {
     }
 }
 
+/// Tracks the SwiftUI `Settings` scene's backing `NSWindow` so every entry point
+/// (menu bar, gear button, ⌘,, banners) raises it above other apps even though
+/// FastTab runs with `.accessory` activation policy.
+@MainActor
+final class SettingsWindowTracker {
+    static let shared = SettingsWindowTracker()
+
+    private weak var window: NSWindow?
+    private var pendingBringToFront = false
+
+    func attach(_ window: NSWindow?) {
+        self.window = window
+        if pendingBringToFront, window != nil {
+            bringToFront()
+        }
+    }
+
+    func open(_ tab: SettingsTab? = nil, using openSettings: OpenSettingsAction) {
+        if let tab {
+            SettingsNavigator.shared.request(tab)
+        }
+        pendingBringToFront = true
+        NSApp.activate(ignoringOtherApps: true)
+        openSettings()
+        // `openSettings()` may map or order the SwiftUI Settings window on the next
+        // turn, and `MenuBarExtra` dismissal can race with synchronous activation.
+        DispatchQueue.main.async { [weak self] in
+            self?.bringToFront()
+        }
+    }
+
+    func bringToFront() {
+        pendingBringToFront = false
+        NSApp.activate(ignoringOtherApps: true)
+        guard let window else { return }
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+    }
+}
+
+private struct SettingsWindowAccessor: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        WindowObservingView()
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if let window = nsView.window {
+            SettingsWindowTracker.shared.attach(window)
+        }
+    }
+
+    private final class WindowObservingView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            SettingsWindowTracker.shared.attach(window)
+        }
+    }
+}
+
 /// Opens Settings on a `SettingsTab` from outside the window (e.g. the command bar's banners).
 /// Wraps the shared navigator so call sites pass a pane case, never a free-text id.
 extension SettingsNavigator {
@@ -99,7 +161,7 @@ extension SettingsNavigator {
     func request(_ tab: SettingsTab) { request(tab.id) }
 
     func open(_ tab: SettingsTab, using openSettings: OpenSettingsAction) {
-        open(tab.id, using: openSettings)
+        SettingsWindowTracker.shared.open(tab, using: openSettings)
     }
 }
 
@@ -110,5 +172,6 @@ struct SettingsView: View {
         SettingsWindow(
             panes: SettingsTab.allCases.map(\.pane),
             navigator: SettingsNavigator.shared)
+            .background(SettingsWindowAccessor())
     }
 }

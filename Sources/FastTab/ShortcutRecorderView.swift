@@ -41,7 +41,8 @@ struct ShortcutRecorderView: View {
         HStack(spacing: 8) {
             if showsSettingsButton {
                 Button {
-                    openSettings()
+                    appState.hideCommandBar()
+                    SettingsWindowTracker.shared.open(using: openSettings)
                 } label: {
                     Image(systemName: "gearshape")
                 }

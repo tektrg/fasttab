@@ -4,6 +4,7 @@ import { fmtAge } from "../../api";
 import { filterAgents } from "../../agentMatch";
 import { AgentRow } from "../../ui/AgentRow";
 import { SwipeableAgentRow } from "./SwipeableAgentRow";
+import { SwipeRow } from "../../ui/SwipeRow";
 import { ChiefCheckinsCard } from "../ChiefCheckinsCard";
 import { groupByFolder, persistGroupBy, readGroupBy } from "./folderGrouping";
 import {
@@ -33,12 +34,18 @@ export function AgentsTab({
   onToast,
   onUndo,
   onRefetch,
+  isPinned,
+  onTogglePin,
 }: {
   agents: PhoneAgent[];
   onOpen: (a: PhoneAgent) => void;
   onToast: (msg: string, ok: boolean) => void;
   onUndo?: (message: string, undo: () => void) => void;
   onRefetch: () => void;
+  isPinned?: (key: string | null | undefined) => boolean;
+  /** Pin / unpin (board rows pin from their sheet's menu; this is the swipe
+   *  for sleeping sessions, which have no sheet). */
+  onTogglePin?: (key: string, name: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AgentFilter>(() => (readGroupBy() === "folder" ? "folder" : "all"));
@@ -65,14 +72,23 @@ export function AgentsTab({
       subtitle: a.subtitle,
       age: fmtAge(a.ageSec),
       status: a.ui,
+      pinned: !!isPinned?.(a.pinKey),
       onPress: () => onOpen(a),
     };
-    // Swipe = shortcut for the sheet's Park / Done; sleeping rows have no board row.
-    return a.row ? (
-      <SwipeableAgentRow key={a.rowId} row={a.row} onToast={onToast} onUndo={onUndo} onRefetch={onRefetch} {...props} />
-    ) : (
-      <AgentRow key={a.rowId} {...props} />
-    );
+    // Swipe = shortcut for the sheet's Park / Done; sleeping rows have no board
+    // row (no sheet), so their swipe is the only way to pin them.
+    if (a.row) {
+      return <SwipeableAgentRow key={a.rowId} row={a.row} onToast={onToast} onUndo={onUndo} onRefetch={onRefetch} {...props} />;
+    }
+    const key = a.pinKey;
+    if (key && onTogglePin) {
+      return (
+        <SwipeRow key={a.rowId} actions={[{ label: props.pinned ? "Unpin" : "Pin", tone: "neutral", onPress: () => onTogglePin(key, a.name) }]}>
+          <AgentRow {...props} />
+        </SwipeRow>
+      );
+    }
+    return <AgentRow key={a.rowId} {...props} />;
   };
 
   const sections = agentSections(matched, filter);

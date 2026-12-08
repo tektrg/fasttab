@@ -27,6 +27,13 @@ struct AgentBarGlassButtonStyleTests {
         #expect(contrast(G.prominentLabel.resolved(dark: dark), G.prominentFill.resolved(dark: dark)) >= 4.5)
     }
 
+    /// Armed risky presses keep a readable white label in dark mode too; the warn arrow is an icon (3:1).
+    @Test(arguments: [false, true])
+    func armedTintsKeepTheLabelReadable(dark: Bool) {
+        #expect(contrast(G.prominentLabel.resolved(dark: dark), G.dangerFill.resolved(dark: dark)) >= 4.5)
+        #expect(contrast(G.prominentLabel.resolved(dark: dark), G.warnFill.resolved(dark: dark)) >= 3)
+    }
+
     @Test(arguments: [false, true])
     func neutralLabelIsAAOnTheRaisedFill(dark: Bool) {
         #expect(contrast(G.neutralLabel.resolved(dark: dark), G.neutralFill.resolved(dark: dark)) >= 4.5)

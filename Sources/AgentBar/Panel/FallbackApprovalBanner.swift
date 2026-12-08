@@ -22,7 +22,7 @@ struct FallbackApprovalBanner: View {
             } else {
                 Button("Continue (⌘Y)", action: onApprove)
                     .keyboardShortcut("y", modifiers: .command)
-                    .buttonStyle(.agentBarGlass(prominent: true, tint: AgentBarColors.need, padding: AgentBarGlassButtonStyle.smallPadding))
+                    .buttonStyle(.agentBarGlass(prominent: true, tint: AgentBarGlassColors.dangerFill.color, padding: AgentBarGlassButtonStyle.smallPadding))
                     .help("Let the router use \(pending.displayLabel) until a Claude account frees up")
             }
         }

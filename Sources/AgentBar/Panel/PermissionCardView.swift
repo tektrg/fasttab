@@ -197,7 +197,7 @@ struct PermissionCardView: View {
                         .buttonStyle(.agentBarGlass())
                 case .checking, .ready:
                     Button(card.state.actionTitle) { permission.pressSend() }
-                        .buttonStyle(.agentBarGlass(prominent: true, tint: card.state.isConfirmingAlways ? AgentBarColors.danger : nil))
+                        .buttonStyle(.agentBarGlass(prominent: true, tint: card.state.isConfirmingAlways ? AgentBarGlassColors.dangerFill.color : nil))
                         .disabled(!card.state.canSend)
                         .keepsColorWhenInactive()
                 }

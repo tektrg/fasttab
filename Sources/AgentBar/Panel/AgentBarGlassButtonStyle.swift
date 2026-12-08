@@ -80,6 +80,11 @@ enum AgentBarGlassColors {
     static let prominentFill = AgentBarColors.Token.cobaltControl
     /// White in both appearances: the prominent fill stays deep in dark mode too.
     static let prominentLabel = IndieColorToken(light: IndieAccent.cobalt.on.light, dark: IndieAccent.cobalt.on.light)
+    /// A prominent control armed for a risky press (Allow always, a privileged plan): the deep `need`
+    /// in both appearances, so the white label stays readable (dark mode's `need` is a light red).
+    static let dangerFill = IndieColorToken(light: AgentBarColors.Token.need.light, dark: AgentBarColors.Token.need.light)
+    /// The send arrow while a risky send is armed: the deep `warn` in both appearances (icon only).
+    static let warnFill = IndieColorToken(light: AgentBarColors.Token.warn.light, dark: AgentBarColors.Token.warn.light)
 }
 
 private struct ControlTintKey: EnvironmentKey {
@@ -92,6 +97,18 @@ extension EnvironmentValues {
     var agentBarControlTint: Color {
         get { self[ControlTintKey.self] }
         set { self[ControlTintKey.self] = newValue }
+    }
+}
+
+private struct SolidGlassFallbackKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Draws the pre-macOS 26 solid controls even on 26 (offscreen renders: bitmap capture skips Liquid Glass).
+    var agentBarGlassDrawsSolid: Bool {
+        get { self[SolidGlassFallbackKey.self] }
+        set { self[SolidGlassFallbackKey.self] = newValue }
     }
 }
 
@@ -109,7 +126,7 @@ private struct AgentBarGlassButtonBody<Label: View>: View {
         label
             .font(.avenir(size: fontSize, weight: prominent ? .semibold : .medium))
             .lineLimit(1)
-            .foregroundStyle(prominent ? AgentBarGlassColors.prominentLabel.color : AgentBarGlassColors.neutralLabel.color)
+            .foregroundStyle(prominent && isEnabled ? AgentBarGlassColors.prominentLabel.color : AgentBarGlassColors.neutralLabel.color)
             .padding(padding)
             .contentShape(shape.shape)
             .agentBarGlass(prominent: prominent && isEnabled, shape: shape, tint: tint)
@@ -121,6 +138,7 @@ private struct AgentBarGlassButtonBody<Label: View>: View {
 
 private struct AgentBarGlassBackground: ViewModifier {
     @Environment(\.agentBarControlTint) private var controlTint
+    @Environment(\.agentBarGlassDrawsSolid) private var drawsSolid
     let prominent: Bool
     let shape: AgentBarGlassShape
     let tint: Color?
@@ -128,7 +146,7 @@ private struct AgentBarGlassBackground: ViewModifier {
     func body(content: Content) -> some View {
         let outline = shape.shape
         let fill = tint ?? controlTint
-        if #available(macOS 26, *) {
+        if #available(macOS 26, *), !drawsSolid {
             content.glassEffect(prominent ? Glass.regular.tint(fill).interactive() : Glass.regular.interactive(), in: outline)
         } else {
             content

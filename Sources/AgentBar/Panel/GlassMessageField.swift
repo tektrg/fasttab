@@ -82,7 +82,7 @@ struct GlassMessageField: View {
                 .frame(width: Self.sendSize, height: Self.sendSize)
         }
         .buttonStyle(.agentBarGlass(
-            prominent: canSend, shape: .circle, tint: isConfirming ? AgentBarColors.warn : nil,
+            prominent: canSend, shape: .circle, tint: isConfirming ? AgentBarGlassColors.warnFill.color : nil,
             padding: EdgeInsets(top: 2, leading: 2, bottom: 2, trailing: 2)
         ))
         .disabled(!canSend)

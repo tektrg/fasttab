@@ -14,6 +14,7 @@ import { Screen } from "../../ui/Screen";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { defaultSheetTab, initialsOf, sheetStatus, sheetTabs, type SheetTab } from "./phoneModel";
 import { usePhoneSheetActions } from "./usePhoneSheetActions";
+import { usePins } from "../../PinsContext";
 
 const TAB_LABEL: Record<SheetTab, string> = { activity: "Activity", terminal: "Terminal", plan: "Plan" };
 
@@ -70,6 +71,7 @@ export function PhoneSheet({
   const a = usePhoneSheetActions({ row, onToast, onUndo, onRefetch, onClose });
   const [tab, setTab] = useState<SheetTab>("activity");
   const [menuOpen, setMenuOpen] = useState(false);
+  const pins = usePins();
   // True between a menu press and its outcome: the menu closes once the verb
   // settles, but stays open while it waits for a confirm press.
   const pressed = useRef(false);
@@ -139,10 +141,26 @@ export function PhoneSheet({
       });
     }
   }
-  const headerActions = !ended && (
+  // Pin keeps this agent at the top of the home screen, also after it ends.
+  const pinKey = row.pinKey;
+  if (pins && pinKey) {
+    const pinned = pins.isPinned(pinKey);
+    menuItems.unshift({
+      key: "pin",
+      label: pinned ? "Unpin" : "Pin to top",
+      onSelect: () => {
+        setMenuOpen(false);
+        void pins.toggle(pinKey, name).then((err) => err && onToast(err, false));
+      },
+    });
+  }
+  // An ended row's sheet offers only the pin (its verbs were never shown here).
+  const shown = ended ? menuItems.filter((i) => i.key === "pin") : menuItems;
+  const menu = shown.length > 0 && <ActionMenu label="More actions" open={menuOpen} onOpenChange={setMenuOpen} items={shown} />;
+  const headerActions = ended ? menu : (
     <>
       <OpenInClaudeButton row={row.derived} icon />
-      {menuItems.length > 0 && <ActionMenu label="More actions" open={menuOpen} onOpenChange={setMenuOpen} items={menuItems} />}
+      {menu}
     </>
   );
 

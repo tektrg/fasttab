@@ -221,6 +221,7 @@ import persona_registry_edit  # noqa: E402  (POST /api/personas + registry view,
 import persona_suggestions  # noqa: E402  (GET /api/personas/suggestions, P4)
 import feedback_admin_proxy  # noqa: E402  (Feedback tab -> theindie-api admin)
 import feedback_seen  # noqa: E402  (Feedback tab new-dot: per-thread seen marks)
+import session_pins  # noqa: E402  (Pinned agents on the web home screen)
 import feedback_push_proxy  # noqa: E402  (phone Web Push registration -> theindie-api)
 import apns_devices  # noqa: E402  (iOS app APNs device-token registry)
 import apns_agent_push  # noqa: E402  (agent question/finished -> iOS push)
@@ -338,6 +339,7 @@ def get_board_state(row_kind="session", view_id=None):
     _annotate_ended_rows(board)
     desktop_wake.annotate_wakeable_rows(
         board.get("rows"), state.get("computed", {}).get("sleepingSessions"))
+    session_pins.annotate(board.get("rows"), None)
     return board
 
 
@@ -351,6 +353,11 @@ def get_state_with_board():
     desktop_wake.annotate_wakeable_rows(
         state["board"].get("rows"),
         state.get("computed", {}).get("sleepingSessions"))
+    # Pinned agents ride every state push, so a pin on one device shows on
+    # the others within one tick (session_pins.py).
+    session_pins.annotate(state["board"].get("rows"),
+                          state.get("computed", {}).get("sleepingSessions"))
+    state["pins"] = session_pins.load()
     # Agent hierarchy (scripts/lib/agent_tree.py): same object GET
     # /api/agent-tree returns, folded into every /api/state response and SSE
     # tick so AgentBar never needs a second poll loop. Best-effort: a tree
@@ -3362,6 +3369,7 @@ class Handler(BaseHTTPRequestHandler):
         if self._parklet_chiefs_reply("GET", path):
             return
         feedback_reply = (feedback_seen.handle_get(path)
+                          or session_pins.handle_get(path)
                           or feedback_push_proxy.handle_get(path)
                           or feedback_admin_proxy.handle_get(path, parse_qs(parsed.query)))
         if feedback_reply is not None:
@@ -3552,6 +3560,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._note_remote_audit_row(feedback_admin_proxy.resolve_thread_id_of(path))
         feedback_reply = (feedback_seen.handle_post(path, self._read_json_body)
+                          or session_pins.handle_post(path, self._read_json_body)
                           or feedback_push_proxy.handle_post(path, self._read_json_body)
                           or feedback_admin_proxy.handle_post(path, self._read_json_body))
         if feedback_reply is not None:

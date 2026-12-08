@@ -20,6 +20,8 @@ import {
   type PhoneAgent,
   type PhoneTab,
 } from "./phoneModel";
+import { usePins } from "../../PinsContext";
+import { pinnedEntries } from "../../pins";
 import "./phone.css";
 
 const TITLE: Record<PhoneTab, string> = { inbox: "Inbox", agents: "Agents", feedback: "Feedback", settings: "Settings" };
@@ -58,6 +60,24 @@ export function PhoneShell({ state }: { state: FullState }) {
     return buildAgents(rows, panes, state.computed.sleepingSessions ?? [], state.serverTimeTs);
   }, [rows, needsYou, state.computed.sleepingSessions, state.serverTimeTs]);
   const workingCount = filterCounts(agents).working;
+  // Pinned agents lead the home screen, including ones waiting on you
+  // (built with no Inbox exclusion so their prompt rides on the pinned row).
+  const pinsApi = usePins();
+  const pinned = useMemo(
+    () =>
+      pinnedEntries(
+        pinsApi?.pins ?? [],
+        buildAgents(rows, new Set(), state.computed.sleepingSessions ?? [], state.serverTimeTs),
+        needsYou,
+      ),
+    [pinsApi?.pins, rows, needsYou, state.computed.sleepingSessions, state.serverTimeTs],
+  );
+  const togglePin = useCallback(
+    (key: string, name: string) => {
+      void pinsApi?.toggle(key, name).then((err) => err && onToast(err, false));
+    },
+    [pinsApi, onToast],
+  );
 
   const openNeedsYou = (n: NeedsYouRow) => {
     // OpenCode / Codex prompts sit on a pane but carry their own request:
@@ -99,13 +119,16 @@ export function PhoneShell({ state }: { state: FullState }) {
       {tab === "inbox" && (
         <InboxTab
           needsYou={needsYou}
+          pinned={pinned}
           workingCount={workingCount}
           onOpen={openNeedsYou}
+          onOpenAgent={openAgent}
+          onUnpin={togglePin}
           onGoAgents={() => setTab("agents")}
           onToast={onToast}
         />
       )}
-      {tab === "agents" && <AgentsTab agents={agents} onOpen={openAgent} onToast={onToast} onUndo={onUndo} onRefetch={reload} />}
+      {tab === "agents" && <AgentsTab agents={agents} onOpen={openAgent} onToast={onToast} onUndo={onUndo} onRefetch={reload} isPinned={pinsApi?.isPinned} onTogglePin={pinsApi ? togglePin : undefined} />}
       {tab === "feedback" && <FeedbackTab layout="cards" onToast={onToast} />}
       {tab === "settings" && <SettingsTab state={state} />}
 

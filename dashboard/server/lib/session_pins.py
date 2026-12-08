@@ -41,7 +41,9 @@ def _file():
 
 def pin_key(machine, cwd, name):
     """The stable identity of a session; None when it has no name to follow."""
-    name = str(name or "").strip().lower()
+    # The board's label marks the focused row with a trailing " •": not part
+    # of the name (else a pin/park made while focused never matches again).
+    name = str(name or "").strip().removesuffix(" •").strip().lower()
     if not name:
         return None
     project = parklet_chief.project_key(cwd) if cwd else ""

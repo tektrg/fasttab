@@ -9,10 +9,9 @@ struct OpenAgentButton: View {
             Image(systemName: "arrow.up.forward.app")
                 .font(.avenir(size: 11))
                 .foregroundStyle(.secondary)
-                .frame(width: 20, height: 18)
-                .contentShape(Rectangle())
+                .frame(width: 16, height: 16)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.agentBarGlassIcon)
         .help("Open agent")
         .accessibilityLabel("Open agent")
     }

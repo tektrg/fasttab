@@ -55,9 +55,6 @@ SENDER = "parklet"
 # What Parklet's hook events can carry (ParkletHookEvents.tagPattern); a mapped tag must fit it.
 TAG_RE = re.compile(r"^[a-z0-9_-]+(/[a-z0-9_-]+)*$")
 TAG_MAX = 100
-# Unmapped tags with this prefix still leave a visible `skipped` row (the old rule: such a tag was
-# meant for an agent); every other unmapped tag is ignored so Recent isn't flooded.
-SKIP_PREFIX = "project/"
 WAKE_ACTIVITIES = ("idle", "sleeping")
 HELPER_ENV = "PARKLET_MCP_PATH"
 HELPER_CANDIDATES = (
@@ -425,7 +422,12 @@ class DeliveryLog:
         _write_json_0600(self.path, {"version": 1, "deliveries": records})
 
     def recent(self, limit=RECENT_LIMIT):
-        rows = sorted(self._load().values(), key=lambda r: -(r.get("at") or 0))[:limit]
+        """Newest first: the last `limit` deliveries (delivered/queued/failed) plus the last `limit`
+        skipped rows, capped apart so a flood of unmapped tags never hides a delivery."""
+        rows = sorted((r for r in self._load().values() if isinstance(r, dict)), key=lambda r: -(r.get("at") or 0))
+        skipped = [r for r in rows if r.get("state") == "skipped"][:limit]
+        rows = sorted([r for r in rows if r.get("state") != "skipped"][:limit] + skipped,
+                      key=lambda r: -(r.get("at") or 0))
         keys = ("itemId", "tag", "chief", "project", "state", "at", "error", "woke")
         return [{k: r.get(k) for k in keys} | {"woke": bool(r.get("woke"))} for r in rows]
 
@@ -640,7 +642,7 @@ class Deliverer:
         self.attempt_lock = attempt_lock or threading.Lock()
 
     def handle_event(self, event):
-        """[result per mapped tag, plus a skip per unmapped project/* tag]; never raises."""
+        """[result per tag: delivered/queued/failed/duplicate, or skipped when unmapped]; never raises."""
         item = event.get("item") or {}
         item_id = item.get("id")
         tags = list(dict.fromkeys(filter(None, map(normalize_tag, item.get("tags") or []))))
@@ -650,8 +652,6 @@ class Deliverer:
         out = []
         for tag in tags:
             m = by_tag.get(tag)
-            if m is None and not tag.startswith(SKIP_PREFIX):
-                continue  # unmapped, not project/: silently ignored (no Recent noise)
             if m is None or not m.get("enabled", True):
                 reason = (f"no mapping for {tag}" if m is None else f"mapping for {tag} is disabled")
                 out.append(self._skip(item_id, tag, reason))

@@ -395,7 +395,21 @@ class BrowserTabService: ObservableObject {
         guard let raw = UserDefaults.standard.dictionary(forKey: activeTimesDefaultsKey) as? [String: Double] else {
             return [:]
         }
-        return raw.mapValues { Date(timeIntervalSince1970: $0) }
+        return pruneActiveTimes(raw.mapValues { Date(timeIntervalSince1970: $0) })
+    }
+
+    /// Recency only ranks tabs open now, so old keys are dead weight. Unpruned it reached
+    /// 17k entries / 3 MB, and every UserDefaults write for the app (tab order, sync)
+    /// rewrote that whole file on the main thread: multi-second stalls (2026-12-09).
+    static let activeTimesMaxAge: TimeInterval = 30 * 24 * 3600
+    static let activeTimesMaxCount = 2000
+
+    static func pruneActiveTimes(_ times: [String: Date], now: Date = Date()) -> [String: Date] {
+        let cutoff = now.addingTimeInterval(-activeTimesMaxAge)
+        let recent = times.filter { $0.value >= cutoff }
+        guard recent.count > activeTimesMaxCount else { return recent }
+        return Dictionary(uniqueKeysWithValues:
+            recent.sorted { $0.value > $1.value }.prefix(activeTimesMaxCount).map { ($0.key, $0.value) })
     }
 
     func flushPendingPersistence() {
@@ -406,6 +420,7 @@ class BrowserTabService: ObservableObject {
     private func persistActiveTimes() {
         activeTimesPersistTask?.cancel()
         activeTimesPersistTask = nil
+        lastActiveTimes = Self.pruneActiveTimes(lastActiveTimes)
         let raw = lastActiveTimes.mapValues { $0.timeIntervalSince1970 }
         UserDefaults.standard.set(raw, forKey: Self.activeTimesDefaultsKey)
     }

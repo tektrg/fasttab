@@ -78,3 +78,32 @@ final class SyncStateWriter: @unchecked Sendable {
     }
 
 }
+
+/// Decides, off main, whether a poll tick must look for unsent reader/list edits.
+/// Called from one serial timer queue only.
+final class ReaderQueueGate: @unchecked Sendable {
+    /// Ticks between forced passes (15 s poll → ~2.5 min), so a failed send is retried.
+    static let retryEvery = 10
+    private var lastSignature: String?
+    private var ticksSinceQueue = 0
+
+    func shouldQueue(signature: String) -> Bool {
+        ticksSinceQueue += 1
+        guard signature != lastSignature || ticksSinceQueue >= Self.retryEvery else { return false }
+        lastSignature = signature
+        ticksSinceQueue = 0
+        return true
+    }
+
+    /// Name, size and modification time of every file in the reader folder and its comments.
+    static func signature(of directory: URL) -> String {
+        let fm = FileManager.default
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey]
+        let urls = [directory, directory.appendingPathComponent("comments", isDirectory: true)]
+            .flatMap { (try? fm.contentsOfDirectory(at: $0, includingPropertiesForKeys: keys)) ?? [] }
+        return urls.map { url -> String in
+            let values = try? url.resourceValues(forKeys: Set(keys))
+            return "\(url.lastPathComponent):\(values?.fileSize ?? -1):\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)"
+        }.sorted().joined(separator: "|")
+    }
+}

@@ -108,7 +108,8 @@ print("both events, mapped and unmapped tags")
 for name in ("entry.created", "item.tags.added"):
     w = World()
     res = w.deliver(ev(name, ["project/aptusfit", "todo"]))
-    check(f"{name}: mapped -> delivered", [r["result"] for r in res], ["delivered"])
+    check(f"{name}: mapped -> delivered, unmapped todo -> skipped", [(r["tag"], r["result"]) for r in res],
+          [("project/aptusfit", "delivered"), ("todo", "skipped")])
     check(f"{name}: one inbox file", len(w.inbox()), 1)
     w2 = World()
     res = w2.deliver(ev(name, ["project/other"]))
@@ -117,20 +118,25 @@ for name in ("entry.created", "item.tags.added"):
 w = World(enabled=False)
 check("disabled mapping skipped", [r["result"] for r in w.deliver(ev("entry.created", ["project/aptusfit"]))],
       ["skipped"])
-check("no project tag = nothing", World().deliver(ev("entry.created", ["todo"])), [])
+check("any unmapped tag -> skipped (2026-12-09)", [r["result"] for r in World().deliver(ev("entry.created", ["todo"]))],
+      ["skipped"])
+check("untagged note = nothing", World().deliver(ev("entry.created", [])), [])
 
 print("a skipped note leaves a visible record (never a silent drop)")
 w = World()
 w.deliver(ev("entry.created", ["project/parklet", "todo"]))
 rows = w.svc.get()["recent"]
-check("unmapped tag -> one skipped row", [(r["tag"], r["state"]) for r in rows], [("project/parklet", "skipped")])
+check("unmapped tags -> one skipped row each", sorted((r["tag"], r["state"]) for r in rows),
+      [("project/parklet", "skipped"), ("todo", "skipped")])
+rows = [r for r in rows if r["tag"] == "project/parklet"]
 check("skip reason names the tag", "project/parklet" in (rows[0]["error"] or "") and "mapping" in rows[0]["error"], True)
 w.deliver(ev("item.tags.added", ["project/parklet"]))
-check("repeat skip = still one row", len(w.svc.get()["recent"]), 1)
+check("repeat skip = still one row per tag", len(w.svc.get()["recent"]), 2)
 w.svc.store.save([{"tag": "project/parklet", "chief": "aptus-chief", "repo": w.repo, "enabled": True}])
 check("skipped note delivers once a mapping exists",
       [r["result"] for r in w.deliver(ev("item.tags.added", ["project/parklet"]))], ["delivered"])
-check("row is now delivered", [r["state"] for r in w.svc.get()["recent"]], ["delivered"])
+check("row is now delivered (todo stays skipped)", sorted((r["tag"], r["state"]) for r in w.svc.get()["recent"]),
+      [("project/parklet", "delivered"), ("todo", "skipped")])
 w = World(enabled=False)
 w.deliver(ev("entry.created", ["project/aptusfit"]))
 check("disabled mapping -> skipped row says disabled",
@@ -325,17 +331,30 @@ w.svc.store.save([{"tag": "project/aptusfit", "chief": "aptus-chief", "repo": w.
                   {"tag": "ideas", "chief": "aptus-chief", "repo": w.repo, "enabled": True}])
 res = w.deliver(ev("entry.created", ["project/aptusfit", "ideas", "todo"]))
 check("note delivered once per mapped tag, any tag", sorted((r["tag"], r["result"]) for r in res),
-      [("ideas", "delivered"), ("project/aptusfit", "delivered")])
+      [("ideas", "delivered"), ("project/aptusfit", "delivered"), ("todo", "skipped")])
 check("two inbox files", len(w.inbox()), 2)
-check("unmapped non-project tag: no Recent row", sorted(r["tag"] for r in w.svc.get()["recent"]),
-      ["ideas", "project/aptusfit"])
+check("unmapped non-project tag: a skipped Recent row", sorted((r["tag"], r["state"]) for r in w.svc.get()["recent"]),
+      [("ideas", "delivered"), ("project/aptusfit", "delivered"), ("todo", "skipped")])
 check("dedupe per (item, tag) unchanged", [r["result"] for r in w.deliver(ev("item.tags.added", ["ideas"]))],
       ["duplicate"])
 w = World()
 res = w.deliver(ev("entry.created", ["todo", "project/zz-new"]))
-check("unmapped: only project/ tags leave a skipped row", [(r["tag"], r["result"]) for r in res],
-      [("project/zz-new", "skipped")])
-check("Recent has only the project/ skip", [r["tag"] for r in w.svc.get()["recent"]], ["project/zz-new"])
+check("unmapped: every tag leaves a skipped row", [(r["tag"], r["result"]) for r in res],
+      [("todo", "skipped"), ("project/zz-new", "skipped")])
+
+print("Recent: skipped rows never push delivered/queued/failed rows out")
+w = World()
+w.deliver(ev("entry.created", ["project/aptusfit"]))
+for i in range(30):
+    w.now_ts += 1
+    w.deliver(ev("entry.created", [f"tag-{i}"], item_id=f"skip-{i}"))
+recent = w.svc.get()["recent"]
+others = [r for r in recent if r["state"] != "skipped"]
+skips = [r for r in recent if r["state"] == "skipped"]
+check("the old delivered row is still in Recent", [(r["tag"], r["state"]) for r in others],
+      [("project/aptusfit", "delivered")])
+check("skipped rows capped separately (newest 20)", (len(skips), skips[0]["tag"]), (pc.RECENT_LIMIT, "tag-29"))
+check("Recent stays newest first", [r["at"] for r in recent] == sorted((r["at"] for r in recent), reverse=True), True)
 
 w = World()
 jobs = []

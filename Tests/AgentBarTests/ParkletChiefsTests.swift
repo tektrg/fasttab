@@ -160,6 +160,25 @@ private let loadedState = ParkletChiefsState(
     private static let skipped = ParkletChiefDelivery(itemId: "i9", tag: "project/zz-test", chief: "-", project: nil,
                                                       state: .skipped, at: 1, error: "no mapping", woke: false)
 
+    /// 2026-12-09: every unmapped tag leaves a skipped row; they sit in their own group so a flood of
+    /// them never pushes a delivery out of Recent.
+    @Test func skippedRowsAreGroupedApartFromDeliveries() async {
+        let source = FakeParkletChiefsSource()
+        func row(_ i: Int, _ state: ParkletChiefDelivery.State) -> ParkletChiefDelivery {
+            ParkletChiefDelivery(itemId: "i\(i)", tag: "t\(i)", chief: "-", project: nil, state: state,
+                                 at: Double(100 - i), error: nil, woke: false)
+        }
+        var state = loadedState
+        state.recent = (0..<25).map { row($0, .skipped) } + [row(30, .delivered), row(31, .failed), row(32, .queued)]
+        source.load = .success(state)
+        let model = ParkletChiefsModel(source: source)
+        await model.reload()
+        #expect(model.recent.map(\.state) == [.delivered, .failed, .queued])
+        #expect(model.skippedRecent.count == ParkletChiefsModel.recentLimit)
+        #expect(model.skippedRecent.first?.tag == "t0")
+        #expect(model.skippedRecent.allSatisfy { $0.state == .skipped })
+    }
+
     @Test func sendOnlyOnSkippedRows() async {
         let (model, _) = await loadedModel()
         #expect(model.canResend(Self.skipped))

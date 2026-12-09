@@ -15,6 +15,17 @@ public protocol ReaderHighlightSyncStore: AnyObject {
     func applyRemote(_ highlight: SyncedReaderHighlight) -> Bool
     /// Another device deleted one (its comments arrive as their own delete events).
     func removeRemote(id: String)
+    /// The one highlight with this id (avoid `syncedHighlights()` per record: O(n) each).
+    func syncedHighlight(id: String) -> SyncedReaderHighlight?
+    /// Runs `body`, letting the store write to disk once at the end instead of per change.
+    func performBatch(_ body: () -> Void)
+}
+
+public extension ReaderHighlightSyncStore {
+    func syncedHighlight(id: String) -> SyncedReaderHighlight? {
+        syncedHighlights().first { $0.id == id }
+    }
+    func performBatch(_ body: () -> Void) { body() }
 }
 
 /// Keeps one device's reader highlights and comment logs in step with `ReaderZone`, for any
@@ -131,6 +142,7 @@ public final class ReaderSyncBridge {
         var eventsByDoc: [String: [CommentEvent]] = [:]
         let localPayloads = Dictionary(
             highlights.syncedHighlights().map { ($0.recordName, Self.hash($0.payload)) }, uniquingKeysWith: { $1 })
+        highlights.performBatch {
         for record in records {
             if let highlight = SyncedReaderHighlight(from: record) {
                 let name = highlight.recordName
@@ -145,7 +157,7 @@ public final class ReaderSyncBridge {
                 } else if highlights.applyRemote(highlight) {
                     // The hash of what this device now holds, re-encoded its own way, so an
                     // encoding difference never reads as a local edit (no echo).
-                    confirmed[name] = highlights.syncedHighlights().first { $0.id == highlight.id }
+                    confirmed[name] = highlights.syncedHighlight(id: highlight.id)
                         .map { Self.hash($0.payload) } ?? Self.hash(highlight.payload)
                 }
             } else if let synced = SyncedCommentEvent(from: record),
@@ -153,6 +165,7 @@ public final class ReaderSyncBridge {
                 eventsByDoc[synced.docId, default: []].append(event)
                 confirmed[synced.recordName] = Self.hash(synced.payload)
             }
+        }
         }
         for (docId, events) in eventsByDoc {
             _ = try? await comments.importEvents(events, docId: docId)
@@ -163,11 +176,13 @@ public final class ReaderSyncBridge {
     /// A delete from another device wins, even over an edit not yet sent from here.
     public func absorbDeletions(_ recordIDs: [CKRecord.ID]) {
         var changed = false
-        for recordID in recordIDs where recordID.zoneID == zoneID {
-            let name = recordID.recordName
-            guard name.hasPrefix(SyncedReaderHighlight.namePrefix) else { continue }
-            highlights.removeRemote(id: String(name.dropFirst(SyncedReaderHighlight.namePrefix.count)))
-            changed = confirmed.removeValue(forKey: name) != nil || changed
+        highlights.performBatch {
+            for recordID in recordIDs where recordID.zoneID == zoneID {
+                let name = recordID.recordName
+                guard name.hasPrefix(SyncedReaderHighlight.namePrefix) else { continue }
+                highlights.removeRemote(id: String(name.dropFirst(SyncedReaderHighlight.namePrefix.count)))
+                changed = confirmed.removeValue(forKey: name) != nil || changed
+            }
         }
         if changed { saveLedger() }
     }

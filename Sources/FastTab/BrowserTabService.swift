@@ -1,4 +1,5 @@
 import Foundation
+import IndieHangLog
 import AppKit
 import Combine
 import OSLog
@@ -420,6 +421,7 @@ class BrowserTabService: ObservableObject {
     private func persistActiveTimes() {
         activeTimesPersistTask?.cancel()
         activeTimesPersistTask = nil
+        Breadcrumb.note("save tab recency")
         lastActiveTimes = Self.pruneActiveTimes(lastActiveTimes)
         let raw = lastActiveTimes.mapValues { $0.timeIntervalSince1970 }
         UserDefaults.standard.set(raw, forKey: Self.activeTimesDefaultsKey)
@@ -672,6 +674,7 @@ class BrowserTabService: ObservableObject {
         historyDelay: Duration = .zero,
         deferTail: Bool = false
     ) {
+        Breadcrumb.note("fetch results")
         // Remember the last filter so internal triggers (tab close, cache
         // refresh) preserve any active scope.
         lastIssuedFilter = filter
@@ -1254,6 +1257,7 @@ class BrowserTabService: ObservableObject {
     }
 
     func activate(_ result: BrowserSearchResult) {
+        Breadcrumb.note("switch to tab")
         FastTabTelemetry.resultOpened(isTabSwitch: result.type == .tab, browser: result.browserName)
         switch result.type {
         case .sent:
@@ -1525,6 +1529,7 @@ class BrowserTabService: ObservableObject {
     }
 
     func refreshAuthoritativeLiveTabsAndPublish() {
+        Breadcrumb.note("live tabs refresh")
         liveTabRefreshPipeline.refreshNow()
     }
 

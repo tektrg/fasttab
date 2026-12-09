@@ -1,4 +1,5 @@
 import Foundation
+import IndieHangLog
 import CloudKit
 import OSLog
 import FastTabSync
@@ -226,6 +227,7 @@ final class SyncService: NSObject, ObservableObject {
         syncPollTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                Breadcrumb.note("sync poll")
                 let now = Date()
                 if Self.shouldPublishDeviceHeartbeat(lastPublishedAt: self.lastDevicePublishAt, now: now) {
                     self.publishDevice(at: now)
@@ -317,6 +319,10 @@ final class SyncService: NSObject, ObservableObject {
             .saveZone(commandsZone),
             .saveZone(readerZone)
         ])
+    }
+
+    nonisolated private static func eventLabel(_ event: CKSyncEngine.Event) -> String {
+        String(String(describing: event).prefix(while: { $0 != "(" }))
     }
 
     private func saveStateSerialization(_ serialization: CKSyncEngine.State.Serialization) {
@@ -714,6 +720,7 @@ final class SyncService: NSObject, ObservableObject {
             repeats: true
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
+                Breadcrumb.note("command sweep")
                 self?.sweepPendingCommands()
             }
         }
@@ -893,6 +900,7 @@ final class SyncService: NSObject, ObservableObject {
 extension SyncService: CKSyncEngineDelegate {
     nonisolated func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) {
         Task { @MainActor in
+            Breadcrumb.note("sync event \(Self.eventLabel(event))")
             switch event {
             case .stateUpdate(let update):
                 self.saveStateSerialization(update.stateSerialization)

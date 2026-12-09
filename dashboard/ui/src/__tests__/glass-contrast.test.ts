@@ -5,6 +5,8 @@
 //    light and dark, at the alphas glass.css actually uses.
 // 2. Reading surfaces never get glass: only allow-listed control selectors
 //    may use the glass material.
+// 3. Answer / choice options are read before they are picked: solid, never
+//    glass (ui/choice.css), on phone and desktop.
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -86,7 +88,7 @@ describe("Mantine buttons map onto the glass primitive", () => {
 
 // Every CSS rule that uses the glass material must target a control.
 const CONTROL_SELECTORS = [
-  ":root", ".ui-glass", ".ui-btn", ".ui-icon-btn", ".phone-chip", ".phone-new-session", ".ui-option",
+  ":root", ".ui-glass", ".ui-btn", ".ui-icon-btn", ".phone-chip", ".phone-new-session",
   ".linkchip", ".image-attach-button", ".voice-button", ".mmz-toolbar",
   ".mantine-Button-root", ".mantine-Chip-label", ".mantine-SegmentedControl-root",
 ];
@@ -115,5 +117,57 @@ describe("reading surfaces stay solid", () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+// Answer / choice options (owner rule 2026-12-09): a list you read before you
+// pick, so SOLID — never the glass material, in any rule that targets them.
+const CHOICE_CLASSES = ["ui-option", "ui-choice", "ui-choice-chip"];
+const targetsChoice = (sel: string) =>
+  CHOICE_CLASSES.some((c) => new RegExp(`\\.${c}(?![\\w-])`).test(sel.replace(/:not\([^)]*\)/g, "")));
+
+describe("answer and choice options stay solid", () => {
+  test("no CSS rule that targets an option uses glass", () => {
+    const offenders: string[] = [];
+    let seen = 0;
+    for (const file of cssFiles(SRC)) {
+      const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const sels = m[1].split(",").map((s) => s.trim()).filter(targetsChoice);
+        if (!sels.length) continue;
+        seen++;
+        if (GLASS_USE.test(m[2])) offenders.push(...sels.map((sel) => `${relative(SRC, file)}: ${sel}`));
+      }
+    }
+    expect(seen).toBeGreaterThan(5); // the rules exist (phone options, choice buttons, choice chips)
+    expect(offenders).toEqual([]);
+  });
+  test("option selectors are not on the glass allow-list", () => {
+    for (const c of CHOICE_CLASSES) expect(CONTROL_SELECTORS).not.toContain(`.${c}`);
+  });
+  test("Mantine chip glass skips answer-option chips", () => {
+    const css = glassCss.replace(/\/\*[\s\S]*?\*\//g, "");
+    const chipSelectors = [...css.matchAll(/([^{}]+)\{[^{}]*\}/g)]
+      .flatMap((m) => m[1].split(",").map((s) => s.trim()))
+      .filter((sel) => sel.includes(".mantine-Chip-label"));
+    expect(chipSelectors.length).toBeGreaterThan(0);
+    for (const sel of chipSelectors) expect(sel).toContain(":not(.ui-choice-chip)");
+  });
+});
+
+// Controls in one row share one height (owner rule 2026-12-09): the row
+// height comes from the shared control-height tokens, never a magic number.
+describe("one control height per row", () => {
+  const rowCss = readFileSync(join(SRC, "ui/controlRow.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  test("each density reads a control-height token", () => {
+    expect(rowCss).toMatch(/\.ui-control-row\s*\{\s*--control-h:\s*var\(--indie-control-height-regular\)/);
+    expect(rowCss).toMatch(/\[data-density="compact"\]\s*\{\s*--control-h:\s*var\(--indie-control-height-compact\)/);
+    expect(rowCss).toMatch(/\[data-density="large"\]\s*\{\s*--control-h:\s*var\(--indie-control-height-large\)/);
+    expect(indieTokens.control.height).toEqual({ compact: 24, regular: 28, large: 32 });
+  });
+  test("drawn heights in a row come only from --control-h", () => {
+    for (const m of rowCss.matchAll(/(?:^|[;{\s])((?:min-)?(?:height|width)):\s*([^;}]+)/g)) {
+      expect(`${m[1]}: ${m[2].trim()}`).toBe(`${m[1]}: var(--control-h)`);
+    }
   });
 });

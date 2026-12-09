@@ -1,0 +1,55 @@
+/* ── Choices: answer / choice options are a list you READ before you pick ──
+   Owner rule (2026-12-09, indie-design rule 6; Swift twin AgentBarChoiceSurface):
+   options are SOLID, never glass — a raised surface with a hairline border.
+   The selected / recommended one gets the accent border; hover strengthens
+   the border with the accent. True actions (Allow, Send, Submit, Back,
+   Message) stay glass (glass.css). __tests__/glass-contrast.test.ts keeps
+   every selector here free of the glass material.
+
+   .ui-choice        one-line choice button (ChoiceButton: wrap-up actions,
+                     permission rules); at least the row's control height.
+   .ui-choice-chip   a Mantine Chip used as an answer option (desktop
+                     question cards); glass.css excludes it from chip glass. */
+.ui-choice {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: var(--control-h, var(--indie-control-height-regular)); padding: 4px var(--s3);
+  border-radius: var(--r-md); background: var(--paper); border: 1px solid var(--hair); box-shadow: none;
+  color: var(--ink); font: 500 13px/1.35 var(--sans); text-align: center; white-space: normal; overflow-wrap: anywhere;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: border-color 80ms ease-out, background-color 80ms ease-out;
+}
+.ui-choice[data-recommended="true"], .ui-choice[aria-pressed="true"] {
+  border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; font-weight: 600;
+}
+.ui-choice[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 10%, var(--paper)); }
+@media (hover: hover) {
+  .ui-choice:not(:disabled):not([data-recommended="true"]):not([aria-pressed="true"]):hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--hair)); }
+}
+.ui-choice:active:not(:disabled) { background: var(--sunken); }
+.ui-choice:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ui-choice:disabled { opacity: .45; cursor: not-allowed; }
+/* Phone: a choice is a 44pt tap target. */
+@media (max-width: 640px) { .ui-choice { min-height: 44px; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .ui-choice { transition: none; } }
+
+/* Mantine Chip as an answer option: same solid look. :root raises it over
+   Mantine's own chip variants (outline / filled). */
+:root .ui-choice-chip .mantine-Chip-label {
+  --chip-icon-color: var(--accent);
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  box-shadow: none;
+  color: var(--ink);
+}
+:root .ui-choice-chip .mantine-Chip-label[data-checked] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+@media (hover: hover) {
+  :root .ui-choice-chip .mantine-Chip-label:not([data-disabled]):hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--hair));
+  }
+  :root .ui-choice-chip .mantine-Chip-label[data-checked]:not([data-disabled]):hover { border-color: var(--accent); }
+}
+:root .ui-choice-chip .mantine-Chip-label[data-disabled] { opacity: .45; }

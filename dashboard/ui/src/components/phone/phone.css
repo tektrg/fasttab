@@ -170,15 +170,19 @@ button.phone-section-head { cursor: pointer; }
 .persona-sheet-retry { margin-top: 8px; min-height: 44px; }
 .persona-sheet-fresh { flex: 1 0 100%; align-self: center; }
 
-/* Hook prompt answers: numbered full-width 48pt rows (HookRequestCard phone). */
+/* Hook prompt answers: numbered full-width 48pt rows (HookRequestCard phone).
+   Options are read before they are picked: SOLID, never glass (ui/choice.css). */
 .ui-options { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s2); }
 .ui-option {
   display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 48px; padding: var(--s2) var(--s3);
-  border-radius: var(--r-md); background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); color: var(--ink);
+  border-radius: var(--r-md); background: var(--paper); border: 1px solid var(--hair); color: var(--ink);
   font: 400 15px var(--sans); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: border-color 80ms ease-out;
 }
-.ui-option[aria-pressed="true"] { border-color: var(--ask); background: var(--ask-bg); }
+@media (hover: hover) {
+  .ui-option:not(:disabled):not([aria-pressed="true"]):hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--hair)); }
+}
+.ui-option[aria-pressed="true"] { border-color: var(--ask); background: var(--ask-bg); box-shadow: 0 0 0 1px var(--ask) inset; }
 .ui-option:disabled { opacity: .5; }
 .ui-option:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ui-option__n {

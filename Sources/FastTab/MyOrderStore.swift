@@ -1,4 +1,5 @@
 import Foundation
+import IndieHangLog
 import AppKit
 import OSLog
 import IndieCommandBar
@@ -518,6 +519,7 @@ final class MyOrderStore: ObservableObject {
     }
 
     private func persistNow() {
+        Breadcrumb.note("save tab order")
         if let data = try? JSONEncoder().encode(slots) {
             defaults.set(data, forKey: Self.slotsKey)
         }

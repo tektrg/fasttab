@@ -1,4 +1,5 @@
 import Foundation
+import IndieHangLog
 import CloudKit
 import OSLog
 import FastTabSync
@@ -60,6 +61,7 @@ extension SyncService {
             repeats: true
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
+                Breadcrumb.note("tab reconcile")
                 _ = await self?.reconcileStateZoneTabs()
             }
         }

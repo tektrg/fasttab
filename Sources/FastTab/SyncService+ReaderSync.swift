@@ -2,6 +2,7 @@ import CloudKit
 import FastTabReader
 import FastTabSync
 import Foundation
+import IndieHangLog
 
 extension Notification.Name {
     /// The reader mirror took changes from the phone (Settings > Highlights reloads).
@@ -69,6 +70,7 @@ extension SyncService {
     func catchUpReaderZone() {
         guard !readerZoneCatchUpInFlight else { return }
         readerZoneCatchUpInFlight = true
+        Breadcrumb.note("reader catch-up")
         Task { @MainActor in
             defer { readerZoneCatchUpInFlight = false }
             let tokenURL = ReaderMirror.directory(supportDirectory: fastTabSupportDirectory)

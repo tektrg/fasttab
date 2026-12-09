@@ -4,6 +4,7 @@ import { fetchSessionHistory, fmtAge } from "../api";
 import type { BoardRow, SessionHistoryEntry } from "../types";
 import { Composer } from "./Composer";
 import { Icon } from "../ui/Icon";
+import { useEdgeInset } from "../ui/useEdgeInset";
 
 /** Everything the board ever sent this row, plus the box to send more.
  *
@@ -33,6 +34,8 @@ export function RowMessages({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const logRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLDivElement | null>(null);
+  useEdgeInset(composerRef, "--rp-composer-h");
   const deadRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -97,7 +100,7 @@ export function RowMessages({
           <Entry key={e.id} entry={e} />
         ))}
       </div>
-      <div className="rp-composerband indie-edge-fade-bottom">
+      <div className="rp-composerband indie-edge-fade-bottom" ref={composerRef}>
         {/* Reused wholesale: it already empties the box on Enter, holds the
             text when a send fails, and runs the busy-pane confirm-queue
             flow. Re-implementing any of that here would fork three

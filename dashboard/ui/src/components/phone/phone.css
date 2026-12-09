@@ -10,21 +10,15 @@
   --ui-tabbar-height: 56px; /* toasts (src/ui/Toast.css) float above the tab bar */
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
-  /* Content runs under the tab bar; at rest the last row clears the bar + its gradient tail. */
   padding: 0 env(safe-area-inset-right, 0px)
-    calc(var(--ui-tabbar-height) + env(safe-area-inset-bottom, 0px) + var(--indie-edge-fade-bottom-tail))
+    calc(var(--ui-tabbar-height) + env(safe-area-inset-bottom, 0px) + var(--indie-edge-fade-bottom-length) * 0.75)
     env(safe-area-inset-left, 0px);
 }
-/* Edge fade ("the fade IS the bar", skill indie-design references/edge-fades.md):
-   header (sticky, top edge) and tab bar (fixed, bottom edge) have no color of
-   their own; .indie-edge-fade-top/-bottom paints the canvas gradient from the
-   screen edge under their controls. Guarded by __tests__/edge-fade.test.ts. */
-.phone-app header { padding-top: calc(10px + env(safe-area-inset-top, 0px)); flex-wrap: wrap; }
-/* The Agents search + chips (AgentsTab, portalled) are the header's second row. */
-.phone-header-slot { flex: 1 0 100%; }
-.phone-header-slot:empty { display: none; }
-/* A tall bar (title + search + chips): keep more page color under the chips row. */
-.phone-app header:has(.phone-search-bar) { --indie-edge-fade-mid-location: 0.75; }
+.phone-app header { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+/* Agents tab: the sticky search bar is the top chrome (it slides under the
+   header), so it carries the edge fade and the header's own fade steps aside. */
+.phone-app:has(.phone-search-bar) header { margin-bottom: 0; }
+.phone-app:has(.phone-search-bar) header::after { display: none; }
 .phone-app h1 { margin: 0; font: 700 26px/1.2 var(--sans); letter-spacing: -0.02em; }
 .phone-header-actions { display: flex; align-items: center; gap: var(--s2); }
 
@@ -33,7 +27,7 @@
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
   display: grid; grid-template-columns: repeat(4, 1fr);
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-  --indie-edge-fade-color: var(--canvas); /* edge fade (class in TabBar.tsx): gradient from the bottom edge, tabs on top */
+  --indie-edge-fade-color: var(--canvas); /* edge fade (class in TabBar.tsx): content fades out above the bar */
 }
 /* Soft keyboard up over a text field: iOS leaves this bar floating over it. */
 .phone-tabbar[data-keyboard] { display: none; }
@@ -74,8 +68,12 @@ button.phone-section-head { cursor: pointer; }
 }
 
 /* ── Agents tab: search + chips ── */
-/* Inside the header slot (part of the top bar), so no sticky/inset/background of its own. */
-.phone-search-bar { padding: var(--s2) 0 0; }
+.phone-search-bar {
+  /* Sticks to the top of the scrolling viewport, so it needs its own top
+     inset or it renders under the notch/status bar in standalone mode. */
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; --indie-edge-fade-color: var(--canvas);
+  padding: var(--s2) var(--s3) 0;
+}
 .phone-search-input input { font-size: 16px; } /* avoid iOS auto-zoom */
 .phone-search-input { width: 100%; }
 .phone-search-clear { color: var(--ink-3); padding: 0 4px; position: relative; }

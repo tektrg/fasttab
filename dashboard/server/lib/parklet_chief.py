@@ -1,4 +1,4 @@
-"""Parklet -> agent delivery: a Parklet note tagged `project/<name>` goes to the session that tag maps to.
+"""Parklet -> agent delivery: a Parklet note carrying a mapped tag (any tag, e.g. `project/<name>` or `ideas`) goes to the session that tag maps to.
 
 Two mapping kinds (mappings file holds both):
   session (2026-12-03, the default): {tag, session, project, enabled}. Any agent row Agent Bar shows
@@ -43,6 +43,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import unicodedata
 from datetime import datetime, timezone
 
 MAPPINGS_FILE = "parklet-chiefs.json"
@@ -51,7 +52,12 @@ KEEP_SEC = 90 * 86400
 RECENT_LIMIT = 20
 QUIET_START_HOUR, QUIET_END_HOUR = 0, 7
 SENDER = "parklet"
-TAG_RE = re.compile(r"^project/[a-z0-9_-]+(/[a-z0-9_-]+)*$")
+# What Parklet's hook events can carry (ParkletHookEvents.tagPattern); a mapped tag must fit it.
+TAG_RE = re.compile(r"^[a-z0-9_-]+(/[a-z0-9_-]+)*$")
+TAG_MAX = 100
+# Unmapped tags with this prefix still leave a visible `skipped` row (the old rule: such a tag was
+# meant for an agent); every other unmapped tag is ignored so Recent isn't flooded.
+SKIP_PREFIX = "project/"
 WAKE_ACTIVITIES = ("idle", "sleeping")
 HELPER_ENV = "PARKLET_MCP_PATH"
 HELPER_CANDIDATES = (
@@ -102,6 +108,39 @@ class MappingError(ValueError):
     pass
 
 
+def normalize_tag(tag):
+    """Parklet's normalized tag path (IndieLibKit `TagPath.normalizedPath`), or None when nothing
+    meaningful is left: per `/` segment trimmed, empty segments dropped, đ→d, accents folded,
+    lowercased, runs of anything but letters/digits collapsed to `-`."""
+    if not isinstance(tag, str):
+        return None
+    segments = [p.strip() for p in tag.split("/") if p.strip()]
+    out = []
+    for seg in segments:
+        folded = unicodedata.normalize("NFKD", seg.replace("đ", "d").replace("Đ", "d"))
+        folded = "".join(c for c in folded if not unicodedata.combining(c)).casefold()
+        words = re.split(r"[^\w]+|_+", folded)
+        norm = "-".join(w for w in words if w)
+        if not norm:
+            return None
+        out.append(norm)
+    return "/".join(out) or None
+
+
+def tag_error(tag):
+    """(normalized tag, None) or (None, why not) for a tag typed into a mapping."""
+    if not isinstance(tag, str) or not tag.strip():
+        return None, "tag is empty"
+    norm = normalize_tag(tag)
+    if norm is None:
+        return None, "tag needs at least one letter or digit"
+    if len(norm) > TAG_MAX:
+        return None, f"tag is too long (at most {TAG_MAX} characters)"
+    if not TAG_RE.match(norm):
+        return None, "Parklet only sends tags written with Latin letters and digits to agents"
+    return norm, None
+
+
 def validate_mappings(mappings, chiefs):
     """Normalized [Mapping] or raise MappingError. `chiefs` = [{name, repo}] from the roster.
     A missing `repo` is filled in when exactly one chief has that name."""
@@ -117,8 +156,9 @@ def validate_mappings(mappings, chiefs):
         if extra:
             raise MappingError(f"mapping {i}: unknown keys {sorted(extra)}")
         tag, chief, repo = m.get("tag"), m.get("chief"), m.get("repo")
-        if not isinstance(tag, str) or not TAG_RE.match(tag) or len(tag) > 100:
-            raise MappingError(f"mapping {i}: tag must look like project/<name> (lowercase a-z 0-9 _ -)")
+        tag, why = tag_error(tag)
+        if why:
+            raise MappingError(f"mapping {i}: {why}")
         if tag in seen:
             raise MappingError(f"mapping {i}: tag {tag} is used twice")
         seen.add(tag)
@@ -600,16 +640,18 @@ class Deliverer:
         self.attempt_lock = attempt_lock or threading.Lock()
 
     def handle_event(self, event):
-        """[result per project/* tag]; never raises."""
+        """[result per mapped tag, plus a skip per unmapped project/* tag]; never raises."""
         item = event.get("item") or {}
         item_id = item.get("id")
-        tags = [t for t in (item.get("tags") or []) if isinstance(t, str) and t.startswith("project/")]
+        tags = list(dict.fromkeys(filter(None, map(normalize_tag, item.get("tags") or []))))
         if not item_id or not tags:
             return []
-        by_tag = {m["tag"]: m for m in self.mappings.load()}
+        by_tag = {m["tag"]: m for m in self.mappings.load() if isinstance(m.get("tag"), str)}
         out = []
         for tag in tags:
             m = by_tag.get(tag)
+            if m is None and not tag.startswith(SKIP_PREFIX):
+                continue  # unmapped, not project/: silently ignored (no Recent noise)
             if m is None or not m.get("enabled", True):
                 reason = (f"no mapping for {tag}" if m is None else f"mapping for {tag} is disabled")
                 out.append(self._skip(item_id, tag, reason))
@@ -922,14 +964,14 @@ class Service:
         """The Send button on a skipped row: no age limit. `force: true` re-sends a delivered or
         failed note too (edited after delivery: text and attachments are re-read and replaced)."""
         b = body if isinstance(body, dict) else {}
-        item_id, tag = b.get("itemId"), b.get("tag")
-        if not isinstance(item_id, str) or not item_id.strip() or len(item_id) > NAME_MAX \
-                or not isinstance(tag, str) or not TAG_RE.match(tag):
-            return {"ok": False, "error": "body must be {itemId: str, tag: \"project/...\"}"}, 400
+        item_id, (tag, _) = b.get("itemId"), tag_error(b.get("tag"))
+        if not isinstance(item_id, str) or not item_id.strip() or len(item_id) > NAME_MAX or tag is None:
+            return {"ok": False, "error": "body must be {itemId: str, tag: str}"}, 400
         return self.deliverer().resend(item_id, tag, force=b.get("force") is True), 200
 
     def test(self, body):
         tag = (body or {}).get("tag") if isinstance(body, dict) else None
+        tag = normalize_tag(tag) or tag
         m = next((m for m in self.store.load() if m.get("tag") == tag), None)
         if m is None:
             return {"ok": False, "error": f"no mapping for tag {tag!r}"}, 200

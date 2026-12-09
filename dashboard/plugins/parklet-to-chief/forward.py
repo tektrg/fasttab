@@ -3,7 +3,8 @@
 
 The dashboard does the work (dashboard/server/lib/parklet_chief.py): it owns the dedupe lock and
 knows each chief's live state, which a short-lived plugin process cannot. This script only skips
-events without a `project/*` tag and POSTs the rest to the loopback dashboard. Exit 1 = failed run
+untagged events and POSTs the rest to the loopback dashboard (any tag may be mapped; the dashboard
+decides). Exit 1 = failed run
 (logged by the host in ~/.config/theindie/logs/plugin-runs.jsonl). Stdlib only.
 """
 import json
@@ -21,7 +22,7 @@ def main():
         print("parklet-to-chief: stdin is not JSON", file=sys.stderr)
         return 1
     tags = ((event.get("item") or {}).get("tags") or []) if isinstance(event, dict) else []
-    if not any(isinstance(t, str) and t.startswith("project/") for t in tags):
+    if not any(isinstance(t, str) and t.strip() for t in tags):
         return 0
     port = os.environ.get("CHIEF_DASHBOARD_PORT") or "4711"
     req = urllib.request.Request(f"http://127.0.0.1:{port}/api/parklet-chiefs/deliver", data=raw,

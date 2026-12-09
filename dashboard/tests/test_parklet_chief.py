@@ -222,10 +222,8 @@ good = {"tag": "project/aptusfit", "chief": "aptus-chief", "repo": w.repo, "enab
 check("valid PUT", put({"mappings": [good]})[1], 200)
 check("repo filled from roster", put({"mappings": [{"tag": "project/a", "chief": "aptus-chief"}]})[0]["mappings"][0]["repo"],
       w.repo)
-for label, body in [("bad prefix", [dict(good, tag="aptusfit")]), ("upper case", [dict(good, tag="project/Aptus")]),
-                    ("duplicate tag", [good, good]), ("unknown chief", [dict(good, chief="nobody")]),
-                    ("bad enabled", [dict(good, enabled="yes")]), ("unknown key", [dict(good, x=1)]),
-                    ("hostile tag", [dict(good, tag="project/" + SENTINEL)])]:
+for label, body in [("duplicate tag", [good, good]), ("unknown chief", [dict(good, chief="nobody")]),
+                    ("bad enabled", [dict(good, enabled="yes")]), ("unknown key", [dict(good, x=1)])]:
     reply, status = put({"mappings": body})
     check(f"PUT {label} -> 400", (status, reply["ok"]), (400, False))
 check("not a list -> 400", put({"mappings": "x"})[1], 400)
@@ -295,11 +293,67 @@ check("approval hash recorded", json.load(open(os.path.join(cfg, "plugins-enable
       ["parklet-to-chief"]["sha256"], sha)
 out = subprocess.run([os.path.join(pdir, "forward.py")], input=json.dumps(ev("entry.created", ["todo"])).encode(),
                      capture_output=True, env=dict(os.environ, CHIEF_DASHBOARD_PORT="1"))
-check("forwarder skips events without project/* (no network)", out.returncode, 0)
+check("forwarder sends any tagged event (tries the dashboard)", (out.returncode, b"unreachable" in out.stderr), (1, True))
+out = subprocess.run([os.path.join(pdir, "forward.py")], input=json.dumps(ev("entry.created", [])).encode(),
+                     capture_output=True, env=dict(os.environ, CHIEF_DASHBOARD_PORT="1"))
+check("forwarder skips untagged events (no network)", out.returncode, 0)
 out = subprocess.run([os.path.join(pdir, "forward.py")],
                      input=json.dumps(ev("entry.created", ["project/aptusfit"])).encode(),
                      capture_output=True, env=dict(os.environ, CHIEF_DASHBOARD_PORT="1"))
 check("forwarder fails loudly when dashboard is down", (out.returncode, b"unreachable" in out.stderr), (1, True))
+
+print("any Parklet tag can be mapped (2026-12-09: the project/ prefix rule is gone)")
+w = World()
+cases = [("ideas", "ideas"), ("  Ideas ", "ideas"), ("project/Aptus", "project/aptus"),
+         ("Bảo hiểm / TBI", "bao-hiem/tbi"), ("Đọc sách", "doc-sach"), ("C++ & Swift", "c-swift"),
+         ("a_b", "a-b"), ("project/" + SENTINEL, "project/echo-injected")]
+good = dict(good, repo=w.repo)
+for raw, want in cases:
+    reply, status = put({"mappings": [dict(good, tag=raw)]})
+    check(f"PUT tag {raw!r} -> stored as {want!r}", (status, reply.get("mappings", [{}])[0].get("tag")), (200, want))
+for label, raw in [("empty", ""), ("whitespace", "   "), ("only slashes", " / "), ("no letters", "!!!"),
+                   ("emoji segment", "reading/🚀"), ("non-Latin letters", "中文"), ("too long", "a" * 101),
+                   ("not a string", 5)]:
+    reply, status = put({"mappings": [dict(good, tag=raw)]})
+    check(f"PUT {label} tag -> 400", (status, reply["ok"]), (400, False))
+    check(f"PUT {label}: no project/ wording", "project/" in (reply.get("error") or ""), False)
+reply, status = put({"mappings": [good, dict(good, tag="Ideas"), dict(good, tag="ideas ")]})
+check("PUT same tag after normalizing -> 400", (status, "twice" in reply.get("error", "")), (400, True))
+
+w = World()
+w.svc.store.save([{"tag": "project/aptusfit", "chief": "aptus-chief", "repo": w.repo, "enabled": True},
+                  {"tag": "ideas", "chief": "aptus-chief", "repo": w.repo, "enabled": True}])
+res = w.deliver(ev("entry.created", ["project/aptusfit", "ideas", "todo"]))
+check("note delivered once per mapped tag, any tag", sorted((r["tag"], r["result"]) for r in res),
+      [("ideas", "delivered"), ("project/aptusfit", "delivered")])
+check("two inbox files", len(w.inbox()), 2)
+check("unmapped non-project tag: no Recent row", sorted(r["tag"] for r in w.svc.get()["recent"]),
+      ["ideas", "project/aptusfit"])
+check("dedupe per (item, tag) unchanged", [r["result"] for r in w.deliver(ev("item.tags.added", ["ideas"]))],
+      ["duplicate"])
+w = World()
+res = w.deliver(ev("entry.created", ["todo", "project/zz-new"]))
+check("unmapped: only project/ tags leave a skipped row", [(r["tag"], r["result"]) for r in res],
+      [("project/zz-new", "skipped")])
+check("Recent has only the project/ skip", [r["tag"] for r in w.svc.get()["recent"]], ["project/zz-new"])
+
+w = World()
+jobs = []
+w.svc.spawn = jobs.append
+w.svc.store.save([{"tag": "ideas", "chief": "aptus-chief", "repo": w.repo, "enabled": False}])
+check("disabled non-project mapping -> skipped row", [r["result"] for r in w.deliver(ev("entry.created", ["ideas"]))],
+      ["skipped"])
+reply, status = put({"mappings": [{"tag": "Ideas", "chief": "aptus-chief", "repo": w.repo, "enabled": True}]})
+check("enable it -> background re-send scheduled", (status, len(jobs)), (200, 1))
+jobs[0]()
+check("auto re-send works for a non-project tag", (w.svc.log.get(ITEM, "ideas")["state"], len(w.inbox())),
+      ("delivered", 1))
+post_resend = lambda body: w.svc.handle("POST", pc.PREFIX + "/resend", lambda: json.dumps(body).encode(), False,
+                                        "127.0.0.1", "application/json")
+reply, status = post_resend({"itemId": "nope", "tag": "ideas"})
+check("resend accepts any tag (200, nothing to send)", (status, reply["ok"]), (200, False))
+reply, status = post_resend({"itemId": "nope", "tag": "  "})
+check("resend: empty tag -> 400 without project/ wording", (status, "project/" in reply.get("error", "")), (400, False))
 
 if fails:
     print(f"\n{len(fails)} FAILED:")

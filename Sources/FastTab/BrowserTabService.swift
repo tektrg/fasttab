@@ -115,7 +115,7 @@ class BrowserTabService: ObservableObject {
 
     // Background poll of active tabs (frontmost browser only).
     private let activeTabPollInterval: TimeInterval = 10
-    private var activeTabPollTimer: Timer?
+    private var activeTabPollTimer: DispatchSourceTimer?
     private var activeTabPollInFlight = false
     private var sleepObservers: [NSObjectProtocol] = []
     // Throttle UserDefaults writes triggered by the 10s poll. Bar-open and
@@ -251,15 +251,34 @@ class BrowserTabService: ObservableObject {
 
     // MARK: - Active-tab poll
 
-    private func startActiveTabPoll() {
-        let timer = Timer(timeInterval: activeTabPollInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.tickActiveTabPoll()
-            }
+    /// Ticks on a background queue and wakes the main thread only when a browser is in
+    /// front, or once a minute for the idle refresh. Waking main every 10 s with no browser
+    /// in front paged the app back in under memory pressure for nothing (2026-12-09).
+    private func makeActiveTabPollTimer() -> DispatchSourceTimer {
+        let browserIDs = Set(backends.map(\.bundleIdentifier))
+        let idleEvery = Self.activeTabPollIdleHopEvery
+        let ticks = TickCounter()
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        timer.schedule(deadline: .now() + activeTabPollInterval, repeating: activeTabPollInterval, leeway: .seconds(2))
+        timer.setEventHandler { [weak self] in
+            let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+            let idleDue = ticks.next() % idleEvery == 0
+            guard Self.activeTabPollNeedsMain(frontBundleID: front, browserIDs: browserIDs, idleDue: idleDue) else { return }
+            Task { @MainActor in self?.tickActiveTabPoll(runIdleRefresh: idleDue) }
         }
-        timer.tolerance = 2.0
-        RunLoop.main.add(timer, forMode: .common)
-        activeTabPollTimer = timer
+        timer.resume()
+        return timer
+    }
+
+    /// 6 ticks of 10 s = the 60 s idle-refresh interval.
+    nonisolated static let activeTabPollIdleHopEvery = 6
+
+    nonisolated static func activeTabPollNeedsMain(frontBundleID: String?, browserIDs: Set<String>, idleDue: Bool) -> Bool {
+        idleDue || frontBundleID.map(browserIDs.contains) == true
+    }
+
+    private func startActiveTabPoll() {
+        activeTabPollTimer = makeActiveTabPollTimer()
 
         let nc = NSWorkspace.shared.notificationCenter
         sleepObservers.append(
@@ -288,21 +307,14 @@ class BrowserTabService: ObservableObject {
     }
 
     private func suspendActiveTabPoll() {
-        activeTabPollTimer?.invalidate()
+        activeTabPollTimer?.cancel()
         activeTabPollTimer = nil
         logger.info("active-tab poll suspended (sleep).")
     }
 
     private func resumeActiveTabPoll() {
         guard activeTabPollTimer == nil else { return }
-        let timer = Timer(timeInterval: activeTabPollInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.tickActiveTabPoll()
-            }
-        }
-        timer.tolerance = 2.0
-        RunLoop.main.add(timer, forMode: .common)
-        activeTabPollTimer = timer
+        activeTabPollTimer = makeActiveTabPollTimer()
         logger.info("active-tab poll resumed (wake).")
     }
 
@@ -2259,4 +2271,10 @@ class BrowserTabService: ObservableObject {
             }
         }
     }
+}
+
+/// Tick count for a timer whose handler runs on one serial dispatch queue.
+private final class TickCounter: @unchecked Sendable {
+    private var value = 0
+    func next() -> Int { value += 1; return value }
 }

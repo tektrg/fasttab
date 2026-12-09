@@ -20,3 +20,17 @@ struct ActiveTimesPruneTests {
         #expect(pruned["k4999"] == nil)
     }
 }
+
+struct ActiveTabPollHopTests {
+    let browsers: Set<String> = ["com.google.Chrome"]
+
+    @Test func noBrowserInFrontStaysOffMain() {
+        #expect(!BrowserTabService.activeTabPollNeedsMain(frontBundleID: "com.apple.finder", browserIDs: browsers, idleDue: false))
+        #expect(!BrowserTabService.activeTabPollNeedsMain(frontBundleID: nil, browserIDs: browsers, idleDue: false))
+    }
+
+    @Test func browserInFrontOrIdleDueHopsToMain() {
+        #expect(BrowserTabService.activeTabPollNeedsMain(frontBundleID: "com.google.Chrome", browserIDs: browsers, idleDue: false))
+        #expect(BrowserTabService.activeTabPollNeedsMain(frontBundleID: "com.apple.finder", browserIDs: browsers, idleDue: true))
+    }
+}

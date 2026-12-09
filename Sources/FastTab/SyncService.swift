@@ -21,7 +21,7 @@ final class SyncService: NSObject, ObservableObject {
     }
     private let container: CKContainer
     let database: CKDatabase
-    private let stateFileURL: URL
+    nonisolated private let stateFileURL: URL
     /// `~/Library/Application Support/com.trungluong.FastTab`.
     let fastTabSupportDirectory: URL
     let commandJournal: SyncCommandJournal
@@ -82,7 +82,7 @@ final class SyncService: NSObject, ObservableObject {
     }
 
     private var tabDebounceTask: Task<Void, Never>?
-    private var syncPollTimer: Timer?
+    private var syncPollTimer: DispatchSourceTimer?
     private var pendingCommandSweepTimer: Timer?
     private var isSweepingPendingCommands = false
     private var accountChangeObserver: NSObjectProtocol?
@@ -221,10 +221,16 @@ final class SyncService: NSObject, ObservableObject {
         hasReceivedPush ? pushBackedPollInterval : pollOnlyInterval
     }
 
+    /// Ticks on a background queue: the pending-change count is read there, and main gets one
+    /// short hop that only starts async work (fetch, reader catch-up, queued sends).
     private func startSyncPollTimer() {
-        syncPollTimer?.invalidate()
+        syncPollTimer?.cancel()
         let interval = Self.pollInterval(hasReceivedPush: hasReceivedCloudKitPush)
-        syncPollTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+        let engine = syncEngine
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .seconds(1))
+        timer.setEventHandler { @Sendable [weak self] in
+            let pendingCount = engine?.state.pendingRecordZoneChanges.count
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 Breadcrumb.note("sync poll")
@@ -235,10 +241,12 @@ final class SyncService: NSObject, ObservableObject {
                 self.fetchLatestChanges()
                 self.queueReaderChanges()
                 self.catchUpReaderZone()
-                self.refreshPendingChangeCount()
+                if let pendingCount { self.setPendingChangeCount(pendingCount) }
                 self.scheduleDirectoryWrite()
             }
         }
+        timer.resume()
+        syncPollTimer = timer
     }
 
     // MARK: - CKSyncEngine Setup
@@ -325,14 +333,8 @@ final class SyncService: NSObject, ObservableObject {
         String(String(describing: event).prefix(while: { $0 != "(" }))
     }
 
-    private func saveStateSerialization(_ serialization: CKSyncEngine.State.Serialization) {
-        do {
-            let data = try PropertyListEncoder().encode(serialization)
-            try data.write(to: stateFileURL, options: .atomic)
-        } catch {
-            logger.error("Failed to save sync engine state: \(error.localizedDescription, privacy: .public)")
-        }
-    }
+    /// Saved engine progress is written here, off main, in event order (SyncEventRouting.swift).
+    nonisolated static let stateWriter = SyncStateWriter()
 
     // MARK: - Device State
 
@@ -693,22 +695,38 @@ final class SyncService: NSObject, ObservableObject {
     /// A completed CloudKit round trip proves the account works, so this also
     /// clears any previous `.failing` — a transient network blip must never
     /// latch the UI into a permanent error state.
+    /// Each assignment to a `@Published` re-renders every observing view (the menu bar
+    /// included), so a poll that changes nothing assigns nothing.
     func applySyncSuccess(at completedAt: Date = Date()) {
-        syncHealth = .ok
-        lastSuccessfulSyncAt = completedAt
-        lastSyncErrorMessage = nil
+        if syncHealth != .ok { syncHealth = .ok }
+        if Self.shouldPublishSyncTime(previous: lastSuccessfulSyncAt, new: completedAt) {
+            lastSuccessfulSyncAt = completedAt
+        }
+        if lastSyncErrorMessage != nil { lastSyncErrorMessage = nil }
         refreshPendingChangeCount()
+    }
+
+    /// "Last synced" reads "just now" under 45 s, so a fresher stamp than 30 s changes no label.
+    nonisolated static let syncTimePublishGranularity: TimeInterval = 30
+
+    nonisolated static func shouldPublishSyncTime(previous: Date?, new: Date) -> Bool {
+        guard let previous else { return true }
+        return new.timeIntervalSince(previous) >= syncTimePublishGranularity || new < previous
     }
 
     func applySyncFailure(_ error: Error) {
         let message = SyncHealthDiagnostics.userPresentableMessage(for: error)
-        syncHealth = .failing(message)
-        lastSyncErrorMessage = message
+        if syncHealth != .failing(message) { syncHealth = .failing(message) }
+        if lastSyncErrorMessage != message { lastSyncErrorMessage = message }
         refreshPendingChangeCount()
     }
 
     private func refreshPendingChangeCount() {
-        pendingChangeCount = syncEngine?.state.pendingRecordZoneChanges.count ?? 0
+        setPendingChangeCount(syncEngine?.state.pendingRecordZoneChanges.count ?? 0)
+    }
+
+    private func setPendingChangeCount(_ count: Int) {
+        if pendingChangeCount != count { pendingChangeCount = count }
     }
 
     // MARK: - Pending Command Recovery Sweep
@@ -899,12 +917,20 @@ final class SyncService: NSObject, ObservableObject {
 
 extension SyncService: CKSyncEngineDelegate {
     nonisolated func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) {
+        switch SyncEventKind(event).route {
+        case .ignore:
+            return
+        case .persistState:
+            if case .stateUpdate(let update) = event {
+                Self.stateWriter.write(update.stateSerialization, to: stateFileURL)
+            }
+            return
+        case .mainActor:
+            break
+        }
         Task { @MainActor in
             Breadcrumb.note("sync event \(Self.eventLabel(event))")
             switch event {
-            case .stateUpdate(let update):
-                self.saveStateSerialization(update.stateSerialization)
-
             case .accountChange(let change):
                 self.logger.info("CKSyncEngine account change: \(String(describing: change.changeType), privacy: .public)")
                 self.refreshAccountStatus()
@@ -1024,7 +1050,8 @@ extension SyncService: CKSyncEngineDelegate {
                     self.logger.error("Failed to save zone \(failedSave.zone.zoneID.zoneName, privacy: .public): \(failedSave.error.localizedDescription, privacy: .public)")
                 }
 
-            case .fetchedDatabaseChanges,
+            case .stateUpdate,
+                 .fetchedDatabaseChanges,
                  .willFetchChanges,
                  .didFetchChanges,
                  .willFetchRecordZoneChanges,

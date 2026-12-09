@@ -5,6 +5,7 @@ import IndieTranscripts
 import IndieMotion
 import TipKit
 import UIKit
+import WidgetKit
 
 /// Made-up reading library for App Store screenshots. Debug builds only.
 ///
@@ -353,6 +354,26 @@ enum AppStoreDemo {
             out.append((host, png))
         }
         return SyncedFavicons.select(out)
+    }
+
+    /// Home Screen widgets (Up Next, Reading Ring) on the demo library: the app's real snapshot
+    /// writer stays off in demo mode, so write one snapshot from the demo articles and redraw.
+    static func seedWidgets() {
+        let upNext = articles.filter { $0.progress == 0 }.prefix(3).compactMap { article -> WidgetSnapshot.Link? in
+            guard let url = URL(string: article.url) else { return nil }
+            return WidgetSnapshot.Link(title: article.title, url: url, domain: url.host() ?? "")
+        }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let words: [Double] = [2_250, 3_400, 3_100, 3_600, 3_050, 4_200, 3_300]  // today first; 6-day streak
+        let wordsByDay = Dictionary(uniqueKeysWithValues: words.enumerated().compactMap { offset, value in
+            calendar.date(byAdding: .day, value: -offset, to: today).map { ($0, value) }
+        })
+        let snapshot = WidgetSnapshot(upNext: Array(upNext),
+                                      reading: .init(dailyWordGoal: 3_000, wordsByDay: wordsByDay),
+                                      writtenAt: Date())
+        try? WidgetSnapshotStore.save(snapshot)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// The reader's highlight anchor (`serializeRange` in reader_template.html): the passage's

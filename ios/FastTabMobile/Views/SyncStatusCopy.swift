@@ -32,7 +32,10 @@ enum SyncStatusCopy {
         let detail: String?
     }
 
-    static func healthBadge(for health: SyncHealth) -> HealthBadge? {
+    /// `appStoreDemo`: store screenshots run on a simulator with no iCloud, so the
+    /// "Sign in to iCloud" card would sit on every capture. Demo mode shows no badge.
+    static func healthBadge(for health: SyncHealth, appStoreDemo: Bool = false) -> HealthBadge? {
+        if appStoreDemo { return nil }
         switch health {
         case .ok, .unknown:
             // Healthy, or too early to know. Either way there is no problem to

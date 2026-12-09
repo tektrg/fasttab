@@ -33,7 +33,8 @@
 }
 
 /* Utility class for any new control. Existing primitives (ActionButton,
-   IconButton, phone chips, answer options) read the variables directly. */
+   IconButton, phone chips) read the variables directly. Answer / choice
+   options are NOT controls here: they stay solid (ui/choice.css). */
 .ui-glass {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
@@ -59,14 +60,15 @@
 /* ── Mantine controls ────────────────────────────────────────────────────
    Buttons get their glass colors from theme.ts (Button vars); this block adds
    the material (blur + edge) every Mantine button, chip and segmented
-   control shares. Disabled controls keep Mantine's flat disabled look. */
+   control shares. Disabled controls keep Mantine's flat disabled look.
+   A chip that is an answer OPTION (.ui-choice-chip) stays solid: ui/choice.css. */
 .mantine-Button-root:not(:disabled):not([data-disabled]),
 .mantine-SegmentedControl-root {
   box-shadow: var(--glass-shadow);
   -webkit-backdrop-filter: var(--glass-filter);
   backdrop-filter: var(--glass-filter);
 }
-:root .mantine-Chip-label:not([data-disabled]) {
+:root .mantine-Chip-root:not(.ui-choice-chip) .mantine-Chip-label:not([data-disabled]) {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
@@ -75,16 +77,16 @@
   color: var(--ink);
 }
 @media (hover: hover) {
-  :root .mantine-Chip-label:not([data-disabled]):not([data-checked]):hover { background: var(--glass-bg-hover); }
+  :root .mantine-Chip-root:not(.ui-choice-chip) .mantine-Chip-label:not([data-disabled]):not([data-checked]):hover { background: var(--glass-bg-hover); }
 }
-:root .mantine-Chip-label:not([data-disabled])[data-checked] {
+:root .mantine-Chip-root:not(.ui-choice-chip) .mantine-Chip-label:not([data-disabled])[data-checked] {
   --chip-icon-color: var(--on-accent);
   background: color-mix(in srgb, var(--accent) var(--glass-prominent-alpha), transparent);
   border-color: transparent;
   color: var(--on-accent);
 }
 @media (hover: hover) {
-  :root .mantine-Chip-label:not([data-disabled])[data-checked]:hover { background: var(--accent); }
+  :root .mantine-Chip-root:not(.ui-choice-chip) .mantine-Chip-label:not([data-disabled])[data-checked]:hover { background: var(--accent); }
 }
 :root .mantine-SegmentedControl-root {
   background: var(--glass-bg);

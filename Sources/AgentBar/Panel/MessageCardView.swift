@@ -83,7 +83,7 @@ struct MessageCardView: View {
                 .font(.avenir(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
         }
-        .buttonStyle(.agentBarGlass(padding: AgentBarGlassButtonStyle.smallPadding))
+        .buttonStyle(.agentBarGlass(size: .compact))
         .help("Show the question's buttons again (Esc)")
         .padding(.horizontal, 22)
         .padding(.top, 6)

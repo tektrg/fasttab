@@ -1,0 +1,32 @@
+/* ── One height per row of controls ────────────────────────────────────────
+   Owner rule (2026-12-09; Swift twin AgentBarControlSize): controls that sit
+   together in one row share ONE height, from the shared tokens
+   (--indie-control-height-compact 24 · -regular 28 · -large 32).
+   Put .ui-control-row on the row container and pick the density:
+     (default)              regular — card action bars, detail header
+     data-density="compact" compact — dense desktop table rows
+     data-density="large"   large   — a footer whose buttons sit beside a text field
+   Every Mantine Button, one-line text field and (wider than a phone)
+   ChoiceButton inside then draws at var(--control-h); an icon-only Mantine
+   Button marked .ui-control-icon is a square of that height. Phone tap
+   targets are never shrunk by this: phone rows use ActionButton / IconButton
+   / choices, which are all 44pt already (one height). */
+.ui-control-row { --control-h: var(--indie-control-height-regular); }
+.ui-control-row[data-density="compact"] { --control-h: var(--indie-control-height-compact); }
+.ui-control-row[data-density="large"] { --control-h: var(--indie-control-height-large); }
+
+.ui-control-row .mantine-Button-root {
+  height: var(--control-h); min-height: var(--control-h);
+}
+.ui-control-row .mantine-Button-root.ui-control-icon { width: var(--control-h); min-width: var(--control-h); padding-inline: 0; }
+@media (min-width: 641px) { .ui-control-row .ui-choice { min-height: var(--control-h); } }
+/* A one-line text field in the row matches the buttons beside it. */
+.ui-control-row input.mantine-Input-input { height: var(--control-h); min-height: var(--control-h); }
+
+/* Pointer hit area beyond the drawn control (data-hit="40"): a transparent
+   ::after, so the drawn row stays one height and the target stays large. */
+.ui-control-row[data-hit] .mantine-Button-root { overflow: visible; }
+.ui-control-row[data-hit] .mantine-Button-root::after {
+  content: ""; position: absolute; inset: calc((var(--control-h) - 40px) / 2) 0;
+}
+.ui-control-row[data-hit] .mantine-Button-root.ui-control-icon::after { inset: calc((var(--control-h) - 40px) / 2); }

@@ -13,6 +13,8 @@ struct AgentActionRow: View {
     var actionState: RowActionState? = nil
     var fontSize: CGFloat = 11
     var spacing: CGFloat = 6
+    /// Every capsule and "More…" share this height (compact in Peek, large in Focus mode).
+    var size: AgentBarControlSize = .compact
     let onAction: (AgentAction) -> Void
 
     var body: some View {
@@ -41,6 +43,7 @@ struct AgentActionRow: View {
             state: actionState,
             isHighlighted: false,
             fontSize: fontSize,
+            size: size,
             onPress: { onAction(item.action) }
         )
         .lineLimit(1)
@@ -60,9 +63,8 @@ struct AgentActionRow: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(Color.primary.opacity(0.08)))
+        .agentBarControlFrame(size)
+        .agentBarGlass()   // a control beside glass capsules: same glass, same height
     }
 }
 

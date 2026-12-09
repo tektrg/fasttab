@@ -212,6 +212,7 @@ function QuestionBox({
                 onChange={() => toggle(o.index)}
                 color="green"
                 variant={selected.includes(o.index) ? "filled" : "outline"}
+                className="ui-choice-chip"
               >
                 {o.index}. {o.label}
                 {o.checked ? <> <Icon name="allow" size="xs" /></> : null}
@@ -224,7 +225,7 @@ function QuestionBox({
             </Stack>
           ))}
       </Stack>
-      <Group gap="sm" align="flex-end" className="appr-foot">
+      <Group gap="sm" align="flex-end" className="appr-foot ui-control-row" data-density="large">
         <TextInput
           label="Other"
           placeholder="type free text instead — replaces option picks"

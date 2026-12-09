@@ -182,6 +182,7 @@ export function CardMenu({
         <Button
           variant="subtle"
           size="compact-xs"
+          className="ui-control-icon"
           title={`Actions for ${rowLabel(row)}`}
           aria-label={`Actions for ${rowLabel(row)}`}
           onClick={(e) => e.stopPropagation()}

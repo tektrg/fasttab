@@ -121,12 +121,11 @@ final class ParkletChiefsModel: ObservableObject {
     }
 
     nonisolated static func validationError(for mapping: ParkletChiefMapping, among all: [ParkletChiefMapping]) -> String? {
-        let tag = mapping.tag
-        guard tag.hasPrefix(ParkletChiefMapping.tagPrefix) else { return "Tag must start with “project/”." }
-        let name = tag.dropFirst(ParkletChiefMapping.tagPrefix.count)
-        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return "Add a project name after “project/”." }
-        guard !tag.contains(where: \.isWhitespace) else { return "Tags can't contain spaces." }
-        guard all.filter({ $0.tag == tag }).count == 1 else { return "This tag is already mapped." }
+        let key = ParkletChiefMapping.tagKey(mapping.tag)
+        guard !key.isEmpty else { return "Add a tag." }
+        let max = ParkletChiefMapping.tagMaxLength
+        guard key.count <= max else { return "Tag is too long (at most \(max) characters)." }
+        guard all.filter({ ParkletChiefMapping.tagKey($0.tag) == key }).count == 1 else { return "This tag is already mapped." }
         guard let target = mapping.target, !target.name.isEmpty else { return "Pick a session." }
         if case .session(_, let project) = target, project.isEmpty { return "Pick a session." }
         return nil
@@ -135,7 +134,7 @@ final class ParkletChiefsModel: ObservableObject {
     // MARK: - Edit
 
     func addMapping() {
-        rows.append(Row(ParkletChiefMapping(tag: ParkletChiefMapping.tagPrefix, target: nil, enabled: true)))
+        rows.append(Row(ParkletChiefMapping(tag: "", target: nil, enabled: true)))
     }
 
     /// One-click Add from a suggestion: it arrives disabled, the click means "turn it on".

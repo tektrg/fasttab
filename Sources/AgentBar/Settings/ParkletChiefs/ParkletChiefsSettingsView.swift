@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Parklet → Chiefs" tab: which Parklet tag (`project/<name>`) sends a note to which agent session.
+/// "Parklet → Chiefs" tab: which Parklet tag (any tag, e.g. `project/parklet` or `ideas`) sends a note to which agent session.
 /// The dashboard owns the list and does the delivering; this screen only edits and tests the mapping.
 struct ParkletChiefsSettingsView: View {
     static let parkletHint = "Open Parklet for Mac → Settings → turn on AI Access and 'Send events to Agent Bar'."
@@ -82,7 +82,7 @@ struct ParkletChiefsSettingsView: View {
         } header: {
             Text("Tag → session")
         } footer: {
-            Text("A Parklet note with the tag is saved as a file in the session's project and the session gets a one-line message with its path, only when it is idle and never 00:00–07:00. The session is found by name, so a restarted one with the same name still gets notes; while none runs, notes wait.")
+            Text("Any Parklet tag works, e.g. project/parklet or ideas. A Parklet note with the tag is saved as a file in the session's project and the session gets a one-line message with its path, only when it is idle and never 00:00–07:00. The session is found by name, so a restarted one with the same name still gets notes; while none runs, notes wait.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -101,7 +101,8 @@ struct ParkletChiefsSettingsView: View {
         let current = row.wrappedValue
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
-                TextField("project/name", text: row.mapping.tag).frame(minWidth: 120)
+                TextField("project/parklet or ideas", text: row.mapping.tag).frame(minWidth: 120)
+                    .help("Any Parklet tag, e.g. project/parklet or ideas")
                 Picker("", selection: Binding(
                     get: { current.mapping.target?.key ?? "" },
                     set: { key in model.setTarget(targetOptions(for: current).first { $0.key == key }, for: current.id) })) {

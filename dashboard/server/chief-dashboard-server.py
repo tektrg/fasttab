@@ -230,7 +230,7 @@ import account_rotation  # noqa: E402  (limit wall -> resume on next login accou
 import account_login  # noqa: E402  (POST /api/accounts/login: `claude /login` in a herdr tab)
 import app_hook_events  # noqa: E402  (POST /api/hooks/event: sandboxed apps' plugin events)
 import account_edit  # noqa: E402  (POST /api/accounts/add-subscription|add-api|remove|reorder)
-import parklet_chief  # noqa: E402  (/api/parklet-chiefs: Parklet project/* notes -> chief inbox)
+import parklet_chief  # noqa: E402  (/api/parklet-chiefs: Parklet notes with a mapped tag -> agent session / chief inbox)
 
 ACCOUNT_EDIT_ROUTES = {
     "/api/accounts/add-subscription": lambda body: account_edit.add_subscription(body),

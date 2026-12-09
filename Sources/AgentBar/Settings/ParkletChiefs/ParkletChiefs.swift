@@ -1,10 +1,20 @@
 import Foundation
 
-/// One "Parklet note tagged `project/<name>` → that session" rule. The dashboard owns the store
+/// One "Parklet note tagged `<tag>` → that session" rule; any Parklet tag (e.g. `project/parklet`, `ideas`). The dashboard owns the store
 /// (`~/.config/agent-dashboard/parklet-chiefs.json`); Agent Bar only reads and saves it over HTTP.
 /// Wire shapes: session `{tag, session, project, enabled}`; legacy chief `{tag, chief, repo, enabled}`.
 struct ParkletChiefMapping: Codable, Equatable, Sendable {
-    static let tagPrefix = "project/"
+    /// The dashboard's limit on a normalized tag.
+    static let tagMaxLength = 100
+
+    /// Light twin of Parklet's tag normalizing, enough to spot duplicates before Save: segments
+    /// trimmed, empty ones dropped, lowercased. The dashboard does the full fold and echoes it back.
+    static func tagKey(_ tag: String) -> String {
+        tag.split(separator: "/")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty }
+            .joined(separator: "/")
+    }
 
     /// Where the note goes. `session` = any agent session, followed BY NAME + project (checkout folder name,
     /// lowercased) so a restarted session with the same name still receives. `chief` = a formal chief's

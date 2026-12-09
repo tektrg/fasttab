@@ -228,7 +228,7 @@ check("both replies ok", [r["ok"] for r in replies], [True, True])
 
 print("button: bad input and unknown record")
 w = World()
-for body in (None, {}, {"itemId": ITEM}, {"itemId": 5, "tag": TAG}, {"itemId": ITEM, "tag": "nope"}):
+for body in (None, {}, {"itemId": ITEM}, {"itemId": 5, "tag": TAG}, {"itemId": ITEM, "tag": " "}, {"itemId": ITEM, "tag": "!!!"}):
     reply, status = w.call("POST", pc.PREFIX + "/resend", body)
     check(f"bad body {body!r} -> 400", (status, reply["ok"]), (400, False))
 reply, status = w.call("POST", pc.PREFIX + "/resend", {"itemId": ITEM, "tag": TAG})

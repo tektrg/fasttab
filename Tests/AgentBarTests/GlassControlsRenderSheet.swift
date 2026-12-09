@@ -1,4 +1,5 @@
 import AppKit
+import IndieCommandBar
 import ScreenCaptureKit
 import SwiftUI
 import Testing
@@ -17,6 +18,17 @@ struct GlassControlsRenderSheet {
 
         var body: some View {
             VStack(alignment: .leading, spacing: 14) {
+                // A list row's trailing controls: copy, ⋯ and the red Answer, one compact height.
+                HStack(spacing: 6) {
+                    Text("row controls").font(.avenir(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    Spacer()
+                    CopyIdentityButton(isCopied: false, onCopy: {})
+                    RowActionMenu(actions: [], font: .avenir(size: 11), controlHeight: AgentBarControlSize.compact.height) { _ in }
+                        .agentBarGlass(shape: .circle)
+                    RowActionCapsuleButton(titles: .init(idle: "Answer"), isAlert: true, font: .avenir(size: 11, weight: .medium),
+                                           height: AgentBarControlSize.compact.height) {}
+                        .agentBarGlass()
+                }
                 HStack(spacing: 8) {
                     DetailBackButton(action: {})
                     Text("fix-login").font(.avenir(size: 14, weight: .semibold))
@@ -40,6 +52,12 @@ struct GlassControlsRenderSheet {
                     Button("Deny") {}.buttonStyle(.agentBarGlass())
                     Button("Allow") {}.buttonStyle(.agentBarGlass(prominent: true))
                 }
+                HStack(spacing: 8) {   // a Desktop turn's actions: solid choices, glass Message, one height
+                    Button("Ship it") {}.buttonStyle(.agentBarChoice(isRecommended: true))
+                    Button("Wait") {}.buttonStyle(.agentBarChoice())
+                    Spacer()
+                    Button {} label: { Label("Message", systemImage: "text.bubble") }.buttonStyle(.agentBarGlass())
+                }
                 HStack(spacing: 10) {
                     Button("Disabled") {}.buttonStyle(.agentBarGlass(prominent: true)).disabled(true)
                     Button("Allow always") {}.buttonStyle(.agentBarGlass(prominent: true, tint: AgentBarGlassColors.dangerFill.color))
@@ -60,7 +78,7 @@ struct GlassControlsRenderSheet {
     func renderControls() async throws {
         let dir = URL(fileURLWithPath: try #require(Self.outDir))
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let size = CGSize(width: AgentPanelMetrics.width, height: 420)
+        let size = CGSize(width: AgentPanelMetrics.width, height: 520)
         for dark in [false, true] {
             let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             let suffix = dark ? "dark" : "light"

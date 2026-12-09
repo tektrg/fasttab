@@ -180,8 +180,7 @@ struct PermissionCardView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 8).fill(isHighlighted ? AnswerOptionRowView.selectionFill : .clear))
-        .agentBarGlass(shape: .rounded(8))
+        .agentBarChoice(isSelected: isHighlighted)   // an option: solid, never glass
         .contentShape(Rectangle())
         .onTapGesture { permission.clickChoice(choice) }
     }

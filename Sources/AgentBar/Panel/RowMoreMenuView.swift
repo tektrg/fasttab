@@ -57,7 +57,8 @@ struct RowMoreMenuView: View, Equatable {
 
     var body: some View {
         // The shared ⋯ menu (IndieCommandBar `RowActionMenu`), fed Agent Bar's items as row actions.
-        RowActionMenu(actions: Self.actions(for: menuContent), isHighlighted: isHighlighted, font: .avenir(size: 11)) { action in
+        RowActionMenu(actions: Self.actions(for: menuContent), isHighlighted: isHighlighted, font: .avenir(size: 11),
+                      controlHeight: AgentBarControlSize.compact.height) { action in   // the row's one height
             if let targetID = Self.reportTargetID(action.id) {
                 onReportTo(targetID)
             } else if let spec = items.first(where: { $0.button.title == action.id }) {

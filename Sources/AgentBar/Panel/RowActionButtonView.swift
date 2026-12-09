@@ -12,6 +12,8 @@ struct RowActionButtonView: View {
     let state: RowActionState?
     let isHighlighted: Bool
     var fontSize: CGFloat = 11
+    /// The row's one control height: compact in list rows and Peek, large in Focus mode.
+    var size: AgentBarControlSize = .compact
     let onPress: () -> Void
 
     var body: some View {
@@ -23,6 +25,7 @@ struct RowActionButtonView: View {
             isEnabled: spec.isEnabled,
             help: spec.disabledReason ?? spec.hint ?? "",
             font: .avenir(size: fontSize, weight: .medium),
+            height: size.height,
             action: onPress
         )
         .agentBarGlass()   // glass behind the shared capsule (its own faint fill reads as the glass tint)

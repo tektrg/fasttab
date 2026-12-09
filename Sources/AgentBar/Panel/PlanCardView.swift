@@ -101,7 +101,7 @@ struct PlanCardView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 8).fill(plan.highlightedIndex == option.index ? AnswerOptionRowView.selectionFill : .clear))
+        .agentBarChoice(isSelected: plan.highlightedIndex == option.index)   // an option: solid, never glass
         .contentShape(Rectangle())
         .onTapGesture { permission.clickPlanOption(index: option.index) }
     }

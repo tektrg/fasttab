@@ -12,6 +12,11 @@ final class SyncStatusCopyTests: XCTestCase {
                      appVersion: "1", kind: .mac, cloudKitEnvironment: env)
     }
 
+    func testAppStoreDemoHidesSignInToICloudBanner() {
+        XCTAssertEqual(SyncStatusCopy.healthBadge(for: .noAccount)?.title, "Sign in to iCloud to sync")
+        XCTAssertNil(SyncStatusCopy.healthBadge(for: .noAccount, appStoreDemo: true))
+    }
+
     func testFreshMacIsActiveWhateverTheStamp() {
         let f = SyncStatusCopy.macFreshness(device: mac(seenAgo: 30, env: .development),
                                             ownEnvironment: .production, now: now)

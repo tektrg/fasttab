@@ -416,6 +416,7 @@ class BrowserTabService: ObservableObject {
     func flushPendingPersistence() {
         guard activeTimesPersistTask != nil else { return }
         persistActiveTimes()
+        MyOrderStore.writeQueue.sync {}
     }
 
     private func persistActiveTimes() {
@@ -424,7 +425,9 @@ class BrowserTabService: ObservableObject {
         Breadcrumb.note("save tab recency")
         lastActiveTimes = Self.pruneActiveTimes(lastActiveTimes)
         let raw = lastActiveTimes.mapValues { $0.timeIntervalSince1970 }
-        UserDefaults.standard.set(raw, forKey: Self.activeTimesDefaultsKey)
+        let key = Self.activeTimesDefaultsKey
+        // Off main: the settings service call waits on cfprefsd (seconds under memory pressure).
+        MyOrderStore.writeQueue.async { UserDefaults.standard.set(raw, forKey: key) }
     }
 
     /// Debounced persistence for fetch completions so opening the bar never

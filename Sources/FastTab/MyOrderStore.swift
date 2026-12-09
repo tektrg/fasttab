@@ -507,6 +507,7 @@ final class MyOrderStore: ObservableObject {
         persistTask?.cancel()
         persistTask = nil
         persistNow()
+        Self.writeQueue.sync {}
     }
 
     private func schedulePersist() {
@@ -518,13 +519,20 @@ final class MyOrderStore: ObservableObject {
         }
     }
 
+    /// One serial queue: saves land in order; `flush()` waits for it.
+    nonisolated static let writeQueue = DispatchQueue(label: "FastTab.MyOrderStore.write", qos: .utility)
+
     private func persistNow() {
         Breadcrumb.note("save tab order")
-        if let data = try? JSONEncoder().encode(slots) {
-            defaults.set(data, forKey: Self.slotsKey)
-        }
-        if let closeData = try? JSONEncoder().encode(pendingCloses) {
-            defaults.set(closeData, forKey: Self.pendingClosesKey)
+        // Encoded here (small), handed to the settings service off main: that call waits on
+        // cfprefsd, which took up to 5 s under memory pressure (hangs.log, 2026-12-09).
+        let slotsData = try? JSONEncoder().encode(slots)
+        let closeData = try? JSONEncoder().encode(pendingCloses)
+        let defaults = self.defaults
+        let slotsKey = Self.slotsKey, closesKey = Self.pendingClosesKey
+        Self.writeQueue.async {
+            if let slotsData { defaults.set(slotsData, forKey: slotsKey) }
+            if let closeData { defaults.set(closeData, forKey: closesKey) }
         }
         lastPersistAt = Date()
         tabOrderSyncer?(slots)

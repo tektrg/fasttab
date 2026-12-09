@@ -29,8 +29,11 @@ SIGN_IDENTITY="${FASTTAB_SIGN_IDENTITY:-${pinned_identity:-SELAV8N2B9}}"
 
 [[ -d "${APP}" ]] || { echo "build-app: ${APP} not found (expected an existing bundle to refresh)" >&2; exit 1; }
 
-echo "==> swift build -c release"
-swift build -c release
+# Only FastTab's products: a broken AgentBar (same package) must not block a FastTab deploy.
+for product in FastTab FastTabNativeHost FastTabMCP; do
+  echo "==> swift build -c release --product ${product}"
+  swift build -c release --product "${product}"
+done
 
 BIN="$(swift build -c release --show-bin-path)/FastTab"
 [[ -f "${BIN}" ]] || { echo "build-app: built binary not found at ${BIN}" >&2; exit 1; }

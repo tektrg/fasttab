@@ -27,10 +27,11 @@ struct PaneQuestionReaderTests {
         #expect(fromFeed != PaneQuestionReader.identity(in: screen(question: [Self.longQuestion])))
     }
 
-    @Test func bordersDrawnInsideTheBoxStayInTheQuestionAsTheDashboardKeepsThem() {
+    /// The `│ ` bar Claude Code draws before each line of a wrapped question is dropped, as the dashboard drops it.
+    @Test func theBarInFrontOfAWrappedQuestionIsDroppedAsTheDashboardDropsIt() {
         let lines = screen(question: ["│ Should the sample setting persist to disk per workspace, or stay session-only and reset", "│ each time the app reopens?"])
         #expect(PaneQuestionReader.identity(in: lines)?.question
-            == "│ Should the sample setting persist to disk per workspace, or stay session-only and reset │ each time the app reopens?")
+            == "Should the sample setting persist to disk per workspace, or stay session-only and reset each time the app reopens?")
     }
 
     @Test func onlyTheLastPickerCountsAndOlderOnesAboveItsRuleAreIgnored() {

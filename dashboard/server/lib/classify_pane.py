@@ -552,7 +552,17 @@ SUBMIT_ROW_RE = re.compile(r'^\s*(?:❯\s*)?(?:Submit|Next)\s*$')
 #: (single-select) or `←  ☒ Test colors  ✔ Submit  →` (multi-select). A plain
 #: yes/no permission prompt has no such line, which is what keeps it out of
 #: scope here.
-TITLE_GLYPH_RE = re.compile(r'[☐☒]')
+#:
+#: Claude Code 2.1.339 dropped the glyphs: the title row is `Ask · Plan` (one
+#: question) or `Ask  Fruit ✔   Colors   Submit` (a tabbed form; the current tab
+#: is only inverse video, invisible in a text read). The leading `Ask` word is
+#: that row's marker. Unread, every such question was a blank "permission" in
+#: Agent Bar (fasttab::ext-plan, 2026-12-09).
+TITLE_GLYPH_RE = re.compile(r'[☐☒]|^\s*Ask(?: · |\s{2,})\S')
+#: The `Ask` marker (and its ` · `) that `_clean_title` drops from that row.
+ASK_TITLE_LEAD_RE = re.compile(r'^\s*Ask(?:\s+·)?\s+')
+#: 2.1.339 draws a dim `│ ` in front of each line of a wrapped question.
+QUESTION_BAR_RE = re.compile(r'^[│┃]\s?')
 #: The review screen (`Review your answers … ❯ 1. Submit answers`) reuses
 #: numbered `❯` rows. Answering THAT as if it were a question would double-
 #: submit an answer the human already staged from the terminal — so a block
@@ -568,7 +578,8 @@ REVIEW_BOX_LOOKBACK = 12
 #: The always-present free-text row, haunting both shapes: `4. Type
 #: something.` (single-select, note the trailing period) and
 #: `3. [ ] Type something` (multi-select).
-OTHER_LABEL_RE = re.compile(r'^\s*Type something\.?\s*$', re.IGNORECASE)
+#: 2.1.339 words it `Type something else`.
+OTHER_LABEL_RE = re.compile(r'^\s*Type something(?: else)?\.?\s*$', re.IGNORECASE)
 
 
 def _block_bounds(tail_lines, cursor_i):
@@ -593,6 +604,7 @@ def _block_bounds(tail_lines, cursor_i):
 
 def _clean_title(line):
     """Strip box chrome, nav arrows and the header's own glyphs from a title."""
+    line = ASK_TITLE_LEAD_RE.sub(' ', line)
     s = re.sub(r'[─━│┃┌┐└┘├┤┬┴┼╭╮╰╯←→☐☒✔]', ' ', line)
     s = s.replace('Submit', ' ').strip()
     return re.sub(r'\s{2,}', ' ', s).strip()
@@ -610,6 +622,9 @@ def _is_desc_line(line):
     if CHROME_RE.match(s) or BOX_DRAWING_RUN_RE.search(s):
         return False
     if FOOTER_RE.search(s):
+        return False
+    # 2.1.339 has no bottom border: the key-hint footer sits in the block.
+    if SELECTOR_FOOTER_RE.match(s):
         return False
     return True
 
@@ -804,7 +819,7 @@ def parse_question_block(tail_lines):
     # (it wraps: join the content lines, skip chrome/empties).
     question_parts = []
     for l in block[:first_opt]:
-        s = l.strip()
+        s = QUESTION_BAR_RE.sub('', l.strip()).strip()
         if not s or TITLE_GLYPH_RE.search(l):
             continue
         if CHROME_RE.match(s) or BOX_DRAWING_RUN_RE.search(s):

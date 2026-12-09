@@ -394,24 +394,24 @@ DISK_GAP_SCREEN = "\n".join([
     "",
     "Enter to select · ↑/↓ to navigate · Esc to cancel",
 ])
-# What FormCard used to post: the raw transcript `question` string, one
-# logical line (no mid-sentence box-border characters, no wrap point) —
-# semantically the same question, textually never equal to the screen's
-# parsed copy above.
+# A posted question that is NOT the one on screen (an older question's
+# text). Since 2026-12-09 the parser drops the `│ ` bar in front of a wrapped
+# question, so the raw transcript text of the SAME question now matches the
+# screen; the refusal and its posted-vs-fresh log are proved with a genuinely
+# different question instead.
 DISK_GAP_TRANSCRIPT_QUESTION = {
     "title": "Disk gap",
     "question": (
         "mac-1 is at 23 GB free, and e2e runs refuse below 30 GB. "
-        "Building this branch will use about 5 GB more, leaving ~18 GB "
-        "during the tests. How do I get it over the line?"),
+        "Which branch should build first?"),
 }
 fake = FakeHerdr([DISK_GAP_SCREEN])
 install_fake(fake)
 _srv.sys.stderr = _log = __import__("io").StringIO()
 try:
     check_raises(
-        "transcript-shaped question text refuses even though the SAME "
-        "question is still open on screen",
+        "a different question's text refuses while another question is "
+        "open on screen",
         lambda: _srv.answer_pane_question(
             PANE_ID, {"type": "select", "indices": [1]},
             DISK_GAP_TRANSCRIPT_QUESTION),
@@ -425,13 +425,17 @@ check("mismatch log names the pane", f"pane={PANE_ID!r}" in log_text, True)
 check("mismatch log carries the posted title/question",
       "posted_title='Disk gap'" in log_text
       and "posted_question='mac-1 is at 23 GB" in log_text, True)
-check("mismatch log carries the FRESH screen-parsed title/question too "
-      "(the pipe-prefixed wrapped copy) — this is what makes the two "
-      "diverge, and is exactly what a PO needs to see to diagnose it",
+check("mismatch log carries the FRESH screen-parsed title/question too, "
+      "read without the wrapped question's `│ ` bars",
       "fresh_title='Disk gap'" in log_text
-      and "fresh_question=" in log_text
-      and "\\u2502" in log_text.encode(
+      and "fresh_question='mac-1 is at 23 GB free" in log_text
+      and "\\u2502" not in log_text.encode(
           "unicode_escape").decode("ascii"), True)
+check("the same question's raw transcript text now matches the screen read",
+      cp.parse_question_block(DISK_GAP_SCREEN.splitlines())["question"],
+      "mac-1 is at 23 GB free, and e2e runs refuse below 30 GB. Building "
+      "this branch will use about 5 GB more, leaving ~18 GB during the "
+      "tests. How do I get it over the line?")
 
 print()
 if fails:

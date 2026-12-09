@@ -1041,7 +1041,7 @@
     {
      "index": 3,
      "label": "Type something.",
-     "desc": "Enter to select · ↑/↓ to navigate · Esc to cancel",
+     "desc": "",
      "checked": false,
      "other": true
     }
@@ -1087,6 +1087,329 @@
     {
      "index": 3,
      "label": "Type something.",
+     "desc": "",
+     "checked": false,
+     "other": true
+    }
+   ],
+   "cursorIndex": 1,
+   "otherIndex": 3,
+   "hasSubmit": false,
+   "context": ""
+  }
+ },
+ {
+  "name": "v2.1.339 tabbed form, wrapped question with bar (real pane fasttab::ext-plan)",
+  "lines": [
+   "● Phase 0 is finished with no visible change for users: four shared IndieLibKit packages are on main, and all 74 tests pass. To start Phase 1",
+   "  I need you to open a Chrome Web Store developer account ($5) and a Microsoft Partner Center account, publish a privacy-policy page",
+   "  covering bookmarks and history, and set the Windows/Linux price. · summary",
+   "",
+   "─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "  Ask  Device cap   Mac path   Submit",
+   "",
+   "  │ Fast Tab extension, phase 1: each account allows 10 devices, with phones, Macs and browsers counted together. Every browser profile you",
+   "  │ pair takes one slot. How should browsers count?",
+   "  ❯ 1. Separate browser cap (Recommended)",
+   "       For example 10 apps plus 20 browsers. Pro: a user with many profiles never locks out their phone. Con: a small server change.",
+   "    2. Raise shared cap",
+   "       Raise it to 25 total. Pro: one rule. Con: lots of browsers can still crowd out the phones.",
+   "    3. Type something else",
+   "",
+   "  ↑/↓ to navigate · ←/→ to switch · Enter to select · Esc to cancel"
+  ],
+  "expected": {
+   "title": "Device cap Mac path",
+   "question": "Fast Tab extension, phase 1: each account allows 10 devices, with phones, Macs and browsers counted together. Every browser profile you pair takes one slot. How should browsers count?",
+   "multi": false,
+   "options": [
+    {
+     "index": 1,
+     "label": "Separate browser cap (Recommended)",
+     "desc": "For example 10 apps plus 20 browsers. Pro: a user with many profiles never locks out their phone. Con: a small server change.",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 2,
+     "label": "Raise shared cap",
+     "desc": "Raise it to 25 total. Pro: one rule. Con: lots of browsers can still crowd out the phones.",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 3,
+     "label": "Type something else",
+     "desc": "",
+     "checked": false,
+     "other": true
+    }
+   ],
+   "cursorIndex": 1,
+   "otherIndex": 3,
+   "hasSubmit": false,
+   "context": "● Phase 0 is finished with no visible change for users: four shared IndieLibKit packages are on main, and all 74 tests pass. To start Phase 1 I need you to open a Chrome Web Store developer account ($5) and a Microsoft Partner Center account, publish a privacy-policy page covering bookmarks and history, and set the Windows/Linux price. · summary"
+  }
+ },
+ {
+  "name": "v2.1.339 tabbed form, first question",
+  "lines": [
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "  Ask  Fruit   Colors   Submit",
+   "",
+   "  Which fruit?",
+   "  ❯ 1. Apple",
+   "       Red",
+   "    2. Banana",
+   "       Yellow",
+   "    3. Type something else",
+   "",
+   "  ↑/↓ to navigate · ←/→ to switch · Enter to select · Esc to cancel"
+  ],
+  "expected": {
+   "title": "Fruit Colors",
+   "question": "Which fruit?",
+   "multi": false,
+   "options": [
+    {
+     "index": 1,
+     "label": "Apple",
+     "desc": "Red",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 2,
+     "label": "Banana",
+     "desc": "Yellow",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 3,
+     "label": "Type something else",
+     "desc": "",
+     "checked": false,
+     "other": true
+    }
+   ],
+   "cursorIndex": 1,
+   "otherIndex": 3,
+   "hasSubmit": false,
+   "context": ""
+  }
+ },
+ {
+  "name": "v2.1.339 tabbed form, multi select with Next row",
+  "lines": [
+   "",
+   "",
+   "",
+   "",
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "  Ask  Fruit ✔   Colors   Submit",
+   "",
+   "  Which colors?",
+   "  ❯ 1. [ ] Red",
+   "           Red",
+   "    2. [ ] Blue",
+   "           Blue",
+   "    3. [ ] Green",
+   "           Green",
+   "    4. [ ] Type something else",
+   "       Next",
+   "",
+   "  ↑/↓ to navigate · ←/→ to switch · Space to toggle · Esc to cancel"
+  ],
+  "expected": {
+   "title": "Fruit Colors",
+   "question": "Which colors?",
+   "multi": true,
+   "options": [
+    {
+     "index": 1,
+     "label": "Red",
+     "desc": "Red",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 2,
+     "label": "Blue",
+     "desc": "Blue",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 3,
+     "label": "Green",
+     "desc": "Green",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 4,
+     "label": "Type something else",
+     "desc": "",
+     "checked": false,
+     "other": true
+    }
+   ],
+   "cursorIndex": 1,
+   "otherIndex": 4,
+   "hasSubmit": true,
+   "context": ""
+  }
+ },
+ {
+  "name": "v2.1.339 tabbed form, multi select with a ticked option",
+  "lines": [
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "  Ask  Fruit ✔   Colors ✔   Submit",
+   "",
+   "  Which colors?",
+   "  ❯ 1. [✔] Red",
+   "           Red",
+   "    2. [ ] Blue",
+   "           Blue",
+   "    3. [ ] Green",
+   "           Green",
+   "    4. [ ] Type something else",
+   "       Next",
+   "",
+   "  ↑/↓ to navigate · ←/→ to switch · Space to toggle · Esc to cancel"
+  ],
+  "expected": {
+   "title": "Fruit Colors",
+   "question": "Which colors?",
+   "multi": true,
+   "options": [
+    {
+     "index": 1,
+     "label": "Red",
+     "desc": "Red",
+     "checked": true,
+     "other": false
+    },
+    {
+     "index": 2,
+     "label": "Blue",
+     "desc": "Blue",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 3,
+     "label": "Green",
+     "desc": "Green",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 4,
+     "label": "Type something else",
+     "desc": "",
+     "checked": false,
+     "other": true
+    }
+   ],
+   "cursorIndex": 1,
+   "otherIndex": 4,
+   "hasSubmit": true,
+   "context": ""
+  }
+ },
+ {
+  "name": "v2.1.339 tabbed form, cursor on Next",
+  "lines": [
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "  Ask  Fruit ✔   Colors ✔   Submit",
+   "",
+   "  Which colors?",
+   "    1. [✔] Red",
+   "           Red",
+   "    2. [ ] Blue",
+   "           Blue",
+   "    3. [ ] Green",
+   "           Green",
+   "    4. [ ] Type something else",
+   "  ❯    Next",
+   "",
+   "  ↑/↓ to navigate · Enter to confirm · Esc to cancel"
+  ],
+  "expected": null
+ },
+ {
+  "name": "v2.1.339 tabbed form, review step",
+  "lines": [
+   "",
+   "",
+   "",
+   "",
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "  Ask  Fruit ✔   Colors ✔   Submit",
+   "",
+   "  Fruit:   Apple",
+   "  Colors:  Red",
+   "",
+   "  ❯ 1. Submit answers",
+   "    2. Cancel",
+   "",
+   "  ↑/↓ to navigate · ←/→ to switch · Enter to select · Esc to cancel"
+  ],
+  "expected": null
+ },
+ {
+  "name": "v2.1.339 single question, Ask dot header and wrapped question",
+  "lines": [
+   "",
+   "",
+   "",
+   "",
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "  Ask · Plan",
+   "",
+   "  │ This is a deliberately long question text that should wrap across more than one terminal line so we can see how the new picker draws a",
+   "  │ wrapped question, does it put a bar in front of each line or not, and what happens to the title?",
+   "  ❯ 1. Yes",
+   "       Approve",
+   "    2. No",
+   "       Decline",
+   "    3. Type something else",
+   "",
+   "  ↑/↓ to navigate · Enter to select · Esc to cancel"
+  ],
+  "expected": {
+   "title": "Plan",
+   "question": "This is a deliberately long question text that should wrap across more than one terminal line so we can see how the new picker draws a wrapped question, does it put a bar in front of each line or not, and what happens to the title?",
+   "multi": false,
+   "options": [
+    {
+     "index": 1,
+     "label": "Yes",
+     "desc": "Approve",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 2,
+     "label": "No",
+     "desc": "Decline",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 3,
+     "label": "Type something else",
      "desc": "",
      "checked": false,
      "other": true

@@ -10,17 +10,9 @@
 .ui-screen[data-state="closed"] { animation: ui-screen-out 220ms cubic-bezier(.32, .72, 0, 1) forwards; pointer-events: none; }
 @keyframes ui-screen-in { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes ui-screen-out { from { transform: none; } to { transform: translateX(100%); } }
-/* Edge fade ("the fade IS the bar", skill indie-design references/edge-fades.md):
-   head and footer are pinned at the screen's top/bottom edge and float over the
-   full-height body; .indie-edge-fade-top/-bottom (Screen.tsx) makes them
-   transparent and paints the page-color gradient from that edge under their
-   controls. No bar color, no hairline. */
-.ui-screen { --indie-edge-fade-color: var(--paper); }
 .ui-screen__head {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 1;
-  display: flex; align-items: center; gap: var(--s2);
-  padding: calc(env(safe-area-inset-top, 0px) + var(--s2)) calc(env(safe-area-inset-right, 0px) + var(--ui-screen-gutter))
-    var(--s3) calc(env(safe-area-inset-left, 0px) + var(--s1));
+  flex: none; display: flex; align-items: center; gap: var(--s2); position: relative; z-index: 1;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--s2)) var(--ui-screen-gutter) var(--s3) var(--s1);
 }
 /* Keyboard up: the box is the visual viewport, already below the notch. */
 .ui-screen[data-keyboard] .ui-screen__head { padding-top: var(--s2); }
@@ -32,24 +24,16 @@
 .ui-screen__back:active { background: var(--sunken); transform: scale(.96); }
 .ui-screen__back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ui-screen__title { margin: 0; font: 600 17px/1.3 var(--sans); }
-/* The only scroller in a screen — see the SCROLL RULE in Screen.tsx. It runs the
-   full height under head and footer; the padding (head/footer heights measured
-   by Screen.tsx, plus the gradient's tail) lets the first and last items clear
-   the gradient at rest, and scroll-padding keeps a focused field clear too. */
-.ui-screen__body {
-  --ui-screen-body-top: calc(var(--ui-screen-head-h, calc(env(safe-area-inset-top, 0px) + 68px)) + var(--indie-edge-fade-top-tail));
-  --ui-screen-body-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--s3));
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  padding: var(--ui-screen-body-top) var(--ui-screen-gutter) var(--ui-screen-body-bottom);
-  scroll-padding: var(--ui-screen-body-top) 0 var(--ui-screen-body-bottom);
+/* The only scroller in a screen — see the SCROLL RULE in Screen.tsx. Head and
+   footer carry the shared edge fade (indie-edge-fade-top/-bottom, Screen.tsx):
+   the body scrolls under both; its padding keeps content past 3/4 of each fade at rest. */
+.ui-screen { --indie-edge-fade-color: var(--paper); }
+.ui-screen__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: calc(var(--indie-edge-fade-top-length) * 0.75) var(--ui-screen-gutter) calc(var(--indie-edge-fade-bottom-length) * 0.75);
   display: flex; flex-direction: column; gap: var(--s3); }
-.ui-screen[data-footer] .ui-screen__body {
-  --ui-screen-body-bottom: calc(var(--ui-screen-foot-h, 72px) + var(--indie-edge-fade-bottom-tail));
-}
 .ui-screen__footer {
-  position: absolute; bottom: 0; left: 0; right: 0; z-index: 1;
-  padding: var(--s3) calc(env(safe-area-inset-right, 0px) + var(--ui-screen-gutter))
-    calc(var(--s3) + env(safe-area-inset-bottom, 0px)) calc(env(safe-area-inset-left, 0px) + var(--ui-screen-gutter));
+  flex: none; position: relative; z-index: 1;
+  padding: var(--s3) var(--ui-screen-gutter) calc(var(--s3) + env(safe-area-inset-bottom, 0px));
 }
 /* Keyboard up: no home-indicator inset — the keyboard sits right below. */
 .ui-screen[data-keyboard] .ui-screen__footer { padding-bottom: var(--s3); }

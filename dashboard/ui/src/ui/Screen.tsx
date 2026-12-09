@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type T
 import { createPortal } from "react-dom";
 import { useKeyboardOpen } from "../hooks/useKeyboardOpen";
 import { Icon } from "./Icon";
-import { useEdgeInset } from "./useEdgeInset";
 import "./Screen.css";
 
 /** A full-screen phone screen pushed in from the right (iOS navigation
@@ -19,13 +18,7 @@ import "./Screen.css";
  *  closes the screen; the back button and a swipe from the left edge do too.
  *
  *  SCROLL RULE: content inside must not declare its own `overflow-y:
- *  auto|scroll` or `max-height` (enforced by __tests__/screen-layout).
- *
- *  EDGE FADE ("the fade IS the bar", skill indie-design references/edge-fades.md):
- *  head and footer float over the full-height body, pinned at the screen's top
- *  and bottom edge; their gradient (indie-edge-fade-top/-bottom) starts at that
- *  edge and the back button / composer sit on it. Their measured heights pad the
- *  body so the first and last items clear them at rest. */
+ *  auto|scroll` or `max-height` (enforced by __tests__/screen-layout). */
 interface ScreenProps {
   open: boolean;
   onClose: () => void;
@@ -104,10 +97,6 @@ export function Screen({ open, onClose, title, header, children, footer }: Scree
   useHistoryBack(open, onClose);
   const keyboard = useKeyboardOpen();
   const box = useKeyboardBox(keyboard && open);
-  const headRef = useRef<HTMLDivElement>(null);
-  const footRef = useRef<HTMLDivElement>(null);
-  useEdgeInset(headRef, "--ui-screen-head-h", [mounted, open]);
-  useEdgeInset(footRef, "--ui-screen-foot-h", [mounted, open, !!footer]);
 
   // Keep the focused field visible once the keyboard has resized the box.
   useEffect(() => {
@@ -138,19 +127,18 @@ export function Screen({ open, onClose, title, header, children, footer }: Scree
       aria-label={title}
       data-state={open ? "open" : "closed"}
       data-keyboard={(keyboard && open) || undefined}
-      data-footer={footer ? "" : undefined}
       style={style}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      <div className="ui-screen__head indie-edge-fade-top" ref={headRef}>
+      <div className="ui-screen__head indie-edge-fade-top">
         <button type="button" className="ui-screen__back" aria-label="Back" onClick={onClose}>
           <Icon name="back" size="xl" bold />
         </button>
         {header ?? <h2 className="ui-screen__title">{title}</h2>}
       </div>
       <div className="ui-screen__body">{children}</div>
-      {footer && <div className="ui-screen__footer indie-edge-fade-bottom" ref={footRef}>{footer}</div>}
+      {footer && <div className="ui-screen__footer indie-edge-fade-bottom">{footer}</div>}
     </div>,
     document.body,
   );

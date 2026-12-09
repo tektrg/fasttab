@@ -76,6 +76,11 @@ extension SyncService {
             var token = (try? Data(contentsOf: tokenURL)).flatMap {
                 try? NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0)
             }
+            var changedAny = false
+            defer {
+                // Once per catch-up, not per page: Settings > Highlights reloads on each post.
+                if changedAny { NotificationCenter.default.post(name: .readerMirrorDidChange, object: nil) }
+            }
             do {
                 while true {
                     let changes = try await database.recordZoneChanges(inZoneWith: SyncConstants.readerZoneID, since: token)
@@ -89,9 +94,7 @@ extension SyncService {
                     if let data = try? NSKeyedArchiver.archivedData(withRootObject: changes.changeToken, requiringSecureCoding: true) {
                         try? data.write(to: tokenURL, options: .atomic)
                     }
-                    if !records.isEmpty || !changes.deletions.isEmpty {
-                        NotificationCenter.default.post(name: .readerMirrorDidChange, object: nil)
-                    }
+                    changedAny = changedAny || !records.isEmpty || !changes.deletions.isEmpty
                     guard changes.moreComing else { break }
                 }
             } catch let error as CKError where error.code == .changeTokenExpired {

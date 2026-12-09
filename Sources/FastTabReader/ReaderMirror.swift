@@ -14,6 +14,9 @@ public final class ReaderMirror: ReaderHighlightSyncStore {
     /// Highlights made on this Mac (imported from the web reader): the only ones it sends to
     /// CloudKit. Everything else is the phone's, mirrored read-only.
     private var ownIDs: Set<String>
+    /// Inside `performBatch`: changes mark `needsSave` and one write happens at the end.
+    private var batchDepth = 0
+    private var needsSave = false
 
     private struct Stored: Codable, Sendable {
         let id: String
@@ -73,6 +76,15 @@ public final class ReaderMirror: ReaderHighlightSyncStore {
         byID.values.sorted { $0.id < $1.id }
     }
 
+    public func syncedHighlight(id: String) -> SyncedReaderHighlight? { byID[id] }
+
+    public func performBatch(_ body: () -> Void) {
+        batchDepth += 1
+        body()
+        batchDepth -= 1
+        if batchDepth == 0, needsSave { save() }
+    }
+
     public func applyRemote(_ highlight: SyncedReaderHighlight) -> Bool {
         byID[highlight.id] = highlight
         save()
@@ -86,6 +98,8 @@ public final class ReaderMirror: ReaderHighlightSyncStore {
     }
 
     private func save() {
+        guard batchDepth == 0 else { needsSave = true; return }
+        needsSave = false
         let stored = syncedHighlights().map { Stored(id: $0.id, urlKey: $0.urlKey, payload: $0.payload) }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

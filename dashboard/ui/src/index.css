@@ -54,15 +54,17 @@
 body { margin:0; background:var(--canvas); color:var(--ink);
   font-family: var(--sans);
   font-size: 13px; }
-/* Sticky chrome over scrolling content uses the shared scroll-edge fade
-   (class indie-edge-fade-top/-bottom from @tektrg/design-tokens; rules: skill
-   indie-design references/edge-fades.md): the chrome is the page's own color
-   and fades out over the content instead of a hairline. The margin keeps the
-   first content past 3/4 of the fade at rest. */
+/* Edge fade ("the fade IS the bar"; class indie-edge-fade-top/-bottom from
+   @tektrg/design-tokens; rules: skill indie-design references/edge-fades.md):
+   the header is pinned at the top edge of the screen and has no color of its
+   own; the page-color gradient starts at that edge, runs under the header's
+   controls and a tail past them, and content scrolls underneath. No hairline.
+   The margin lets the first content clear the tail at rest. Guarded by
+   __tests__/edge-fade.test.ts. */
 header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px;
   position:sticky; top:0; z-index:10; --indie-edge-fade-color: var(--canvas); }
 /* Only the app header: Mantine's drawer renders a <header> too. */
-header.indie-edge-fade-top { margin-bottom: calc(var(--indie-edge-fade-top-length) * 0.75); }
+header.indie-edge-fade-top { margin-bottom: var(--indie-edge-fade-top-tail); }
 header h1 { font-size:14px; margin:0; letter-spacing:-0.2px; font-weight:600; }
 header .meta { color:var(--ink-3); }
 .feedstrip { display:flex; gap:8px; padding:6px 16px; color:var(--ink-3); flex-wrap:wrap; align-items:center; }
@@ -254,16 +256,18 @@ body.rp-resizing .rp-resize { background:var(--ask); }
 
 /* Messages band: pinned to the bottom, capped so it can never swallow the
    sections above. The log scrolls inside it; the composer never moves. */
-.rp-messages { flex:0 1 auto; max-height:45%; min-height:180px; display:flex;
+.rp-messages { flex:0 1 auto; max-height:45%; min-height:180px; display:flex; position:relative;
   flex-direction:column; border-top:1px solid var(--hair); background:var(--sunken); }
 .rp-messages-head { display:flex; align-items:center; gap:6px; padding:8px 14px 4px; }
-.rp-msglog { flex:1 1 auto; min-height:120px; overflow-y:auto;
-  padding:0 14px calc(var(--indie-edge-fade-bottom-length) * 0.75); }
-/* Composer: the log fades out above it (edge-fade, same color as the band).
-   A short pane, so the compact length (the top one) on both edges. */
+/* Composer = the band's bottom bar (edge fade): pinned at the band's bottom
+   edge, floating over the log, which runs underneath it. The log pads by the
+   composer's measured height (RowMessages.tsx) + the tail. A short pane, so
+   the short (top) tail. */
 .rp-messages { --indie-edge-fade-color: var(--sunken);
-  --indie-edge-fade-bottom-length: var(--indie-edge-fade-top-length); }
-.rp-composerband { flex:0 0 auto; padding:8px 14px 10px; position:relative; z-index:1; }
+  --indie-edge-fade-bottom-tail: var(--indie-edge-fade-top-tail); }
+.rp-msglog { flex:1 1 auto; min-height:120px; overflow-y:auto;
+  padding:0 14px calc(var(--rp-composer-h, 64px) + var(--indie-edge-fade-bottom-tail)); }
+.rp-composerband { position:absolute; left:0; right:0; bottom:0; z-index:1; padding:8px 14px 10px; }
 .rp-msg { padding:6px 0; border-bottom:1px solid var(--hair); }
 .rp-msg-meta { color:var(--ink-3); font-size:var(--fs-meta); }
 .rp-msg-when { font-variant-numeric: tabular-nums; }

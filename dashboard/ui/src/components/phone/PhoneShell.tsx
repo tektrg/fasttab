@@ -43,6 +43,7 @@ export function PhoneShell({ state }: { state: FullState }) {
   );
 
   const { board, reload } = usePhoneBoard();
+  const [chromeSlot, setChromeSlot] = useState<HTMLDivElement | null>(null);
   const [tab, setTab] = useState<PhoneTab>(() => initialTabFromUrl(window.location.search) ?? "inbox");
   // A tapped feedback notification opens the Feedback tab (service worker message).
   useOpenTabRequests(useCallback(() => setTab("feedback"), []));
@@ -101,6 +102,9 @@ export function PhoneShell({ state }: { state: FullState }) {
 
   return (
     <div className="phone-app">
+      {/* Edge fade ("the fade IS the bar"): the header is pinned at the screen's
+          top edge with no color of its own; the gradient runs from that edge under
+          its controls (and the Agents search + chips, portalled into the slot). */}
       <header className="indie-edge-fade-top">
         <h1>{TITLE[tab]}</h1>
         {tab !== "settings" && (
@@ -114,6 +118,7 @@ export function PhoneShell({ state }: { state: FullState }) {
             +
           </button>
         )}
+        <div className="phone-header-slot" ref={setChromeSlot} />
       </header>
 
       {tab === "inbox" && (
@@ -128,7 +133,7 @@ export function PhoneShell({ state }: { state: FullState }) {
           onToast={onToast}
         />
       )}
-      {tab === "agents" && <AgentsTab agents={agents} onOpen={openAgent} onToast={onToast} onUndo={onUndo} onRefetch={reload} isPinned={pinsApi?.isPinned} onTogglePin={pinsApi ? togglePin : undefined} />}
+      {tab === "agents" && <AgentsTab chromeSlot={chromeSlot} agents={agents} onOpen={openAgent} onToast={onToast} onUndo={onUndo} onRefetch={reload} isPinned={pinsApi?.isPinned} onTogglePin={pinsApi ? togglePin : undefined} />}
       {tab === "feedback" && <FeedbackTab layout="cards" onToast={onToast} />}
       {tab === "settings" && <SettingsTab state={state} />}
 

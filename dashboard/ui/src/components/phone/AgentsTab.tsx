@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { TextInput, UnstyledButton } from "@mantine/core";
 import { fmtAge } from "../../api";
 import { filterAgents } from "../../agentMatch";
@@ -37,6 +38,7 @@ export function AgentsTab({
   onRefetch,
   isPinned,
   onTogglePin,
+  chromeSlot,
 }: {
   agents: PhoneAgent[];
   onOpen: (a: PhoneAgent) => void;
@@ -47,6 +49,9 @@ export function AgentsTab({
   /** Pin / unpin (board rows pin from their sheet's menu; this is the swipe
    *  for sleeping sessions, which have no sheet). */
   onTogglePin?: (key: string, name: string) => void;
+  /** The phone header's slot: search + chips join the top bar there (one edge
+   *  fade from the screen's top edge, controls on top). Inline when absent. */
+  chromeSlot?: HTMLElement | null;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AgentFilter>(() => (readGroupBy() === "folder" ? "folder" : "all"));
@@ -96,36 +101,40 @@ export function AgentsTab({
   const folders = filter === "folder" ? groupByFolder(matched) : [];
   const nothing = filter === "folder" ? folders.length === 0 : sections.length === 0;
 
+  const searchBar = (
+    <div className="phone-search-bar">
+      <TextInput
+        value={query}
+        onChange={(e) => setQuery(e.currentTarget.value)}
+        placeholder="Search agents, folders"
+        aria-label="Search agents"
+        enterKeyHint="search"
+        className="phone-search-input"
+        // Mantine defaults sections to pointer-events:none, which made the
+        // clear button (and its 44px hit area) untappable.
+        rightSectionPointerEvents="auto"
+        rightSection={
+          query ? (
+            <UnstyledButton aria-label="clear filter" onClick={() => setQuery("")} className="phone-search-clear">
+              <Icon name="close" size="md" />
+            </UnstyledButton>
+          ) : null
+        }
+      />
+      <div className="phone-chips" role="group" aria-label="Filter agents">
+        {CHIPS.map((c) => (
+          <button key={c.id} type="button" className="phone-chip" aria-pressed={filter === c.id} onClick={() => pick(c.id)}>
+            {c.label}
+            {countOf(c.id) !== null && <span className="phone-chip__n">{countOf(c.id)}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <div>
-      <div className="phone-search-bar indie-edge-fade-top">
-        <TextInput
-          value={query}
-          onChange={(e) => setQuery(e.currentTarget.value)}
-          placeholder="Search agents, folders"
-          aria-label="Search agents"
-          enterKeyHint="search"
-          className="phone-search-input"
-          // Mantine defaults sections to pointer-events:none, which made the
-          // clear button (and its 44px hit area) untappable.
-          rightSectionPointerEvents="auto"
-          rightSection={
-            query ? (
-              <UnstyledButton aria-label="clear filter" onClick={() => setQuery("")} className="phone-search-clear">
-                <Icon name="close" size="md" />
-              </UnstyledButton>
-            ) : null
-          }
-        />
-        <div className="phone-chips" role="group" aria-label="Filter agents">
-          {CHIPS.map((c) => (
-            <button key={c.id} type="button" className="phone-chip" aria-pressed={filter === c.id} onClick={() => pick(c.id)}>
-              {c.label}
-              {countOf(c.id) !== null && <span className="phone-chip__n">{countOf(c.id)}</span>}
-            </button>
-          ))}
-        </div>
-      </div>
+      {chromeSlot ? createPortal(searchBar, chromeSlot) : searchBar}
 
       <div className="phone-list">
         {!searching && <ChiefCheckinsCard collapsible />}

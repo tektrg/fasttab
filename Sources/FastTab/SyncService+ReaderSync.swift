@@ -75,9 +75,7 @@ extension SyncService {
             defer { readerZoneCatchUpInFlight = false }
             let tokenURL = ReaderMirror.directory(supportDirectory: fastTabSupportDirectory)
                 .appendingPathComponent("zone_change_token.dat")
-            var token = (try? Data(contentsOf: tokenURL)).flatMap {
-                try? NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0)
-            }
+            var token = await Self.loadReaderZoneToken(from: tokenURL)
             var changedAny = false
             defer {
                 // Once per catch-up, not per page: Settings > Highlights reloads on each post.
@@ -87,26 +85,48 @@ extension SyncService {
                 while true {
                     let changes = try await database.recordZoneChanges(inZoneWith: SyncConstants.readerZoneID, since: token)
                     let records = changes.modificationResultsByID.values.compactMap { try? $0.get().record }
-                    await readerSync.absorb(records)
-                    readerSync.absorbDeletions(changes.deletions.map(\.recordID))
-                    listSync.absorb(records.filter { FastTabListSyncBridge.handles($0.recordType) })
-                    listSync.absorbDeletions(changes.deletions.map(\.recordID))
-                    activitySync.absorb(records.filter { ReadingActivitySyncBridge.handles($0.recordType) })
-                    token = changes.changeToken
-                    if let data = try? NSKeyedArchiver.archivedData(withRootObject: changes.changeToken, requiringSecureCoding: true) {
-                        try? data.write(to: tokenURL, options: .atomic)
+                    let deletedIDs = changes.deletions.map(\.recordID)
+                    // Nothing new (the usual poll): no bridge, store or ledger is touched on main.
+                    if !records.isEmpty || !deletedIDs.isEmpty {
+                        await readerSync.absorb(records)
+                        readerSync.absorbDeletions(deletedIDs)
+                        listSync.absorb(records.filter { FastTabListSyncBridge.handles($0.recordType) })
+                        listSync.absorbDeletions(deletedIDs)
+                        activitySync.absorb(records.filter { ReadingActivitySyncBridge.handles($0.recordType) })
                     }
+                    // Saved only after the absorb above, so a crash re-reads rather than skips.
+                    if changes.changeToken != token {
+                        await Self.saveReaderZoneToken(changes.changeToken, to: tokenURL)
+                    }
+                    token = changes.changeToken
                     changedAny = changedAny || !records.isEmpty || !changes.deletions.isEmpty
                     guard changes.moreComing else { break }
                 }
             } catch let error as CKError where error.code == .changeTokenExpired {
-                try? FileManager.default.removeItem(at: tokenURL)
+                await Task.detached(priority: .utility) { try? FileManager.default.removeItem(at: tokenURL) }.value
             } catch let error as CKError where error.code == .zoneNotFound {
                 // No reader data yet; the phone creates the zone with its first highlight.
             } catch {
                 logger.error("Reader zone catch-up failed: \(error.localizedDescription, privacy: .public)")
             }
         }
+    }
+
+    /// Token file I/O runs off main (a disk read under memory pressure can stall for seconds).
+    nonisolated static func loadReaderZoneToken(from url: URL) async -> CKServerChangeToken? {
+        await Task.detached(priority: .utility) {
+            (try? Data(contentsOf: url)).flatMap {
+                try? NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: $0)
+            }
+        }.value
+    }
+
+    nonisolated static func saveReaderZoneToken(_ token: CKServerChangeToken, to url: URL) async {
+        await Task.detached(priority: .utility) {
+            if let data = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true) {
+                try? data.write(to: url, options: .atomic)
+            }
+        }.value
     }
 
     // MARK: - FastTab List

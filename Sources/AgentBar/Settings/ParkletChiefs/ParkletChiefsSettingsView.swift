@@ -176,6 +176,14 @@ struct ParkletChiefsSettingsView: View {
             ForEach(Array(model.recent.enumerated()), id: \.offset) { _, delivery in
                 deliveryRow(delivery)
             }
+            if !model.skippedRecent.isEmpty {
+                DisclosureGroup("Skipped (\(model.skippedRecent.count))") {
+                    ForEach(Array(model.skippedRecent.enumerated()), id: \.offset) { _, delivery in
+                        deliveryRow(delivery)
+                    }
+                }
+                .help("Notes whose tag has no mapping. Map the tag and they are sent (last 3 days), or press Send.")
+            }
         }
     }
 

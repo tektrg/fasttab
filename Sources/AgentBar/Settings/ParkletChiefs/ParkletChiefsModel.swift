@@ -101,7 +101,11 @@ final class ParkletChiefsModel: ObservableObject {
     var targetOptions: [ParkletChiefMapping.Target] {
         sessions.map(\.target) + chiefs.map { .chief(name: $0.name, repo: $0.repo) }
     }
-    var recent: [ParkletChiefDelivery] { Array(server.recent.prefix(Self.recentLimit)) }
+    /// Deliveries (delivered / queued / failed), newest first. Skipped rows are kept apart
+    /// (`skippedRecent`) so a flood of unmapped tags never pushes a delivery out.
+    var recent: [ParkletChiefDelivery] { Array(server.recent.filter { $0.state != .skipped }.prefix(Self.recentLimit)) }
+    /// Notes whose tag had no (enabled) mapping, newest first; shown collapsed as "Skipped (N)".
+    var skippedRecent: [ParkletChiefDelivery] { Array(server.recent.filter { $0.state == .skipped }.prefix(Self.recentLimit)) }
     var parkletReady: Bool { server.parkletReady }
     var parkletProblem: String? { server.parkletProblem }
 

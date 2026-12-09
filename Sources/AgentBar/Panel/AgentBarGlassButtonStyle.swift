@@ -11,26 +11,68 @@ import SwiftUI
 /// Screens never pick a material themselves: `.buttonStyle(.agentBarGlass(...))` on a `Button`,
 /// `.agentBarGlass(...)` on anything else that is pressed (a `Menu` label, a shared IndieCommandBar
 /// capsule, a selection chip).
+///
+/// **Controls in one row share one height** (indie-design, owner 2026-12-09): every control is one of the
+/// `AgentBarControlSize` heights (`IndieTokens.ControlHeight`); an icon button is a circle of that height,
+/// a text button or chip a capsule of it. A row picks ONE size for all its controls.
 struct AgentBarGlassButtonStyle: ButtonStyle {
     var prominent = false
     var shape: AgentBarGlassShape = .capsule
     /// Overrides the prominent tint (e.g. `AgentBarColors.danger` while a risky press is armed).
     var tint: Color?
-    var padding = AgentBarGlassButtonStyle.textPadding
-    /// The label's size when it sets no font of its own (Focus mode's big buttons pass `largeFontSize`).
-    var fontSize: CGFloat = 13
-
-    static let largeFontSize: CGFloat = 15
-    static let largePadding = EdgeInsets(top: 7, leading: 16, bottom: 7, trailing: 16)
-    static let textPadding = EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)
-    static let smallPadding = EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 8)
-    static let iconPadding = EdgeInsets(top: 3, leading: 3, bottom: 3, trailing: 3)
+    var size: AgentBarControlSize = .regular
 
     func makeBody(configuration: Configuration) -> some View {
         AgentBarGlassButtonBody(
             label: configuration.label, isPressed: configuration.isPressed,
-            prominent: prominent, shape: shape, tint: tint, padding: padding, fontSize: fontSize
+            prominent: prominent, shape: shape, tint: tint, size: size
         )
+    }
+}
+
+/// The control heights (`IndieTokens.ControlHeight`): compact = list-row actions and detail headers,
+/// regular = card action bars and answer options, large = Focus mode.
+enum AgentBarControlSize: CaseIterable {
+    case compact, regular, large
+
+    var height: CGFloat {
+        switch self {
+        case .compact: IndieTokens.ControlHeight.compact
+        case .regular: IndieTokens.ControlHeight.regular
+        case .large: IndieTokens.ControlHeight.large
+        }
+    }
+
+    /// A text control's side padding (its height is fixed; the label is centred in it).
+    var horizontalPadding: CGFloat {
+        switch self {
+        case .compact: IndieTokens.Space.s2
+        case .regular: IndieTokens.Space.s3
+        case .large: IndieTokens.Space.s4
+        }
+    }
+
+    /// The label's size when it sets no font of its own.
+    var fontSize: CGFloat {
+        switch self {
+        case .compact: 12
+        case .regular: 13
+        case .large: 15
+        }
+    }
+}
+
+extension View {
+    /// Sizes a control to `size`: a circle/square of the height for icon controls, else a fixed-height
+    /// capsule with the size's side padding. Never taller with a bigger label: the label is one line.
+    func agentBarControlFrame(_ size: AgentBarControlSize, isIcon: Bool = false) -> some View {
+        Group {
+            if isIcon {
+                frame(width: size.height, height: size.height)
+            } else {
+                padding(.horizontal, size.horizontalPadding).frame(height: size.height)
+            }
+        }
     }
 }
 
@@ -38,22 +80,19 @@ extension ButtonStyle where Self == AgentBarGlassButtonStyle {
     /// Glass for a text button: neutral, or accent-tinted for the group's primary action.
     static func agentBarGlass(
         prominent: Bool = false, shape: AgentBarGlassShape = .capsule, tint: Color? = nil,
-        padding: EdgeInsets = AgentBarGlassButtonStyle.textPadding, fontSize: CGFloat = 13
+        size: AgentBarControlSize = .regular
     ) -> AgentBarGlassButtonStyle {
-        AgentBarGlassButtonStyle(prominent: prominent, shape: shape, tint: tint, padding: padding, fontSize: fontSize)
+        AgentBarGlassButtonStyle(prominent: prominent, shape: shape, tint: tint, size: size)
     }
 
     /// Focus mode's big buttons.
     static func agentBarGlassLarge(prominent: Bool = false, tint: Color? = nil) -> AgentBarGlassButtonStyle {
-        AgentBarGlassButtonStyle(
-            prominent: prominent, tint: tint,
-            padding: AgentBarGlassButtonStyle.largePadding, fontSize: AgentBarGlassButtonStyle.largeFontSize
-        )
+        AgentBarGlassButtonStyle(prominent: prominent, tint: tint, size: .large)
     }
 
-    /// Glass for an icon-only button: a circle around the glyph.
+    /// Glass for an icon-only button: a circle of the compact height (rows and detail headers).
     static var agentBarGlassIcon: AgentBarGlassButtonStyle {
-        AgentBarGlassButtonStyle(shape: .circle, padding: AgentBarGlassButtonStyle.iconPadding)
+        AgentBarGlassButtonStyle(shape: .circle, size: .compact)
     }
 }
 
@@ -119,15 +158,14 @@ private struct AgentBarGlassButtonBody<Label: View>: View {
     let prominent: Bool
     let shape: AgentBarGlassShape
     let tint: Color?
-    let padding: EdgeInsets
-    let fontSize: CGFloat
+    let size: AgentBarControlSize
 
     var body: some View {
         label
-            .font(.avenir(size: fontSize, weight: prominent ? .semibold : .medium))
+            .font(.avenir(size: size.fontSize, weight: prominent ? .semibold : .medium))
             .lineLimit(1)
             .foregroundStyle(prominent && isEnabled ? AgentBarGlassColors.prominentLabel.color : AgentBarGlassColors.neutralLabel.color)
-            .padding(padding)
+            .agentBarControlFrame(size, isIcon: shape == .circle)
             .contentShape(shape.shape)
             .agentBarGlass(prominent: prominent && isEnabled, shape: shape, tint: tint)
             .opacity(isEnabled ? (isPressed ? 0.8 : 1) : 0.45)

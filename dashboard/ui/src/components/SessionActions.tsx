@@ -200,7 +200,8 @@ export function SessionButtons({
 
   return (
     <span
-      className="session-actions"
+      className="session-actions ui-control-row"
+      data-density="compact"
       onClick={(e) => e.stopPropagation()}
       style={{ display: "inline-flex", gap: 4, alignItems: "center" }}
     >

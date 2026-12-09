@@ -44,7 +44,7 @@ struct DetailBackButton: View {
                 .font(.avenir(size: 12, weight: .medium))
                 .foregroundStyle(.secondary)
         }
-        .buttonStyle(.agentBarGlass(padding: AgentBarGlassButtonStyle.smallPadding))
+        .buttonStyle(.agentBarGlass(size: .compact))
         .focusable(false)
         .help("Back to the list (Esc)")
         .accessibilityLabel("Back to the list")

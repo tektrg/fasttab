@@ -48,6 +48,26 @@ struct AgentBarGlassButtonStyleTests {
         #expect(G.prominentLabel.dark == IndieAccent.cobalt.on.light)
     }
 
+    /// Controls that sit together share one height: every size is a `control.height` token, in order.
+    @Test func controlSizesAreTheSharedHeightTokens() {
+        #expect(AgentBarControlSize.compact.height == IndieTokens.ControlHeight.compact)
+        #expect(AgentBarControlSize.regular.height == IndieTokens.ControlHeight.regular)
+        #expect(AgentBarControlSize.large.height == IndieTokens.ControlHeight.large)
+        #expect(AgentBarControlSize.allCases.map(\.height) == AgentBarControlSize.allCases.map(\.height).sorted())
+        #expect(AgentBarGlassButtonStyle.agentBarGlassIcon.size == .compact)
+        #expect(AgentBarGlassButtonStyle.agentBarGlass().size == .regular)
+        #expect(AgentBarGlassButtonStyle.agentBarGlassLarge().size == .large)
+    }
+
+    /// Answer / choice options are solid: opaque token fill and border, and readable text on the fill.
+    @Test(arguments: [false, true])
+    func choiceOptionsAreSolidTokens(dark: Bool) {
+        #expect(AgentBarChoiceColors.fill == IndieTokens.Surface.raised)
+        #expect(AgentBarChoiceColors.border == IndieTokens.Border.default)
+        #expect(AgentBarChoiceColors.fill.resolved(dark: dark).alpha == 1)
+        #expect(contrast(IndieTokens.Text.primary.resolved(dark: dark), AgentBarChoiceColors.fill.resolved(dark: dark)) >= 4.5)
+    }
+
     /// Reading surfaces stay solid: the panel, cards and message field are opaque tokens, never glass.
     @Test(arguments: [false, true])
     func readingSurfacesStayOpaque(dark: Bool) {

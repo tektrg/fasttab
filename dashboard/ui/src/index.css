@@ -211,8 +211,10 @@ body.rp-resizing .rp-resize { background:var(--ask); }
 .rp-title { font-size:15px; color:var(--ink); line-height:1.35; word-break:break-word; }
 .rp-paneid { font-family:var(--mono); font-size:var(--fs-meta); color:var(--ink-3); margin-top:2px; word-break:break-all; }
 .rp-actions { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
-/* 40×40 minimum hit area, including the ⋯ menu CardMenu renders. */
-.rp-actions button, .rp-hit { min-height:40px; min-width:40px; }
+/* 40×40 minimum hit area. In .rp-actions (a .ui-control-row) the buttons draw
+   at one control height and the 40px target is an ::after (ui/controlRow.css). */
+.rp-hit { min-height:40px; min-width:40px; }
+.rp-actions .rp-hit { min-width:0; }
 
 /* Tabular figures: MEM and CTX update every couple of seconds, and
    proportional digits make the whole line twitch on each refresh. */

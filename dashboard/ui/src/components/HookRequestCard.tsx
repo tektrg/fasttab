@@ -4,6 +4,7 @@ import type { HookAnswer, HookQuestion, HookRequest, NeedsYouRow, TranscriptQues
 import { answerHookRequest } from "../api";
 import { MarkdownInline } from "./Markdown";
 import { ActionButton } from "../ui/ActionButton";
+import { ChoiceButton } from "../ui/ChoiceButton";
 import { WrapUpCard } from "./WrapUpCard";
 import { WEB_DENY } from "../quickAnswer";
 
@@ -154,6 +155,7 @@ function QuestionFields({
                 onChange={() => toggle(o.label)}
                 disabled={disabled}
                 color="green"
+                className="ui-choice-chip"
               >
                 {i + 1}. {o.label}
               </Chip>
@@ -243,20 +245,20 @@ function HookPermissionCard({ request, onToast, phone }: { request: HookRequest;
           Allow once
         </Button>
         {permission.suggestions.map((s) => (
-          <Button
+          // A saved-rule suggestion is a choice (read, then pick): solid,
+          // never glass; armed (second tap pending) = accent border.
+          <ChoiceButton
             key={s.index}
-            variant={armedSuggestion === s.index ? "filled" : "light"}
-            color="green"
+            aria-pressed={armedSuggestion === s.index}
             disabled={busy}
             onClick={() => pressSuggestion(s.index)}
-            styles={{ label: { whiteSpace: "normal" } }}
-            h="auto"
-            mih={phone ? 48 : undefined}
-            py={6}
+            style={phone ? { minHeight: 48 } : undefined}
           >
-            {armedSuggestion === s.index ? "Tap again to save: " : ""}
-            <MarkdownInline text={s.label} />
-          </Button>
+            <span>
+              {armedSuggestion === s.index ? "Tap again to save: " : ""}
+              <MarkdownInline text={s.label} />
+            </span>
+          </ChoiceButton>
         ))}
         {permission.suggestions.length ? (
           <Text size="xs" c="dimmed">

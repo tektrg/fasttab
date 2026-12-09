@@ -32,3 +32,23 @@ struct SyncEventRoutingTests {
         #expect(SyncService.shouldPublishSyncTime(previous: t0, new: t0.addingTimeInterval(-5)))
     }
 }
+
+struct ReaderQueueGateTests {
+    @Test func queuesFirstTickThenOnlyOnChangeOrRetry() {
+        let gate = ReaderQueueGate()
+        #expect(gate.shouldQueue(signature: "a"))
+        for _ in 1..<ReaderQueueGate.retryEvery { #expect(!gate.shouldQueue(signature: "a")) }
+        #expect(gate.shouldQueue(signature: "a"))
+        #expect(gate.shouldQueue(signature: "b"))
+        #expect(!gate.shouldQueue(signature: "b"))
+    }
+
+    @Test func signatureChangesWhenAFileChanges() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("comments"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let before = ReaderQueueGate.signature(of: dir)
+        try Data("x".utf8).write(to: dir.appendingPathComponent("comments/doc.jsonl"))
+        #expect(ReaderQueueGate.signature(of: dir) != before)
+    }
+}

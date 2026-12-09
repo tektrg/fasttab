@@ -227,10 +227,16 @@ final class SyncService: NSObject, ObservableObject {
         syncPollTimer?.cancel()
         let interval = Self.pollInterval(hasReceivedPush: hasReceivedCloudKitPush)
         let engine = syncEngine
+        let readerDir = ReaderMirror.directory(supportDirectory: fastTabSupportDirectory)
+        let gate = ReaderQueueGate()
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
         timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .seconds(1))
         timer.setEventHandler { @Sendable [weak self] in
             let pendingCount = engine?.state.pendingRecordZoneChanges.count
+            // Scanning every highlight, comment and list item for unsent edits ran on main
+            // each tick. Do it only when the reader files changed (agents write comments
+            // from another process) or every `ReaderQueueGate.retryEvery` ticks (retries).
+            let queueReader = gate.shouldQueue(signature: ReaderQueueGate.signature(of: readerDir))
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 Breadcrumb.note("sync poll")
@@ -239,7 +245,7 @@ final class SyncService: NSObject, ObservableObject {
                     self.publishDevice(at: now)
                 }
                 self.fetchLatestChanges()
-                self.queueReaderChanges()
+                if queueReader { self.queueReaderChanges() }
                 self.catchUpReaderZone()
                 if let pendingCount { self.setPendingChangeCount(pendingCount) }
                 self.scheduleDirectoryWrite()

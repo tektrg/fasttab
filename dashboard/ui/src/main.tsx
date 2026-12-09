@@ -9,6 +9,9 @@ import { cssVariablesResolver, theme } from "./theme";
 import "./index.css";
 // Glass controls (buttons, chips, segmented controls); surfaces stay solid.
 import "./ui/glass.css";
+// Choices (answer options) stay solid; controls in one row share one height.
+import "./ui/choice.css";
+import "./ui/controlRow.css";
 import { applyFontPref, applyFontScale } from "./fontPref";
 
 applyFontPref();

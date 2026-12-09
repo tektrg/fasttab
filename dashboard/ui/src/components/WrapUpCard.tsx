@@ -3,7 +3,7 @@ import { Badge, Group, Paper, Text } from "@mantine/core";
 import type { WrapUpQuestion } from "../types";
 import { sendMessage } from "../sessionActions";
 import { MarkdownInline } from "./Markdown";
-import { ActionButton } from "../ui/ActionButton";
+import { ChoiceButton } from "../ui/ChoiceButton";
 import { CONSENT_NOTE, mayNeedConfirming } from "../wrapUpConsent";
 
 type SendState = { status: "idle" | "sending" } | { status: "sent"; label: string } | { status: "error"; error: string };
@@ -40,18 +40,19 @@ export function WrapUpCard({
       </Group>
       <Text mb="xs" fw={600}><MarkdownInline text={question.ask} /></Text>
       {question.recap ? <Text size="xs" c="dimmed" mb="xs"><MarkdownInline text={question.recap} /></Text> : null}
-      <Group gap="xs" style={phone ? { flexDirection: "column", alignItems: "stretch" } : undefined}>
+      {/* The actions are choices (read, then pick): solid, never glass. The
+          first is the agent's recommendation: accent border. */}
+      <Group gap="xs" className="ui-control-row" style={phone ? { flexDirection: "column", alignItems: "stretch" } : undefined}>
         {question.actions.map((a, i) => (
-          <ActionButton
+          <ChoiceButton
             key={a.label}
-            variant={i === 0 ? "primary" : "secondary"}
-            size={phone ? "md" : "sm"}
+            recommended={i === 0}
             disabled={busy}
             title={a.message}
             onClick={() => send(a.label, a.message)}
           >
             {a.label}
-          </ActionButton>
+          </ChoiceButton>
         ))}
       </Group>
       {question.actions.some(mayNeedConfirming) && (

@@ -220,7 +220,8 @@ function Header({
         )}
       </div>
       {paneId && <div className="rp-paneid">{paneId}</div>}
-      <div className="rp-actions">
+      {/* One control height for the row (ui/controlRow.css): regular, 40px pointer hit area. */}
+      <div className="rp-actions ui-control-row" data-hit="40">
         {paneId && !ended && (
           <Button
             className="rp-hit"

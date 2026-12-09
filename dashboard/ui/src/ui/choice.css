@@ -9,7 +9,10 @@
    .ui-choice        one-line choice button (ChoiceButton: wrap-up actions,
                      permission rules); at least the row's control height.
    .ui-choice-chip   a Mantine Chip used as an answer option (desktop
-                     question cards); glass.css excludes it from chip glass. */
+                     question cards); glass.css excludes it from chip glass.
+   .ui-choice-chip--row  the same chip drawn FLAT (no border, no fill) because
+                     it already sits in its own box (pane question card's
+                     sunken .appr-opt, index.css) — one outline, not two. */
 .ui-choice {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   min-height: var(--control-h, var(--indie-control-height-regular)); padding: 4px var(--s3);
@@ -53,3 +56,19 @@
   :root .ui-choice-chip .mantine-Chip-label[data-checked]:not([data-disabled]):hover { border-color: var(--accent); }
 }
 :root .ui-choice-chip .mantine-Chip-label[data-disabled] { opacity: .45; }
+
+/* Flat row variant: the surrounding box (.appr-opt) owns border, hover and
+   selected tint, and the keyboard focus ring; the chip is just the row's
+   text + check, one regular control height tall, full width to click. */
+:root .ui-choice-chip--row { display: flex; width: 100%; }
+:root .ui-choice-chip--row .mantine-Chip-label,
+:root .ui-choice-chip--row .mantine-Chip-label[data-checked] {
+  display: flex; width: 100%; justify-content: flex-start;
+  min-height: var(--indie-control-height-regular); padding-inline: 0;
+  background: transparent; border-color: transparent; box-shadow: none; outline: none;
+}
+@media (hover: hover) {
+  :root .ui-choice-chip--row .mantine-Chip-label:not([data-disabled]):hover,
+  :root .ui-choice-chip--row .mantine-Chip-label[data-checked]:not([data-disabled]):hover { background: transparent; border-color: transparent; }
+}
+:root .ui-choice-chip--row .mantine-Chip-label[data-checked] { font-weight: 600; }

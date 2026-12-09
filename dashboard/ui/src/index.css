@@ -321,10 +321,19 @@ body.rp-resizing .rp-resize { background:var(--ask); }
 }
 .appr-head .appr-step { font-family: var(--sans); letter-spacing: 0.4px; }
 .appr-head .appr-title { font-family: var(--sans); overflow-wrap: anywhere; }
+/* Pane-question options: ONE outline per option — this sunken box. The chip
+   inside is a flat row (.ui-choice-chip--row, choice.css); hover / selected
+   tint the box with the accent, keyboard focus rings the box. */
 .appr-opts .appr-opt { border: 1px solid var(--hair); border-radius: var(--r-md);
-  padding: 6px 8px; background: var(--sunken); }
-.appr-opts .appr-opt-sel { border-color: var(--run); background: var(--ask-bg);
-  box-shadow: 0 0 0 1px var(--run); }
+  padding: 2px 8px 6px; background: var(--sunken);
+  transition: background-color 80ms ease-out, border-color 80ms ease-out; }
+.appr-opts .appr-opt-sel { border-color: color-mix(in srgb, var(--accent) 45%, var(--hair));
+  background: color-mix(in srgb, var(--accent) 12%, var(--sunken)); }
+@media (hover: hover) {
+  .appr-opts .appr-opt:not(.appr-opt-sel):hover { background: color-mix(in srgb, var(--accent) 6%, var(--sunken)); }
+}
+.appr-opts .appr-opt:has(.mantine-Chip-input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .appr-opts .appr-opt { transition: none; } }
 .appr-foot { font-family: var(--sans); }
 
 /* ── BeautifulUI (06) Task Rows + (05) Tool Chips — Agents table ────────

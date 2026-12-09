@@ -155,6 +155,28 @@ describe("answer and choice options stay solid", () => {
   });
 });
 
+// Pane question card (NeedsYou QuestionBox): each option sits in ONE sunken
+// box (.appr-opt); the chip inside is a flat row, so no second outline.
+describe("pane question options: one outline per option", () => {
+  const strip = (f: string) => readFileSync(join(SRC, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  test("the chip inside the box is flat (no border, no fill)", () => {
+    const tsx = readFileSync(join(SRC, "components/NeedsYou.tsx"), "utf8");
+    expect(tsx).toContain('className="ui-choice-chip ui-choice-chip--row"');
+    const rule = strip("ui/choice.css").match(/\.ui-choice-chip--row \.mantine-Chip-label\[data-checked\]\s*\{([^}]*)\}/);
+    expect(rule?.[1]).toMatch(/background:\s*transparent/);
+    expect(rule?.[1]).toMatch(/border-color:\s*transparent/);
+    expect(rule?.[1]).toMatch(/box-shadow:\s*none/);
+    expect(rule?.[1]).toMatch(/min-height:\s*var\(--indie-control-height-regular\)/);
+  });
+  test("the box owns border, accent-tinted hover/selected and the focus ring", () => {
+    const css = strip("index.css");
+    expect(css).toMatch(/\.appr-opts \.appr-opt \{[^}]*border: 1px solid var\(--hair\)[^}]*background: var\(--sunken\)/);
+    expect(css).toMatch(/\.appr-opt-sel \{[^}]*background: color-mix\(in srgb, var\(--accent\)/);
+    expect(css).toMatch(/\.appr-opt:not\(\.appr-opt-sel\):hover \{[^}]*var\(--accent\)/);
+    expect(css).toMatch(/\.appr-opt:has\(\.mantine-Chip-input:focus-visible\) \{[^}]*outline: 2px solid var\(--focus\)/);
+  });
+});
+
 // Controls in one row share one height (owner rule 2026-12-09): the row
 // height comes from the shared control-height tokens, never a magic number.
 describe("one control height per row", () => {

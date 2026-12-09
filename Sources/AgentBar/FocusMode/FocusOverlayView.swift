@@ -162,7 +162,7 @@ struct FocusOverlayView: View {
                 AgentActionRow(
                     items: actionItems(agent),
                     actionState: session.model.rowActionStates[agent.id],
-                    fontSize: 15, spacing: 8,
+                    fontSize: 15, spacing: 8, size: .large,
                     onAction: { perform($0, on: agent) }
                 )
                 .padding(.horizontal, 32)

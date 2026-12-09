@@ -17,6 +17,8 @@ struct PanelFooterView: View {
                 Image(systemName: "gearshape")
                     .font(.avenir(size: 12))
                     .foregroundStyle(.secondary)
+                    .frame(width: AgentBarControlSize.compact.height, height: AgentBarControlSize.compact.height)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .keyboardShortcut(CommandBarShellCommand.openSettings.keyboardShortcut)   // shared ⌘,

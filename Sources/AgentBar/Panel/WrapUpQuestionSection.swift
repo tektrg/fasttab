@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The question a Claude Desktop turn ended on (its wrap_up box), IN PLACE of the message card's text box
 /// (`MessageCard.pane`): the ask, the recap under it, and one button per action — a click sends that action's
-/// message (`pressWrapUpAction`). The first action is the agent's recommendation, so it is the prominent one.
+/// message (`pressWrapUpAction`). The first action is the agent's recommendation, so it gets the accent border.
+/// The actions are choices: solid (`agentBarChoice`), never glass; "Message" is a control: glass. One height.
 /// "Message" swaps the buttons for the text box (`MessageCard.showComposer`).
 struct WrapUpQuestionSection: View {
     let question: WrapUpQuestion
@@ -46,7 +47,7 @@ struct WrapUpQuestionSection: View {
 
     private func actionButton(_ action: WrapUpQuestion.Action, isRecommended: Bool) -> some View {
         Button(action.label) { onAction(action) }
-            .buttonStyle(.agentBarGlass(prominent: isRecommended))
+            .buttonStyle(.agentBarChoice(isRecommended: isRecommended))
             .disabled(!isEnabled)
             .help(action.message)
             .lineLimit(1)

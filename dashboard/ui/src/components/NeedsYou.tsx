@@ -212,7 +212,9 @@ function QuestionBox({
                 onChange={() => toggle(o.index)}
                 color="green"
                 variant={selected.includes(o.index) ? "filled" : "outline"}
-                className="ui-choice-chip"
+                // Flat row inside the sunken .appr-opt box: the box carries
+                // the border and the hover / selected tint (choice.css).
+                className="ui-choice-chip ui-choice-chip--row"
               >
                 {o.index}. {o.label}
                 {o.checked ? <> <Icon name="allow" size="xs" /></> : null}

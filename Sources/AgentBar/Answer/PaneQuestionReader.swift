@@ -137,7 +137,7 @@ enum PaneQuestionReader {
     private static let optionRowPattern = try? NSRegularExpression(
         pattern: #"^\s*(?:❯\s*)?(\d+)\.\s+(?:\[\s*([✔xX]?)\s*\]\s+)?(\S.*\S|\S)\s*$"#)  // indie-design: allow (terminal glyphs Claude Code draws)
     private static let otherLabelPattern = try? NSRegularExpression(
-        pattern: #"^\s*Type something\.?\s*$"#, options: .caseInsensitive)
+        pattern: #"^\s*Type something(?: else)?\.?\s*$"#, options: .caseInsensitive)
     private static let submitRowPattern = try? NSRegularExpression(pattern: #"^\s*(?:❯\s*)?(?:Submit|Next)\s*$"#)
 
     private static func optionRow(_ line: String) -> (index: Int, isChecked: Bool, label: String)? {
@@ -166,7 +166,8 @@ enum PaneQuestionReader {
     /// Could this block line be an option's description (`_is_desc_line`)?
     private static func isDescriptionLine(_ line: String) -> Bool {
         let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !hasTitleGlyph(line), !isReviewScreenLine(line), !isChrome(text), !hasBorderRun(text), !isFooter(text)
+        guard !text.isEmpty, !hasTitleGlyph(line), !isReviewScreenLine(line), !isChrome(text), !hasBorderRun(text), !isFooter(text),
+              !isSelectorFooter(text)
         else { return false }
         return !isExitRow(line)
     }
@@ -180,8 +181,12 @@ enum PaneQuestionReader {
         return lines[top..<bottom]
     }
 
+    /// A wrapped question's line, without the `│ ` bar Claude Code draws in front of it.
     private static func questionPart(_ line: String) -> String? {
-        let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.first == "│" || text.first == "┃" {
+            text = String(text.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         guard !text.isEmpty, !hasTitleGlyph(line), !isChrome(text), !hasBorderRun(text), !isFooter(text) else { return nil }
         return text
     }
@@ -193,6 +198,9 @@ enum PaneQuestionReader {
     }
 
     private static func cleanedTitle(_ line: String) -> String {
+        let line = askTitleLeadPattern.map {
+            $0.stringByReplacingMatches(in: line, range: NSRange(line.startIndex..., in: line), withTemplate: " ")
+        } ?? line
         let chrome = Set("─━│┃┌┐└┘├┤┬┴┼╭╮╰╯←→☐☒✔")  // indie-design: allow (terminal glyphs Claude Code draws)
         let stripped = String(line.map { chrome.contains($0) ? " " : $0 })
         return collapsed(stripped.replacingOccurrences(of: "Submit", with: " ").trimmingCharacters(in: .whitespacesAndNewlines))
@@ -217,7 +225,22 @@ enum PaneQuestionReader {
 
     // MARK: - Line shapes
 
-    private static func hasTitleGlyph(_ line: String) -> Bool { line.contains("☐") || line.contains("☒") }
+    /// The title row: `☐ Fruit` / `←  ☒ Colors  ✔ Submit  →`, or since Claude Code 2.1.339 (no glyphs)
+    /// `Ask · Plan` / `Ask  Fruit ✔   Colors   Submit` (`TITLE_GLYPH_RE`).
+    private static func hasTitleGlyph(_ line: String) -> Bool {
+        line.contains("☐") || line.contains("☒")
+            || askTitlePattern?.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil
+    }
+
+    private static let askTitlePattern = try? NSRegularExpression(pattern: #"^\s*Ask(?: · |\s{2,})\S"#)
+    private static let askTitleLeadPattern = try? NSRegularExpression(pattern: #"^\s*Ask(?:\s+·)?\s+"#)
+    /// The picker's key-hint footer (`SELECTOR_FOOTER_RE`): inside the block since 2.1.339 drew no bottom border.
+    private static let selectorFooterPattern = try? NSRegularExpression(
+        pattern: #"^\s*(Enter to select|Esc to cancel|↑/↓)"#, options: .caseInsensitive)
+
+    private static func isSelectorFooter(_ text: String) -> Bool {
+        selectorFooterPattern?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+    }
 
     private static func hasBorderRun(_ line: String) -> Bool {
         var run = 0

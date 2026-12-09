@@ -107,6 +107,13 @@ struct PaneQuestionReaderExitRowTests {
             let state = PaneQuestionReader.openPickerState(in: screen.lines)
             switch screen.expected {
             case nil:
+                // Python reads a picker parked on `❯ Next` / `❯ Submit` as no question too (its exit-row sibling,
+                // `question_cursor_on_exit`, says it is open); the state reader names that state.
+                let parkedOnExit = screen.lines.contains { line in
+                    let text = line.trimmingCharacters(in: .whitespaces)
+                    return text.hasPrefix("❯") && ["Next", "Submit"].contains(text.dropFirst().trimmingCharacters(in: .whitespaces))
+                }
+                if parkedOnExit, case .onExitRow = state { continue }
                 #expect(state == .none || state == .review, "\(screen.name)")
                 #expect(PaneQuestionReader.identity(in: screen.lines) == nil, "\(screen.name)")
             case let expected?:

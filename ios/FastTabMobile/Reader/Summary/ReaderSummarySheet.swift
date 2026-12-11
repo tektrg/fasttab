@@ -52,7 +52,7 @@ struct ReaderSummarySheet: View {
             Button { model.acceptConsent() } label: {
                 Text("Summarize").font(.headline).frame(maxWidth: .infinity).padding(.vertical, DS.Space.sm)
             }
-            .buttonStyle(.borderedProminent)
+            .dsProminentButton()
             Button("Not Now") { dismiss() }.frame(maxWidth: .infinity)
         }
     }
@@ -122,7 +122,7 @@ struct ReaderSummarySheet: View {
         VStack(alignment: .leading, spacing: DS.Space.md) {
             Label(failure.message(), systemImage: "exclamationmark.circle").font(.body)
             if failure.needsPaywall {
-                Button("See plans") { onNeedsPaywall(); dismiss() }.buttonStyle(.borderedProminent)
+                Button("See plans") { onNeedsPaywall(); dismiss() }.dsProminentButton()
             } else if failure.canRetry {
                 Button("Try Again") { model.retry() }.buttonStyle(.bordered)
             }

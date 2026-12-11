@@ -4,7 +4,7 @@ import SwiftUI
 enum StatsStyle {
     /// Series colors in order: largest topic first. The last slot is always "Other".
     static let topicColors: [Color] = [DS.Tint.action, DS.Tint.emerging, DS.Tint.recent, DS.Tint.bookmark]
-    static let otherTopicColor = Color.secondary.opacity(0.45)
+    static let otherTopicColor = DS.Palette.chartOther
     static let chartHeight: CGFloat = 120
     static let compactChartHeight: CGFloat = 64
 

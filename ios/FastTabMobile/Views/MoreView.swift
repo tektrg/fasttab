@@ -130,7 +130,7 @@ public struct MoreView: View {
                                     .font(DS.Font.tag.monospacedDigit())
                                     .padding(.horizontal, DS.Space.sm)
                                     .padding(.vertical, 3)
-                                    .foregroundColor(.white)
+                                    .foregroundStyle(DS.Tint.onAction)
                                     .background(DS.Tint.action, in: Capsule())
                             }
                         }

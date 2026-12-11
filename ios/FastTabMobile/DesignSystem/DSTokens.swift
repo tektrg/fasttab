@@ -55,6 +55,8 @@ public enum DS {
         public static let controlEdge = IndieLook.pick(IndieTokens.Border.default.color, legacy: DSLegacy.primary.opacity(0.15))
         /// Ring around the selected swatch / option.
         public static let selectionRing = IndieLook.pick(IndieTokens.Border.strong.color, legacy: DSLegacy.primary)
+        /// "Other" slice of a chart: quiet, never a category hue.
+        public static let chartOther = IndieLook.pick(IndieTokens.Text.faint.color, legacy: DSLegacy.secondary.opacity(0.45))
         /// Track behind a progress ring or bar.
         public static let progressTrack = IndieLook.pick(IndieTokens.Border.default.color, legacy: DSLegacy.secondary.opacity(0.25))
         public static let progressBarTrack = IndieLook.pick(IndieTokens.Border.subtle.color, legacy: Color.black.opacity(0.15)) // indie-design: allow (1.0.0 value)
@@ -78,6 +80,8 @@ public enum DS {
     public enum Style {
         public static let primary = IndieLook.pick(AnyShapeStyle(IndieTokens.Text.primary.color), legacy: AnyShapeStyle(HierarchicalShapeStyle.primary))
         public static let secondary = IndieLook.pick(AnyShapeStyle(IndieTokens.Text.secondary.color), legacy: AnyShapeStyle(HierarchicalShapeStyle.secondary))
+        /// Edge of an unselected choice option (plan picker): options are content, solid + border.
+        public static let optionEdge = IndieLook.pick(AnyShapeStyle(IndieTokens.Border.default.color), legacy: AnyShapeStyle(HierarchicalShapeStyle.quaternary))
         public static let tertiary = IndieLook.pick(AnyShapeStyle(IndieTokens.Text.muted.color), legacy: AnyShapeStyle(HierarchicalShapeStyle.tertiary))
     }
 
@@ -224,6 +228,8 @@ public enum DS {
         public static let inline: CGFloat = 28
         /// Hero icon of a full-screen empty state.
         public static let hero: CGFloat = 44
+        /// Feature icon at the top of a paywall.
+        public static let paywall: CGFloat = 48
         /// Small leading glyph inside a chip or pill.
         public static let chip: CGFloat = 13
         /// Close / clear glyph at the end of a floating bar.

@@ -52,7 +52,7 @@ struct NaturalVoicePaywallView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: DS.Space.sm) {
             Image(systemName: feature == .readerSummary ? "sparkles" : "waveform.circle.fill")
-                .font(.system(size: 48))
+                .font(.system(size: DS.IconSize.paywall))
                 .foregroundStyle(.tint)
             Text(feature == .readerSummary ? "AI Summary" : "Natural Voice")
                 .font(.largeTitle.bold())
@@ -88,7 +88,7 @@ struct NaturalVoicePaywallView: View {
         return Button { selected = id } label: {
             HStack {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : DS.Style.secondary)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: DS.Space.sm) {
                         Text(title).font(.headline)
@@ -103,7 +103,7 @@ struct NaturalVoicePaywallView: View {
             }
             .padding(DS.Space.md)
             .background(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                .stroke(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), lineWidth: isSelected ? 2 : 1))
+                .stroke(isSelected ? AnyShapeStyle(.tint) : DS.Style.optionEdge, lineWidth: isSelected ? 2 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -145,7 +145,7 @@ struct NaturalVoicePaywallView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, DS.Space.sm)
             }
-            .buttonStyle(.borderedProminent)
+            .dsProminentButton()
             .disabled(isWorking || !pricing.canBuy(selected))
         } else {
             VStack(alignment: .leading, spacing: DS.Space.sm) {
@@ -158,7 +158,7 @@ struct NaturalVoicePaywallView: View {
             }
         }
         if let message {
-            Text(message).font(.footnote).foregroundStyle(.red)
+            Text(message).font(.footnote).foregroundStyle(DS.Tint.destructive)
         }
     }
 

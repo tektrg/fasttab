@@ -76,8 +76,10 @@ def load_config(path=None):
             raw = {}
     roots = raw.get("projectRoots") or DEFAULT_PROJECT_ROOTS
     roots = [os.path.expanduser(str(r)) for r in roots if r]
-    if not roots:
-        roots = DEFAULT_PROJECT_ROOTS
+    # A root that no longer exists (SideApp was removed) would be every local
+    # herdr call's cwd and break the whole feed with ENOENT. Drop it; with no
+    # root left, LOCAL_REPO_ROOT falls back to DASHBOARD_HOME.
+    roots = [r for r in roots if os.path.isdir(r)]
     return {
         "machines": raw.get("machines") if isinstance(raw.get("machines"), dict) else {},
         "projectRoots": roots,

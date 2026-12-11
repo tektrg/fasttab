@@ -29,7 +29,6 @@ struct CompactPanelTests {
         let model = AgentPanelModel(
             store: FrecencyStore(defaults: defaults),
             triageStore: TriageStore(defaults: defaults),
-            routedNoteStore: RoutedNoteStore(defaults: defaults),
             message: message,
             directSendRetryDelays: [0.01, 0.01],
             loadPeekMessage: { _ in SessionContext(latestMessage: "Done.", planFile: nil) },

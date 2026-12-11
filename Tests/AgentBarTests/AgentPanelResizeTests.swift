@@ -92,15 +92,10 @@ struct AgentPanelResizeTests {
 
     @Test func theDefaultSizeIsTodaysPanel() {
         #expect(AgentPanelResize.searchCharactersPerLine(width: AgentPanelMetrics.width) == 46)
-        let few = F.presentation(F.snapshot([F.agent("a"), F.agent("b")]))
-        #expect(AgentPanelMetrics.height(for: few, width: AgentPanelMetrics.width) == AgentPanelMetrics.height(for: few))
     }
 
-    /// Narrower panel: row text and the search box wrap onto more lines, and the window counts them.
-    @Test func aNarrowPanelReservesRoomForMoreWrappedLines() {
-        let recap = String(repeating: "the agent is still working through the backlog ", count: 8)
-        let rows = F.presentation(F.snapshot([F.agent("a", statusText: recap)]))
-        #expect(AgentPanelMetrics.height(for: rows, width: AgentPanelResize.minWidth) > AgentPanelMetrics.height(for: rows, width: 1400))
+    /// Narrower panel: the search box wraps onto more lines, and the window counts them.
+    @Test func aNarrowPanelReservesRoomForMoreWrappedSearchLines() {
         let query = String(repeating: "x", count: 60)
         #expect(AgentPanelMetrics.searchFieldLineCount(for: query, width: AgentPanelResize.minWidth)
             > AgentPanelMetrics.searchFieldLineCount(for: query, width: 1200))

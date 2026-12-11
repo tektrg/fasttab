@@ -3,7 +3,7 @@ import Testing
 @testable import AgentBar
 
 /// Shift+Return routing as `AgentPanelModel` drives it: candidate building, the confirm-first /
-/// send-immediately settings, Esc, and the sticky row note — against fake Jev and dashboard
+/// send-immediately settings and Esc — against fake Jev and dashboard
 /// sources. Nothing here touches a real network or Keychain.
 @MainActor
 struct RoutingPanelModelTests {
@@ -32,7 +32,6 @@ struct RoutingPanelModelTests {
         let model = AgentPanelModel(
             store: FrecencyStore(defaults: defaults),
             triageStore: TriageStore(defaults: defaults),
-            routedNoteStore: RoutedNoteStore(defaults: defaults),
             now: { F.now }
         )
         let source = MessageFakeSource()
@@ -290,45 +289,6 @@ struct RoutingPanelModelTests {
         #expect(rig.source.sent.isEmpty)
     }
 
-    // MARK: - Sticky row note
-
-    @Test func aConfirmedSendLeavesANoteOnTheReceivingRowUntilCleared() async {
-        let rig = makeRig(afterRouting: .sendImmediately)
-        rig.client.outcome = .picked(agentID: "w", confidence: 0.9)
-        rig.model.query = "fix the login timeout"
-        rig.model.startRouting()
-        await rig.source.waitForRequests(1)
-        rig.source.reply(.sent(queued: false))
-        await waitUntil { !rig.model.routedNotes(for: "w").isEmpty }
-        #expect(rig.model.routedNotes(for: "w").first?.text == "fix the login timeout")
-        let noteID = rig.model.routedNotes(for: "w").first!.id
-        rig.model.clearRoutedNote(noteID, for: "w")
-        #expect(rig.model.routedNotes(for: "w").isEmpty)
-    }
-
-    @Test func aFailedSendLeavesNoNote() async {
-        let rig = makeRig(afterRouting: .sendImmediately)
-        rig.client.outcome = .picked(agentID: "w", confidence: 0.9)
-        rig.model.query = "fix the login timeout"
-        rig.model.startRouting()
-        await rig.source.waitForRequests(1)
-        rig.source.reply(.failed("busy"))
-        try? await Task.sleep(for: .milliseconds(50))
-        #expect(rig.model.routedNotes(for: "w").isEmpty)
-    }
-
-    @Test func aNoteIsDroppedWhenItsAgentLeavesTheFeedEntirely() async {
-        let rig = makeRig(afterRouting: .sendImmediately)
-        rig.client.outcome = .picked(agentID: "w", confidence: 0.9)
-        rig.model.query = "fix the login timeout"
-        rig.model.startRouting()
-        await rig.source.waitForRequests(1)
-        rig.source.reply(.sent(queued: false))
-        await waitUntil { !rig.model.routedNotes(for: "w").isEmpty }
-        rig.model.receive(F.snapshot([]))   // the agent is gone from the feed entirely
-        #expect(rig.model.routedNotes(for: "w").isEmpty)
-    }
-
     // MARK: - Epoch race: walking away from a route must never let a stale reply hijack a later one
 
     /// A `JevRoutingClient` whose calls stay pending until the test resolves them, in call order —
@@ -368,7 +328,6 @@ struct RoutingPanelModelTests {
         let model = AgentPanelModel(
             store: FrecencyStore(defaults: defaults),
             triageStore: TriageStore(defaults: defaults),
-            routedNoteStore: RoutedNoteStore(defaults: defaults),
             now: { F.now }
         )
         let source = MessageFakeSource()
@@ -420,7 +379,6 @@ struct RoutingPanelModelTests {
         let model = AgentPanelModel(
             store: FrecencyStore(defaults: defaults),
             triageStore: TriageStore(defaults: defaults),
-            routedNoteStore: RoutedNoteStore(defaults: defaults),
             now: { F.now }
         )
         let source = MessageFakeSource()

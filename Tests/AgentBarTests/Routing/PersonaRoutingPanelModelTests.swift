@@ -22,7 +22,6 @@ struct PersonaRoutingPanelModelTests {
         let model = AgentPanelModel(
             store: FrecencyStore(defaults: defaults),
             triageStore: TriageStore(defaults: defaults),
-            routedNoteStore: RoutedNoteStore(defaults: defaults),
             now: { F.now }
         )
         let source = MessageFakeSource()

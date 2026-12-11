@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The pin glyph after a pinned agent's name (its Pinned row and its own row). `pin.fill` means a pinned
-/// agent only; a Parklet note routed to a session shows a tray (`RoutedNoteBadgeView`).
+/// agent only.
 struct PinGlyph: View {
     var body: some View {
         Image(systemName: "pin.fill")
@@ -27,14 +27,12 @@ struct PinnedOffRowView: View {
                 Circle()
                     .fill(AgentBarColors.ended)
                     .frame(width: 9, height: 9)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
-                        Text(name)
-                            .font(.avenir(size: 14, weight: .semibold))
-                            .lineLimit(1)
-                        PinGlyph()
-                    }
-                    Text(AgentPins.notRunningText(entry.pin))
+                HStack(spacing: 8) {
+                    Text(name)
+                        .font(.avenir(size: 14, weight: .semibold))
+                        .lineLimit(1)
+                    PinGlyph()
+                    Text(AgentPins.notRunningText(entry.pin))   // where the project name sits on a live row
                         .font(.avenir(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -49,8 +47,7 @@ struct PinnedOffRowView: View {
             .accessibilityLabel("Unpin \(name)")
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 3)
-        .frame(minHeight: AgentPanelMetrics.rowHeight)
+        .frame(height: AgentPanelMetrics.rowHeight)
         .padding(.horizontal, 10)
         .contentShape(Rectangle())
     }

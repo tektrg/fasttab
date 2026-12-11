@@ -379,8 +379,7 @@ final class AgentPanelController {
             showsPageStrip: !isComposing && model.showsPageStrip,
             fitsContent: listSettings.fitsContent && !resizesVertically,
             commandRowCount: model.commandRows.count,
-            isDetail: AgentPanelChrome.isDetail(isCardOpen: isCardOpen, isPeeking: isPeeking, isEditingView: model.pages.editor != nil),
-            width: model.panelWidth
+            isDetail: AgentPanelChrome.isDetail(isCardOpen: isCardOpen, isPeeking: isPeeking, isEditingView: model.pages.editor != nil)
         )
         guard setsFrame else { return height }
         let size = CGSize(width: model.panelWidth, height: height)

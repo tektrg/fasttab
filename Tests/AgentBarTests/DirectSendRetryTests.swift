@@ -28,7 +28,6 @@ struct DirectSendRetryTests {
         let model = AgentPanelModel(
             store: FrecencyStore(defaults: defaults),
             triageStore: TriageStore(defaults: defaults),
-            routedNoteStore: RoutedNoteStore(defaults: defaults),
             directSendRetryDelays: retryDelays,
             now: { F.now }
         )

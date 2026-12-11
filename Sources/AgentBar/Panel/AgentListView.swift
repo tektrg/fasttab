@@ -65,13 +65,11 @@ struct AgentListView: View {
                 sentLabel: model.sentLabel(for: agent),
                 highlightedButton: isSelected ? model.highlightedButton : nil,
                 isCopied: model.copier.copiedAgentID == agent.id,
-                routedNotes: model.routedNotes(for: agent.id),
                 treeMenuItems: TreeRowActions.menuItems(forAgentID: agent.id, tree: model.treeModel.tree),
                 reportTargets: model.treeModel.tree?.reportTargets(for: agent.id) ?? ([], []),
                 onPress: { model.press($0, on: agent.id) },
                 onReportTo: { model.reportTo($0, from: agent.id) },
                 onCopy: { model.copyIdentity(of: agent) },
-                onClearRoutedNote: { model.clearRoutedNote($0, for: agent.id) },
                 chiefCheckIn: isChiefRow(nesting) ? model.treeModel.tree?.node(withID: agent.id)?.checkIn : nil,
                 onChiefCheckInChange: { pace, sleep in
                     guard let key = model.treeModel.tree?.node(withID: agent.id)?.checkIn?.chiefKey else { return }

@@ -37,7 +37,6 @@ struct NewWorkerModeTests {
         let model = AgentPanelModel(
             store: FrecencyStore(defaults: defaults),
             triageStore: TriageStore(defaults: defaults),
-            routedNoteStore: RoutedNoteStore(defaults: defaults),
             now: { F.now }
         )
         model.statusSource = MessageFakeSource()

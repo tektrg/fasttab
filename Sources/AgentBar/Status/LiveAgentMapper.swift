@@ -3,7 +3,7 @@ import Foundation
 /// Maps the dashboard's live agent rows into `AgentSnapshot`s, each in the section the dashboard filed it in
 /// (`section`, its one needs-you rule `needs_you_sections.py`, shared with the web app). Nothing is re-decided here.
 enum LiveAgentMapper {
-    /// Safety cap only: the row wraps the status line in full, so this just bounds a runaway screen line.
+    /// Safety cap only: the detail screens show the status line in full, so this just bounds a runaway screen line.
     static let statusTextMaxLength = 600
     static let promptExcerptMaxLength = 300
 

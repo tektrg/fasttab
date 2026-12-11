@@ -178,7 +178,6 @@ struct SleepingOpenInClaudeTests {
         let model = AgentPanelModel(
             store: FrecencyStore(defaults: defaults),
             triageStore: TriageStore(defaults: defaults),
-            routedNoteStore: RoutedNoteStore(defaults: defaults),
             now: { Date(timeIntervalSince1970: S.serverNow) }
         )
         var activated: [AgentSnapshot] = []

@@ -1,8 +1,10 @@
 import SwiftUI
 import IndieCommandBar
 
-/// One agent row. The selected row (hover or keyboard) reveals its buttons in
-/// place of the age; a row waiting for a confirming press shows why, in red.
+/// One agent row, one line: the status dot, the name and its badges. The status text itself is not
+/// drawn (owner call 2026-12-11) — it is the row's tooltip and shows in the detail screens. The
+/// selected row (hover or keyboard) reveals its buttons in place of the age; a row waiting for a
+/// confirming press shows why, in red, before them.
 struct AgentRowView: View {
     let agent: AgentSnapshot
     /// Where this row sits within its status section (`.flat` while searching, or before the tree
@@ -20,8 +22,6 @@ struct AgentRowView: View {
     var highlightedButton: RowButton?
     /// This row's details were just copied (its copy icon shows a check).
     var isCopied = false
-    /// What Shift+Return routing has sent this agent, newest first; only the user clears one.
-    var routedNotes: [RoutedNote] = []
     /// "Report to…"/"Stop reporting" for this row (`TreeRowActions`), merged into the ⋯ menu
     /// alongside Done/Close pane/Compact/Clear.
     var treeMenuItems: [RowButtonSpec] = []
@@ -29,7 +29,6 @@ struct AgentRowView: View {
     var onPress: (RowButton) -> Void = { _ in }
     var onReportTo: (String) -> Void = { _ in }
     var onCopy: () -> Void = {}
-    var onClearRoutedNote: (UUID) -> Void = { _ in }
     /// A Desktop chief's check-in timer (chief rows only) and where its pace / sleep changes go.
     var chiefCheckIn: ChiefCheckIn?
     var onChiefCheckInChange: (ChiefCheckInPace?, Bool?) -> Void = { _, _ in }
@@ -39,19 +38,16 @@ struct AgentRowView: View {
             Circle()
                 .fill(agent.section.dotColor)
                 .frame(width: 9, height: 9)
-            VStack(alignment: .leading, spacing: 3) {
-                titleLine
-                detailLine
-            }
+            titleLine
         }
         .padding(.leading, indent)
         .padding(.horizontal, 12)
-        .padding(.vertical, 3)
-        .frame(minHeight: AgentPanelMetrics.rowHeight)   // grows with a wrapped status line
+        .frame(height: AgentPanelMetrics.rowHeight)   // one line: every row the same height
         .commandBarRowHighlight(isSelected: isSelected)   // the shared selected-row look
         .padding(.horizontal, 10)
         .opacity(dimming)
         .contentShape(Rectangle())
+        .help(statusTooltip)
     }
 
     /// Only a worker nested under its chief indents — a chief and every loose row (including
@@ -76,7 +72,18 @@ struct AgentRowView: View {
             if let hostBadge = agent.host.badgeText { MachineBadgeView(text: hostBadge) }
             accountTags
             nestingDecorations
+            if agent.hasUnpushedCommits {
+                UnpushedBadgeView(detail: agent.unpushedText)
+            }
             Spacer(minLength: 8)
+            if let confirmPrompt {
+                Text(confirmPrompt)
+                    .font(.avenir(size: 12))
+                    .foregroundStyle(AgentBarColors.danger)
+                    .lineLimit(1)
+                    .truncationMode(.head)   // the "Confirm?" at the end is the part that must show
+                    .layoutPriority(1)
+            }
             if let sendingLabel {
                 sendingIndicator(sendingLabel)
             } else if let sentLabel {
@@ -88,7 +95,7 @@ struct AgentRowView: View {
                 }
                 if showsButtons {
                     buttonStrip
-                } else if agent.section != .sleeping {   // a sleeping row says its age in the status line
+                } else {
                     AgentAgeView(agent: agent, fetchedAt: fetchedAt, now: now)
                 }
             }
@@ -236,33 +243,15 @@ struct AgentRowView: View {
         }
     }
 
-    private var detailLine: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text(detailText)
-                .font(.avenir(size: 12))
-                .foregroundStyle(isConfirming ? AgentBarColors.danger : .secondary)
-                .fixedSize(horizontal: false, vertical: true)   // wraps, never cut with an ellipsis
-            Spacer(minLength: 8)
-            if !routedNotes.isEmpty {
-                RoutedNoteBadgeView(notes: routedNotes, onClear: onClearRoutedNote)
-            }
-            if agent.hasUnpushedCommits {
-                UnpushedBadgeView(detail: agent.unpushedText)
-            }
-        }
+    /// The stake and "Confirm?" while a press awaits its second press; nil otherwise.
+    private var confirmPrompt: String? {
+        guard case .confirming(let button, let reason)? = actionState, let kind = button.sessionAction else { return nil }
+        return RowActionText.confirmPrompt(kind: kind, reason: reason)
     }
 
-    private var isConfirming: Bool {
-        if case .confirming? = actionState { return true }
-        return false
-    }
-
-    /// The status line, or the stake and "Confirm?" while a press awaits its second press, or (a
-    /// Parent-gone row) who it used to report to — the tree view's own wording.
-    private var detailText: String {
-        if case .confirming(let button, let reason)? = actionState, let kind = button.sessionAction {
-            return RowActionText.confirmPrompt(kind: kind, reason: reason)
-        }
+    /// Hover text: the status line the row no longer draws, plus (a Parent-gone row) who it used to
+    /// report to — the tree view's own wording.
+    private var statusTooltip: String {
         if case .loose(let lostParentLabel?, _) = nesting {
             return "\(agent.statusText) · was reporting to \(lostParentLabel)"
         }

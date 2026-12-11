@@ -30,10 +30,6 @@ final class MessageCardModel: ObservableObject {
     var consumeEscape: () -> Bool = { false }
     /// The card's text field lost the keyboard: the host gives it back to the search field.
     var onReleaseKeyboard: () -> Void = {}
-    /// A `sendDirect` message actually reached the agent (Shift+Return routing, never a card
-    /// send): the host records it as a row note. Not called for a failed/uncertain/needing-confirmation
-    /// outcome — only a confirmed `.sent`.
-    var onSentDirect: (_ agentID: String, _ text: String) -> Void = { _, _ in }
     /// Every `sendDirect` outcome (never a card send), so the host can drive its own retry —
     /// `sendDirect` only reports whether an attempt *started*, not how it landed.
     var onDirectSendOutcome: (_ agentID: String, _ label: String, _ text: String, _ outcome: MessageSendOutcome) -> Void = { _, _, _, _ in }
@@ -169,7 +165,7 @@ final class MessageCardModel: ObservableObject {
         self.card = card
         inFlight.insert(card.agentID)
         objectWillChange.send()
-        let request = Request(agentID: card.agentID, label: card.label, route: card.route, rowId: card.rowId, text: text, confirmed: confirmed, notesOnSend: false, images: isWrapUpAnswer ? [] : card.images, isWrapUpAnswer: isWrapUpAnswer)
+        let request = Request(agentID: card.agentID, label: card.label, route: card.route, rowId: card.rowId, text: text, confirmed: confirmed, isDirect: false, images: isWrapUpAnswer ? [] : card.images, isWrapUpAnswer: isWrapUpAnswer)
         let epoch = epoch
         Task { [weak self] in
             let outcome = await Self.deliver(request, via: statusSource)
@@ -188,8 +184,7 @@ final class MessageCardModel: ObservableObject {
     /// Sends `text` straight to `agent`, with no card ever opened (Shift+Return routing, Tab-tag
     /// compose). Same pre-send pane guard, one-flight-per-agent tracking, and row spinner/"Message
     /// sent" label as `pressSend()` — `finishSend` already treats "no card open for this agent" as
-    /// the normal case (every outcome reaches `onNotice` instead of a card). A confirmed `.sent`
-    /// also calls `onSentDirect`, so the row can hold on to what it received. False when the row
+    /// the normal case (every outcome reaches `onDirectSendOutcome` instead of a card). False when the row
     /// cannot take a message right now (same eligibility as `open(_:)`, but never opens anything).
     ///
     /// Always sent `confirmed: true`: unlike the card, there is no UI here to show a "the agent is
@@ -204,7 +199,7 @@ final class MessageCardModel: ObservableObject {
         else { return false }
         inFlight.insert(agent.id)
         objectWillChange.send()
-        let request = Request(agentID: agent.id, label: agent.label, route: route, rowId: rowId, text: text, confirmed: true, notesOnSend: true)
+        let request = Request(agentID: agent.id, label: agent.label, route: route, rowId: rowId, text: text, confirmed: true, isDirect: true)
         let epoch = epoch
         Task { [weak self] in
             let outcome = await Self.deliver(request, via: statusSource)
@@ -349,8 +344,8 @@ final class MessageCardModel: ObservableObject {
         let rowId: String
         let text: String
         let confirmed: Bool
-        /// True only for a `sendDirect` request: on `.sent`, `finishSend` calls `onSentDirect`.
-        let notesOnSend: Bool
+        /// True only for a `sendDirect` request: `finishSend` reports its outcome via `onDirectSendOutcome`.
+        let isDirect: Bool
         /// Card sends only: uploaded right before the message, after the pane check.
         var images: [MessageImage] = []
         /// A wrap_up button press (`pressWrapUpAction`): sent with `sendWrapUpAnswer`, never with images.
@@ -416,35 +411,34 @@ final class MessageCardModel: ObservableObject {
         case .sent(let queued):
             sentLabels[request.agentID] = (queued ? "Message queued" : "Message sent", now().addingTimeInterval(sentLabelSeconds))
             scheduleRefresh(after: sentLabelSeconds)
-            if request.notesOnSend { onSentDirect(request.agentID, request.text) }
             if showing != nil { close() }
             showing = nil
         case .needsConfirmation:
             showing?.stopSendingNeedingConfirmation()
-            if showing == nil, !request.notesOnSend {
+            if showing == nil, !request.isDirect {
                 onNotice("Message to \(request.label) not sent: the agent is mid-turn. Open Message again to queue it.")
             }
         case .failed(let reason):
             showing?.stopSending(error: reason)
-            if showing == nil, !request.notesOnSend {
+            if showing == nil, !request.isDirect {
                 onNotice("Message to \(request.label) not sent: \(reason)")
             }
         case .uncertain(let reason):
             showing?.stopSendingUncertain(reason)
-            if showing == nil, !request.notesOnSend {
+            if showing == nil, !request.isDirect {
                 onNotice("Message to \(request.label): \(reason)")
             }
         case .compactRunning:
             // Nothing was typed; the card keeps the draft to send once the compact is over.
             showing?.stopSending(error: MessageSendOutcome.compactRunningWords)
-            if showing == nil, !request.notesOnSend {
+            if showing == nil, !request.isDirect {
                 onNotice(MessageSendOutcome.compactRunningWords)
             }
         }
         // Headless sends report every outcome to the caller instead — it owns the retry policy
         // (see `onDirectSendOutcome`'s doc comment) and, unlike a card send, there is never a
         // `showing` card here for it to fall back to notifying through.
-        if request.notesOnSend {
+        if request.isDirect {
             onDirectSendOutcome(request.agentID, request.label, request.text, outcome)
         }
         if let showing { card = showing }

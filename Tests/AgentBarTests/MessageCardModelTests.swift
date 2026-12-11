@@ -121,12 +121,6 @@ struct MessageCardModelTests {
 
     @Test func sendDirectNeverOpensACardAndReachesTheRowAsSentOnSuccess() async {
         let rig = makeRig()
-        var sentAgentIDs: [String] = []
-        var sentTexts: [String] = []
-        rig.model.onSentDirect = { agentID, text in
-            sentAgentIDs.append(agentID)
-            sentTexts.append(text)
-        }
         #expect(rig.model.sendDirect(to: agent(), text: "fix the login timeout"))
         #expect(!rig.model.isOpen)   // no card, ever
         #expect(rig.model.sendingLabel(for: agent()) == "Sending message…")
@@ -135,23 +129,23 @@ struct MessageCardModelTests {
         rig.source.reply(.sent(queued: false))
         await waitUntil { rig.model.sendingLabel(for: agent()) == nil }
         #expect(rig.model.sentLabel(for: agent()) == "Message sent")
-        #expect(sentAgentIDs == ["a"])
-        #expect(sentTexts == ["fix the login timeout"])
+        await waitUntil { !rig.recorder.directOutcomes.isEmpty }
+        #expect(rig.recorder.directOutcomes.map(\.agentID) == ["a"])
+        #expect(rig.recorder.directOutcomes[0].outcome == .sent(queued: false))
     }
 
     /// `sendDirect` has no UI to show a confirm step, so it always sends `confirmed: true`: a busy
     /// agent must just queue the message on the first attempt, not dead-end asking to try again.
     @Test func sendDirectToABusyAgentQueuesInsteadOfFailing() async {
         let rig = makeRig()
-        var sentAgentIDs: [String] = []
-        rig.model.onSentDirect = { agentID, _ in sentAgentIDs.append(agentID) }
         #expect(rig.model.sendDirect(to: agent(), text: "keep going"))
         await rig.source.waitForRequests(1)
         #expect(rig.source.sent == [.init(rowId: "a", text: "keep going", confirmed: true)])
         rig.source.reply(.sent(queued: true))   // the dashboard queues it behind the agent's current turn
         await waitUntil { rig.model.sendingLabel(for: agent()) == nil }
         #expect(rig.model.sentLabel(for: agent()) == "Message queued")
-        #expect(sentAgentIDs == ["a"])
+        await waitUntil { !rig.recorder.directOutcomes.isEmpty }
+        #expect(rig.recorder.directOutcomes[0].outcome == .sent(queued: true))
         #expect(rig.recorder.notices.isEmpty)   // no "not sent, try again" dead end
     }
 
@@ -165,15 +159,12 @@ struct MessageCardModelTests {
     /// would race a caller that wants to retry it first (`AgentPanelModel.sendDirectMessage`, the
     /// real app's retry queue). It reports every outcome via `onDirectSendOutcome` instead and
     /// leaves the decision to the caller.
-    @Test func aFailedSendDirectNeverCallsOnSentDirectAndReportsTheOutcome() async {
+    @Test func aFailedSendDirectReportsTheOutcomeWithNoNotice() async {
         let rig = makeRig()
-        var calls = 0
-        rig.model.onSentDirect = { _, _ in calls += 1 }
         #expect(rig.model.sendDirect(to: agent(), text: "hi"))
         await rig.source.waitForRequests(1)
         rig.source.reply(.failed("busy"))
         await waitUntil { !rig.recorder.directOutcomes.isEmpty }
-        #expect(calls == 0)
         #expect(rig.recorder.notices.isEmpty)
         #expect(rig.recorder.directOutcomes.count == 1)
         #expect(rig.recorder.directOutcomes[0].agentID == "a")
@@ -184,12 +175,9 @@ struct MessageCardModelTests {
         let rig = makeRig()
         let rule = String(repeating: "─", count: 90)
         rig.source.screen = .screen(lines: [rule, "  ☐ Persist", "  Which one?", "  ❯ 1. A", "    2. B", "    3. Type something.", rule, "  Enter to select"], readAt: F.now)
-        var calls = 0
-        rig.model.onSentDirect = { _, _ in calls += 1 }
         #expect(rig.model.sendDirect(to: agent(), text: "hi"))
         await waitUntil { !rig.recorder.directOutcomes.isEmpty }
         #expect(rig.source.sent.isEmpty)
-        #expect(calls == 0)
         #expect(rig.recorder.notices.isEmpty)   // reported via onDirectSendOutcome, not a notice, same as any other failed headless send
         #expect(rig.recorder.directOutcomes[0].outcome == .failed(MessageCard.waitingOnYouText))
     }

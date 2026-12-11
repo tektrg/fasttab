@@ -777,42 +777,6 @@ final class AgentPanelModel: ObservableObject {
         taggedAgentLastKnownLabel = agent.label
     }
 
-    // MARK: - Routed notes (what a routed send left on the receiving row)
-
-    /// Newest first. Only the user clears one (`clearRoutedNote`); nothing here expires on its own.
-    @Published private(set) var routedNotesByAgentID: [String: [RoutedNote]] = [:]
-
-    /// The notes still on `agentID`'s row, newest first.
-    func routedNotes(for agentID: String) -> [RoutedNote] {
-        routedNotesByAgentID[agentID] ?? []
-    }
-
-    private func recordRoutedNote(agentID: String, text: String) {
-        var notes = routedNotesByAgentID[agentID] ?? []
-        notes.insert(RoutedNote(id: UUID(), text: text, sentAt: now()), at: 0)
-        routedNotesByAgentID[agentID] = notes
-        routedNoteStore.save(routedNotesByAgentID)
-    }
-
-    /// ✕ on a note: the only way one goes away.
-    func clearRoutedNote(_ noteID: UUID, for agentID: String) {
-        guard var notes = routedNotesByAgentID[agentID] else { return }
-        notes.removeAll { $0.id == noteID }
-        if notes.isEmpty { routedNotesByAgentID.removeValue(forKey: agentID) } else { routedNotesByAgentID[agentID] = notes }
-        routedNoteStore.save(routedNotesByAgentID)
-    }
-
-    /// An agent gone from the feed entirely (not merely `.ended`, which can still show briefly)
-    /// takes its notes with it — there is no row left to show them on. A dead feed reports no
-    /// agents at all, so it must never read as "everyone left" and wipe every note.
-    private func pruneRoutedNotes(keeping agents: [AgentSnapshot]) {
-        let liveIDs = Set(agents.map(\.id))
-        let staleIDs = routedNotesByAgentID.keys.filter { !liveIDs.contains($0) }
-        guard !staleIDs.isEmpty else { return }
-        for id in staleIDs { routedNotesByAgentID.removeValue(forKey: id) }
-        routedNoteStore.save(routedNotesByAgentID)
-    }
-
     /// What the user chose to show (Settings > List); changes apply at once.
     @Published private(set) var listSettings: AgentListSettings
 
@@ -842,7 +806,6 @@ final class AgentPanelModel: ObservableObject {
 
     private let store: FrecencyStore
     private let triageStore: TriageStore
-    private let routedNoteStore: RoutedNoteStore
     private let now: () -> Date
     private let completedHoldSeconds: TimeInterval
     private var frecency: [String: FrecencyEntry]
@@ -880,7 +843,6 @@ final class AgentPanelModel: ObservableObject {
     init(
         store: FrecencyStore = FrecencyStore(),
         triageStore: TriageStore = TriageStore(),
-        routedNoteStore: RoutedNoteStore = RoutedNoteStore(),
         listSettings: AgentListSettings = .standard,
         dashboardAddress: String = DashboardEndpoint(baseURL: DashboardEndpoint.defaultBaseURL).displayAddress,
         completedHoldSeconds: TimeInterval = 8,
@@ -910,14 +872,12 @@ final class AgentPanelModel: ObservableObject {
         self.pages = pages
         self.store = store
         self.triageStore = triageStore
-        self.routedNoteStore = routedNoteStore
         self.triage = triageStore.load()
         self.completedHoldSeconds = completedHoldSeconds
         self.listSettings = listSettings
         self.dashboardAddress = dashboardAddress
         self.now = now
         self.frecency = store.load(now: now())
-        self.routedNotesByAgentID = routedNoteStore.load()
         wireAnswerCard()
         wirePermissionCard()
         wireMessageCard()
@@ -951,7 +911,6 @@ final class AgentPanelModel: ObservableObject {
         message.onNotice = { [weak self] sentence in self?.showAnswerNotice(sentence) }
         message.onReleaseKeyboard = { [weak self] in self?.focusRequest += 1 }
         message.consumeEscape = { [weak self] in self?.dismissFooterNotice() ?? false }
-        message.onSentDirect = { [weak self] agentID, text in self?.recordRoutedNote(agentID: agentID, text: text) }
         message.onDirectSendOutcome = { [weak self] agentID, label, text, outcome in
             self?.handleDirectSendOutcome(agentID: agentID, label: label, text: text, outcome: outcome)
         }
@@ -1016,7 +975,7 @@ final class AgentPanelModel: ObservableObject {
         closePeekUnlessStillSelected()
         reconcileAnswerCard()
         if let pendingSessionLinkID { revealSession(id: pendingSessionLinkID) }
-        // Same care `pruneRoutedNotes`/`blockerProbe.observe` already take below: a dead feed's
+        // Same care `blockerProbe.observe` already takes below: a dead feed's
         // `agents` is contractually empty (`StatusSnapshot.health.isDown`), so reconciling the tag
         // against it unconditionally would misread "feed blipped" as "the agent left" and clear a
         // perfectly good tag mid-compose. Skip it during an outage; the next healthy reading catches
@@ -1024,7 +983,6 @@ final class AgentPanelModel: ObservableObject {
         if !snapshot.health.isDown {
             reconcileTag()
             blockerProbe.observe(snapshot.agents)
-            pruneRoutedNotes(keeping: snapshot.agents)
         }
     }
 

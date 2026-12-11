@@ -115,9 +115,7 @@ enum AgentPanelMetrics {
         /// Slash-command rows showing in place of the list (`AgentPanelModel.commandRows`).
         commandRowCount: Int = 0,
         /// A card or the peek (`AgentPanelChrome.isDetail`): just the detail body and the footer.
-        isDetail: Bool = false,
-        /// The panel's width (dragged, `AgentPanelResize`): narrower panels wrap row text onto more lines.
-        width: CGFloat = width
+        isDetail: Bool = false
     ) -> CGFloat {
         if isDetail { return detailBodyHeight(maxListHeight: maxListHeight) + footerHeight }
         let note = (presentation.showsBoardNote && !isComposing) ? noteHeight : 0
@@ -130,7 +128,7 @@ enum AgentPanelMetrics {
                 ? fullBodyHeight(maxListHeight: maxListHeight)
                 : commandRowCount > 0 && fitsContent
                     ? CGFloat(commandRowCount) * rowHeight + listVerticalPadding * 2
-                    : fitsContent ? bodyHeight(for: presentation, maxListHeight: maxListHeight, width: width) : fullBodyHeight(maxListHeight: maxListHeight)
+                    : fitsContent ? bodyHeight(for: presentation, maxListHeight: maxListHeight) : fullBodyHeight(maxListHeight: maxListHeight)
         let body = max(0, naturalBody - growth)
         // The chip row's own top padding (`tagChipTopPadding`) is extra, on top of the field
         // area's usual budget — not carved out of it, unlike `tagRowHeight` — so it must be added
@@ -162,19 +160,19 @@ enum AgentPanelMetrics {
         return max(0, Int(textHeight / peekTextLineHeight))
     }
 
-    static func bodyHeight(for presentation: AgentListPresentation, maxListHeight: CGFloat = maxListHeight, width: CGFloat = width) -> CGFloat {
+    static func bodyHeight(for presentation: AgentListPresentation, maxListHeight: CGFloat = maxListHeight) -> CGFloat {
         switch presentation.state {
-        case .list: min(listContentHeight(for: presentation.rows, width: width), maxListHeight)
+        case .list: min(listContentHeight(for: presentation.rows), maxListHeight)
         case .connecting, .feedDown, .noAgents, .noMatches, .newWorkerCommand: messageHeight
         }
     }
 
-    static func listContentHeight(for rows: [AgentListRow], width: CGFloat = width) -> CGFloat {
+    /// Every row is one line, `rowHeight` tall (the status text lives in the detail screen, not the row).
+    static func listContentHeight(for rows: [AgentListRow]) -> CGFloat {
         let content = rows.reduce(CGFloat(0)) { total, row in
             switch row {
             case .header, .groupHeader: total + headerHeight
-            case .agent(let agent, let nesting): total + AgentRowMetrics.height(of: agent, nesting: nesting, width: width)
-            case .chiefPlaceholder, .pinnedOff: total + rowHeight
+            case .agent, .chiefPlaceholder, .pinnedOff: total + rowHeight
             }
         }
         return content + listVerticalPadding * 2

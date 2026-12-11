@@ -20,7 +20,6 @@ struct TagPanelModelTests {
         let model = AgentPanelModel(
             store: FrecencyStore(defaults: defaults),
             triageStore: TriageStore(defaults: defaults),
-            routedNoteStore: RoutedNoteStore(defaults: defaults),
             now: { F.now }
         )
         let source = MessageFakeSource()
@@ -249,7 +248,7 @@ struct TagPanelModelTests {
 
     /// Regression: a transient dashboard outage (`StatusFeedHealth.down`) reports an empty agent
     /// list too — contractually indistinguishable, by agent count alone, from the tagged agent
-    /// having genuinely left. `pruneRoutedNotes`/`blockerProbe.observe` already special-case this
+    /// having genuinely left. `blockerProbe.observe` already special-cases this
     /// ("a dead feed shows no agents; that must not read as 'they all went away'"); the tag must get
     /// the same treatment, or a flaky connection silently drops what the user is mid-typing to.
     @Test func theTagSurvivesATransientFeedOutageAndIsNotClearedByIt() {

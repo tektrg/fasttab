@@ -201,7 +201,6 @@ struct InboxParkTests {
         let model = AgentPanelModel(
             store: FrecencyStore(defaults: defaults),
             triageStore: TriageStore(defaults: defaults),
-            routedNoteStore: RoutedNoteStore(defaults: defaults),
             directSendRetryDelays: [0.01, 0.01],
             now: { F.now }
         )

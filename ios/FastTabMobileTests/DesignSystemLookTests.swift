@@ -134,4 +134,29 @@ final class DesignSystemLookTests: XCTestCase {
         XCTAssertEqual(lines[i - 2], "  configs:")
         XCTAssertEqual(lines[i - 3], "settings:")
     }
+
+    /// The global accent asset (Debug only) must equal the graphite token, and only Debug may name it.
+    func testGlobalAccentAssetMatchesGraphiteAndIsDebugOnly() throws {
+        let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let asset = ios.appendingPathComponent("FastTabMobile/Assets.xcassets/IndieAccent.colorset/Contents.json")
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: asset)) as? [String: Any]
+        let colors = try XCTUnwrap(json?["colors"] as? [[String: Any]])
+        func rgb(_ entry: [String: Any]) -> [Int] {
+            let c = (entry["color"] as? [String: Any])?["components"] as? [String: String] ?? [:]
+            return ["red", "green", "blue"].map { Int(c[$0] ?? "") ?? -1 }
+        }
+        let light = try XCTUnwrap(colors.first { $0["appearances"] == nil })
+        let dark = try XCTUnwrap(colors.first { $0["appearances"] != nil })
+        let g = IndieAccent.graphite.default
+        XCTAssertEqual(rgb(light), [Int(g.light.red), Int(g.light.green), Int(g.light.blue)])
+        XCTAssertEqual(rgb(dark), [Int(g.dark.red), Int(g.dark.green), Int(g.dark.blue)])
+
+        let lines = try String(contentsOf: ios.appendingPathComponent("project.yml"), encoding: .utf8).components(separatedBy: "\n")
+        let uses = lines.indices.filter { lines[$0].contains("ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME") }
+        XCTAssertEqual(uses.count, 1)
+        if let i = uses.first {
+            let block = lines[..<i].last { $0.hasSuffix(":") && !$0.trimmingCharacters(in: .whitespaces).hasPrefix("#") }
+            XCTAssertEqual(block?.trimmingCharacters(in: .whitespaces), "Debug:", "the graphite global accent is Debug-only")
+        }
+    }
 }

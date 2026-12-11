@@ -139,7 +139,7 @@ struct OnboardingHeroSend: View {
         if index == Self.fastTabTileIndex {
             Image(systemName: "macwindow.on.rectangle")
                 .font(.system(size: 8, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Art.onTile)
                 .frame(width: Layout.appIconSize, height: Layout.appIconSize)
                 .background(tile.fill(Self.appTiles[index]))
                 // The tap: a quick squish-and-bounce, back to exactly 1 at rest.

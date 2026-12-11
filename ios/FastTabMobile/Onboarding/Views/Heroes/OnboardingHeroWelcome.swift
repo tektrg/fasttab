@@ -89,6 +89,6 @@ struct HeroTabCard: View {
         .overlay(shape.fill(tint.fill.opacity(0.45 * tintAmount)))
         .overlay(shape.strokeBorder(HeroInk.deviceOutline.opacity(1 - tintAmount), lineWidth: 1.5))
         .overlay(shape.strokeBorder(tint.ink.opacity(0.75 * tintAmount), lineWidth: 1.5))
-        .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+        .shadow(color: DS.Art.shadow, radius: 2, y: 1)
     }
 }

@@ -195,7 +195,7 @@ struct OnboardingNumberedInstruction: View {
         HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .firstTextBaseline : .center, spacing: DS.Space.md) {
             Text("\(number)")
                 .font(DS.Font.control.monospacedDigit())
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Tint.onAction)
                 .frame(width: badgeSize, height: badgeSize)
                 .background(DS.Tint.action, in: Circle())
             Text(text)

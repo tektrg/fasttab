@@ -44,7 +44,7 @@ struct OnboardingHeroReader: View {
         Clutter(frame: CGRect(x: 98, y: 17, width: 22, height: 66), exit: CGSize(width: 40, height: 0), label: nil, color: HeroInk.textLine),
         Clutter(frame: CGRect(x: 6, y: 36, width: 38, height: 22), exit: CGSize(width: -60, height: 0), label: "Ad", color: HeroInk.textLine),
         Clutter(frame: CGRect(x: 6, y: 62, width: 86, height: 18), exit: CGSize(width: -110, height: 0), label: "Ad", color: HeroInk.textLine),
-        Clutter(frame: CGRect(x: 0, y: 98, width: 124, height: 14), exit: CGSize(width: 0, height: 24), label: nil, color: Color.primary.opacity(0.4)),
+        Clutter(frame: CGRect(x: 0, y: 98, width: 124, height: 14), exit: CGSize(width: 0, height: 24), label: nil, color: DS.Art.clutter),
     ]
 
     var body: some View {
@@ -123,7 +123,7 @@ struct OnboardingHeroReader: View {
 
     private func shimmer(time: Double) -> some View {
         let travel = MotionCurve.progress(time, start: 0, duration: 1.4, ease: .linear)
-        let glow = Color.white.opacity(colorScheme == .dark ? 0.16 : 0.85)
+        let glow = DS.Art.glow.opacity(colorScheme == .dark ? 0.16 : 0.85)
         return LinearGradient(colors: [.clear, glow, .clear], startPoint: .leading, endPoint: .trailing)
             .frame(width: 48, height: Self.pageSize.height * 1.4)
             .rotationEffect(.degrees(18))

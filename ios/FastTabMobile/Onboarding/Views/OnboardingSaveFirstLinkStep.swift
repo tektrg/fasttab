@@ -22,7 +22,7 @@ struct OnboardingSaveFirstLinkStep: View {
             message: "Add FastTab to your share sheet once. Then any link is one tap from your reading list."
         ) {
             Image(systemName: "tray.and.arrow.down.fill")
-                .font(.system(size: 72))
+                .font(.system(size: DS.IconSize.onboarding))
                 .foregroundStyle(DS.Tint.recent)
                 .padding(.vertical, DS.Space.xl)
                 .accessibilityHidden(true)

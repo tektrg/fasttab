@@ -8,6 +8,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentRow, BoardRow, NeedsYouRow, SleepingSession } from "../types";
 import { agentSections, buildAgents, groupInbox, inboxBadgeCount } from "../components/phone/phoneModel";
+import { notRunningText, pinnedEntries } from "../pins";
+import type { Pin } from "../types";
 
 const fx = JSON.parse(readFileSync(join(import.meta.dir, "fixtures", "needs-you-contract.json"), "utf8"));
 const computed = fx.statePayload.computed as { agents: AgentRow[]; needsYou: NeedsYouRow[]; sleepingSessions: SleepingSession[] };
@@ -77,5 +79,13 @@ describe("needs-you contract (shared fixture)", () => {
 
   test("badge counts only Needs you (not older, parked or feed notices)", () => {
     expect(inboxBadgeCount(computed.needsYou)).toBe(want.needsYou.length - inbox.feed.length);
+  });
+
+  test("Pinned: pins match rows by pinKey, newest first; gone = Not running (also asserted in Swift)", () => {
+    const all = buildAgents(computed.agents.map((a) => boardRow(a as never)), { excludeInbox: false }, computed.sleepingSessions, fx.now);
+    const entries = pinnedEntries(fx.statePayload.pins as Pin[], all, computed.needsYou);
+    const want = fx.pinned as { key: string; label: string | null; notRunning?: string }[];
+    expect(entries.map((e) => [e.pin.key, e.agent?.name ?? null])).toEqual(want.map((p) => [p.key, p.label]));
+    for (const e of entries) if (!e.agent) expect(notRunningText(e.pin)).toBe(want.find((p) => p.key === e.pin.key)?.notRunning ?? "");
   });
 });

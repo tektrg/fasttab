@@ -40,6 +40,8 @@ enum RowActionPlan: Equatable {
     /// confirm dialog and ambiguous-chief picker, unchanged, still apply where they did before).
     case reportToNearestChief
     case stopReporting
+    /// Pin / Unpin: the dashboard's shared pin list (`AgentPanelModel.setPinned`), shown at once.
+    case setPinned(Bool)
     /// `AgentStatusSource.resumeOnNextAccount`: one request, its failure in the footer.
     case resumeOnNextAccount
 }
@@ -69,6 +71,8 @@ enum RowActionMachine {
         case .reportTo: return .reportToNearestChief
         case .stopReporting: return .stopReporting
         case .resumeOnNextAccount: return .resumeOnNextAccount
+        case .pin: return .setPinned(true)
+        case .unpin: return .setPinned(false)
         // The ⋯ trigger itself is never "pressed" (`RowMoreMenuView` opens natively on click; a
         // keyboard Enter on the highlighted trigger cannot pop a SwiftUI `Menu` programmatically —
         // see its doc comment). Its items reach `plan` as their own `RowButton`s instead.

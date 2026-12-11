@@ -50,6 +50,10 @@ def run_rule(fx):
                      "sectionCounts": out["counts"], "staleMachines": inp["staleMachines"],
                      "olderAfterSec": nys.OLDER_AFTER_SEC},
     }
+    # Pins ride every state push (session_pins.load(): newest first, capped), like get_state_with_board.
+    with open(session_pins._file(), "w") as f:
+        json.dump(inp.get("pins", []), f)
+    payload["pins"] = session_pins.load()
     return payload, out
 
 
@@ -90,6 +94,15 @@ else:
     for path in COPIES:
         same = os.path.exists(path) and open(path, "rb").read() == raw
         check(f"fixture copy identical: {os.path.relpath(path, REPO)}", same, True)
+
+# ── pinned (clients match pins to rows by the pinKey the server stamps) ──
+row_keys = {r["label"]: r.get("pinKey") for r in payload["computed"]["agents"] + payload["computed"]["sleepingSessions"]}
+check("pins: newest first, as the server sends them", [p["key"] for p in payload["pins"]], [p["key"] for p in fx["pinned"]])
+for want in fx["pinned"]:
+    if want["label"] is None:
+        check(f"pinned {want['key']}: no row has its key (Not running)", want["key"] in row_keys.values(), False)
+    else:
+        check(f"pinned {want['key']}: its row carries the key", row_keys.get(want["label"]), want["key"])
 
 # ── per-row details ──
 c = payload["computed"]

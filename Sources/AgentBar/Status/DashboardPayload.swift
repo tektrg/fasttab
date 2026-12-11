@@ -22,8 +22,11 @@ struct DashboardPayload: Decodable {
     /// unreadable — all three read as "feature unavailable" (`AgentTreeMapper`, `AgentTreeModel`),
     /// never as an error: an older dashboard simply predates this field.
     let agentTree: AgentTreeWirePayload?
+    /// The shared pinned agents, newest first (`session_pins.py`). Nil when absent: an older dashboard
+    /// without pins, and the Pin feature hides (`StatusSnapshot.pins`).
+    let pins: [AgentPin]?
 
-    fileprivate enum CodingKeys: String, CodingKey { case serverTimeTs, feeds, computed, board, agentTree }
+    fileprivate enum CodingKeys: String, CodingKey { case serverTimeTs, feeds, computed, board, agentTree, pins }
     private enum ComputedKeys: String, CodingKey { case agents, needsYou, sleepingSessions }
     private enum BoardKeys: String, CodingKey { case rows }
 
@@ -31,6 +34,7 @@ struct DashboardPayload: Decodable {
         let root = try decoder.container(keyedBy: CodingKeys.self)
         serverTimeTs = root.lenient(.serverTimeTs)
         agentTree = root.lenient(.agentTree)
+        pins = (root.lenient(.pins) as LenientArray<AgentPin>?)?.elements
         (feeds, unreadableFeedNames) = Self.readFeeds(root)
         if let computed = try? root.nestedContainer(keyedBy: ComputedKeys.self, forKey: .computed) {
             agents = (computed.lenient(.agents) as LenientArray<DashboardAgent>?)?.elements ?? []
@@ -432,4 +436,11 @@ struct DashboardBoardRow: Decodable {
             cwd = nil
         }
     }
+}
+
+/// `POST /api/pins` reply: `{ok, pins, max}`, or `{ok: false, error, pins?}` (a 409 limit refusal carries the list).
+struct DashboardPinsResponse: Decodable {
+    let ok: Bool?
+    let error: String?
+    let pins: LenientArray<AgentPin>?
 }

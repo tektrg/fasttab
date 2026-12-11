@@ -17,8 +17,12 @@ import Foundation
 ///   to its own row, same as before.
 enum AgentListScrollTarget {
     static func id(forSelecting agentID: String, in rows: [AgentListRow]) -> String? {
-        let ownRowID = "agent-\(agentID)"
-        guard let index = rows.firstIndex(where: { $0.id == ownRowID }) else { return nil }
+        // The agent's first row: its Pinned copy when pinned (`AgentListPresentation.selectableAgentIDs`).
+        guard let index = rows.firstIndex(where: {
+            if case .agent(let agent, _) = $0 { return agent.id == agentID }
+            return false
+        }) else { return nil }
+        let ownRowID = rows[index].id
 
         if rows.compactMap(\.selectableAgentID).first == agentID {
             return rows.first?.id
@@ -43,7 +47,7 @@ enum AgentListScrollTarget {
                 if case .chief = nesting { return rows[i].id }
                 if case .child = nesting { i -= 1; continue }
                 return nil
-            case .header, .groupHeader:
+            case .header, .groupHeader, .pinnedOff:
                 return nil
             }
         }

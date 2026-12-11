@@ -83,6 +83,10 @@ protocol AgentStatusSource: ParkletChiefsSource {
     /// Parks (or unparks) rows on the dashboard's shared park list, by `AgentSnapshot.pinKey`.
     func setParked(_ parked: Bool, pinKeys: [String]) async -> AccountActionOutcome
 
+    /// Pins (or unpins) one row on the dashboard's shared pin list (`POST /api/pins`), by `pinKey`.
+    /// `name` is the row label, shown while the session is gone. Idempotent on the server.
+    func setPinned(_ pinned: Bool, key: String, name: String) async -> PinWriteOutcome
+
     /// The full latest assistant message of a row's session, read by the dashboard (the only way to
     /// reach a row on another machine). Nil on any failure: the caller falls back to its short copy.
     func latestMessage(rowId: String) async -> String?
@@ -164,5 +168,9 @@ extension AgentStatusSource {
 
     func setParked(_ parked: Bool, pinKeys: [String]) async -> AccountActionOutcome {
         .failed("This status source has no shared park list.")
+    }
+
+    func setPinned(_ pinned: Bool, key: String, name: String) async -> PinWriteOutcome {
+        .failed("This status source has no pins.", pins: nil)
     }
 }

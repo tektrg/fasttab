@@ -10,6 +10,13 @@ struct NeedsYouContractTests {
     private struct Fixture: Decodable {
         let now: Double
         let sections: [String: [String]]
+        let pinned: [PinnedWant]
+    }
+
+    private struct PinnedWant: Decodable {
+        let key: String
+        let label: String?
+        let notRunning: String?
     }
 
     private func load() throws -> (fixture: Fixture, snapshot: StatusSnapshot) {
@@ -61,5 +68,28 @@ struct NeedsYouContractTests {
         let (fixture, snapshot) = try load()
         let labels = rendered(snapshot, now: fixture.now).values.flatMap { $0 }
         #expect(Set(labels).count == labels.count)
+    }
+
+    /// Pins match rows by pinKey, newest first; a gone pin is Not running (same as the web's `pinnedEntries`).
+    /// The Pinned section leads the list and each pinned row stays in its own section too.
+    @Test func pinnedMatchesTheDashboardAndTheWeb() throws {
+        let (fixture, snapshot) = try load()
+        let pins = try #require(snapshot.pins)
+        let entries = AgentPins.entries(pins: pins, agents: snapshot.agents)
+        #expect(entries.map(\.pin.key) == fixture.pinned.map(\.key))
+        #expect(entries.map { $0.agent?.label } == fixture.pinned.map(\.label))
+        for (entry, want) in zip(entries, fixture.pinned) where want.label == nil {
+            #expect(AgentPins.notRunningText(entry.pin) == want.notRunning)
+        }
+        let presentation = AgentListBuilder.presentation(
+            snapshot: snapshot, query: "", frecency: [:], now: Date(timeIntervalSince1970: fixture.now), pins: pins)
+        #expect(presentation.rows.first?.id == "group-\(AgentPins.headerKey)")
+        #expect(presentation.rows.dropFirst().prefix(pins.count).map(\.id)
+                == ["pinned-agent-s-perm", "pinned-oracle|demo|gone-agent", "pinned-agent-s-asleep", "pinned-agent-s-busy"])
+        let shown = rendered(snapshot, now: fixture.now)
+        for want in fixture.pinned {
+            guard let label = want.label else { continue }
+            #expect(shown.values.contains { $0.contains(label) }, "\(label) stays in its own section")
+        }
     }
 }

@@ -44,6 +44,8 @@ struct AgentListView: View {
             SectionHeaderView(title: section.title)
         case .groupHeader(_, let title):
             SectionHeaderView(title: title)
+        case .pinnedOff(let entry):
+            PinnedOffRowView(entry: entry) { model.setPinned(false, key: entry.pin.key, name: entry.pin.name) }
         case .chiefPlaceholder(let node, _, let needsYouHint, _):
             ChiefPlaceholderRowView(node: node, needsYouHint: needsYouHint, now: now) { pace, sleep in
                 guard let key = node.checkIn?.chiefKey else { return }

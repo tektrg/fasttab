@@ -66,6 +66,7 @@ struct AgentRowView: View {
             Text(agent.label)
                 .font(.avenir(size: 14, weight: .semibold))
                 .lineLimit(1)
+            if agent.pinStatus == .pinned { PinGlyph() }
             if let project = agent.projectName {
                 Text(project)
                     .font(.avenir(size: 12))
@@ -153,7 +154,7 @@ struct AgentRowView: View {
             if let machineBadge { MachineBadgeView(text: machineBadge) }
         case .loose(_, let machineBadge):
             if let machineBadge { MachineBadgeView(text: machineBadge) }
-        case .flat:
+        case .flat, .pinned:
             EmptyView()
         }
     }

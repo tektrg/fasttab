@@ -16,6 +16,9 @@ enum AgentRowNesting: Equatable {
     /// A loose top-level row: never indented, no anchor. `lostParentLabel` set only for a
     /// `AgentTree.parentGone` entry (its chief died) — annotated with who it used to report to.
     case loose(lostParentLabel: String?, machineBadge: String?)
+    /// The copy of a pinned agent in the Pinned section at the top (`AgentPins.rows`); its own row stays in
+    /// its section too. Flat, own row id (`pinned-agent-…`), same agent: selecting either highlights both.
+    case pinned
 }
 
 /// One line of the switcher list: a status-section header, an agent, or a dimmed placeholder
@@ -32,12 +35,17 @@ enum AgentListRow: Equatable, Identifiable {
     /// `anchorsWaitingMembers`: this anchor heads the chief's split-off "waiting on you" unit
     /// (`AgentListGrouping`), so a section can hold two placeholders for one chief — distinct ids.
     case chiefPlaceholder(AgentTreeNode, section: AgentSection, needsYouHint: Int, anchorsWaitingMembers: Bool = false)
+    /// A pin whose session is not running (gone, or ended with no pane): dimmed, never selectable, with its
+    /// own Unpin button (`PinnedOffRowView`).
+    case pinnedOff(PinnedEntry)
 
     var id: String {
         switch self {
         case .header(let section): "section-\(section.rawValue)"
         case .groupHeader(let key, _): "group-\(key)"
+        case .agent(let agent, .pinned): "pinned-agent-\(agent.id)"
         case .agent(let agent, _): "agent-\(agent.id)"
+        case .pinnedOff(let entry): "pinned-\(entry.pin.key)"
         case .chiefPlaceholder(let node, let section, _, let anchorsWaitingMembers):
             "chief-placeholder-\(section.rawValue)-\(node.id)" + (anchorsWaitingMembers ? "-waiting" : "")
         }
@@ -93,13 +101,18 @@ struct AgentListPresentation: Equatable {
 
     static let connecting = AgentListPresentation(state: .connecting, rows: [], showsBoardNote: false)
 
+    /// Each agent once, first row kept: a pinned agent is selected at its Pinned row (its own row in its
+    /// section highlights with it), and ↑/↓ never loop between the two copies.
     var selectableAgentIDs: [String] {
-        rows.compactMap(\.selectableAgentID)
+        var seen = Set<String>()
+        return rows.compactMap(\.selectableAgentID).filter { seen.insert($0).inserted }
     }
 
+    /// Each agent once (a pinned one is also in its own section): counts and lookups stay per agent.
     var agents: [AgentSnapshot] {
-        rows.compactMap { row in
-            if case .agent(let agent, _) = row { return agent }
+        var seen = Set<String>()
+        return rows.compactMap { row in
+            if case .agent(let agent, _) = row, seen.insert(agent.id).inserted { return agent }
             return nil
         }
     }

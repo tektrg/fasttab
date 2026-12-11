@@ -375,6 +375,21 @@ actor DashboardStatusSource: AgentStatusSource, AgentTreeEditing, PersonaDirecto
         }
     }
 
+    func setPinned(_ pinned: Bool, key: String, name: String) async -> PinWriteOutcome {
+        do {
+            let (body, statusCode) = try await transport.response(for: endpoint.pinsRequest(pinned: pinned, key: key, name: name))
+            if statusCode == 404 { return .failed("This dashboard has no pins yet — update it.", pins: nil) }
+            let reply = try JSONDecoder().decode(DashboardPinsResponse.self, from: body)
+            let pins = reply.pins?.elements
+            if reply.ok == true, let pins { return .saved(pins) }
+            return .failed(reply.error ?? "The dashboard refused (HTTP \(statusCode)).", pins: pins)
+        } catch is DecodingError {
+            return .failed("The dashboard sent an unreadable reply.", pins: nil)
+        } catch {
+            return .failed("Can't reach the status dashboard.", pins: nil)
+        }
+    }
+
     private func accountAction(_ request: URLRequest) async -> AccountActionOutcome {
         await AccountActionOutcome.perform(request, transport: transport)
     }

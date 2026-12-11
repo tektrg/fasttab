@@ -23,10 +23,10 @@ final class FocusShieldConfiguration: ShieldConfigurationDataSource {
         return ShieldConfiguration(
             backgroundBlurStyle: .systemMaterial,
             icon: UIImage(systemName: "book.fill"),
-            title: ShieldConfiguration.Label(text: "Read first", color: .label),
-            subtitle: ShieldConfiguration.Label(text: subtitle, color: .secondaryLabel),
-            primaryButtonLabel: ShieldConfiguration.Label(text: "Back to reading", color: .white),
-            primaryButtonBackgroundColor: .systemBlue
+            title: ShieldConfiguration.Label(text: "Read first", color: SharedInk.labelUIColor),
+            subtitle: ShieldConfiguration.Label(text: subtitle, color: SharedInk.secondaryLabelUIColor),
+            primaryButtonLabel: ShieldConfiguration.Label(text: "Back to reading", color: SharedInk.onAccentUIColor),
+            primaryButtonBackgroundColor: SharedInk.accentUIColor
             // No "Unblock" button here: escapes start only inside the app (see FocusShield.useEscape).
         )
     }

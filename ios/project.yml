@@ -208,7 +208,11 @@ targets:
     sources:
       - path: FastTabShare
       - path: Shared/AppMode
+      - path: Shared/Design
     dependencies:
+      # Shared design tokens (Shared/Design/SharedInk.swift).
+      - package: IndieLibKit
+        product: IndieDesignTokens
       - package: FastTabPackage
         product: FastTabSync
     settings:
@@ -243,7 +247,11 @@ targets:
       - path: Shared/Widgets
       # AppMode: reader-only phones get a "needs your Mac" Open Tabs widget.
       - path: Shared/AppMode
+      - path: Shared/Design
     dependencies:
+      # Shared design tokens (Shared/Design/SharedInk.swift).
+      - package: IndieLibKit
+        product: IndieDesignTokens
       - package: FastTabPackage
         product: FastTabSync
       - sdk: WidgetKit.framework
@@ -316,7 +324,11 @@ targets:
     sources:
       - path: FocusShieldConfig
       - path: Shared/Focus
+      - path: Shared/Design
     dependencies:
+      # Shared design tokens (Shared/Design/SharedInk.swift).
+      - package: IndieLibKit
+        product: IndieDesignTokens
       - sdk: FamilyControls.framework
       - sdk: ManagedSettings.framework
       - sdk: DeviceActivity.framework

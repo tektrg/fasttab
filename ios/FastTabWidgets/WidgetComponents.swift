@@ -2,8 +2,13 @@ import SwiftUI
 import WidgetKit
 
 enum WidgetPalette {
-    static let accent = Color.orange
-    static let ring = Color(red: 0.98, green: 0.27, blue: 0.37)
+    /// Emphasis text (words read, counts). 1.0.0: orange; shared look: the app accent.
+    static let accent = IndieLook.pick(SharedInk.accent, legacy: Color.orange) // indie-design: allow (1.0.0 value)
+    /// Same "today" ring as the reader.
+    static let ring = SharedInk.ringToday
+    /// Fixed widget type sizes (widget layouts are fixed; the system scales widgets as a whole).
+    static let bigNumber: CGFloat = 40
+    static let weekdayLabel: CGFloat = 9
 }
 
 /// Rounded tile with the site's first letter, the widget's stand-in for a favicon
@@ -19,13 +24,13 @@ struct SiteMonogram: View {
             .overlay(
                 Text(domain.first.map { String($0).uppercased() } ?? "•")
                     .font(.system(size: size * 0.5, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(SharedInk.onMonogram)
             )
     }
 
     /// Stable per domain, so a site keeps its color across reloads.
     private static func color(for domain: String) -> Color {
-        let palette: [Color] = [.blue, .indigo, .purple, .pink, .orange, .teal, .green, .brown]
+        let palette = SharedInk.monogramPalette
         let hash = domain.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fffffff }
         return palette[hash % palette.count]
     }
@@ -41,7 +46,7 @@ struct WidgetLinkRow: View {
                 SiteMonogram(domain: link.domain)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(link.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(link.domain).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    Text(link.domain).font(.caption2).foregroundStyle(SharedInk.secondaryStyle).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
@@ -68,7 +73,7 @@ struct WidgetEmptyMessage: View {
     var body: some View {
         Text(text)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(SharedInk.secondaryStyle)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }

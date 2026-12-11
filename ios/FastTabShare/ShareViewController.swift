@@ -79,7 +79,7 @@ final class ShareViewController: UIViewController {
     private func showOptionsCard(urlString: String) {
         let dimView = UIView(frame: view.bounds)
         dimView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        dimView.backgroundColor = UIColor.black.withAlphaComponent(0.45)
+        dimView.backgroundColor = SharedInk.dimmerUIColor
         dimView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(cancelTapped)))
         view.addSubview(dimView)
 

@@ -9,7 +9,7 @@ struct OpenTabsWidget: Widget {
                 openTabs: entry.snapshot.openTabs,
                 copy: .for(mode: AppModeStore().mode)
             )
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(SharedInk.widgetBackground, for: .widget)
                 .widgetURL(WidgetDeepLink.tabs.url)
         }
         .configurationDisplayName("Open Tabs")
@@ -41,8 +41,9 @@ struct OpenTabsWidgetView: View {
                 WidgetHeader(title: copy.title, systemImage: "macwindow.on.rectangle")
                 Spacer(minLength: 0)
                 Text("\(openTabs?.totalCount ?? 0)")
-                    .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
-                Text("open").font(.caption).foregroundStyle(.secondary)
+                    .font(.system(size: WidgetPalette.bigNumber, weight: .bold, design: .rounded).monospacedDigit())
+                    .widgetAccentable()
+                Text("open").font(.caption).foregroundStyle(SharedInk.secondaryStyle)
             }
             .frame(width: 92, alignment: .leading)
 

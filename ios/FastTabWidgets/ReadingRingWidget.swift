@@ -6,7 +6,7 @@ struct ReadingRingWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "ReadingRingWidget", provider: SnapshotTimelineProvider()) { entry in
             ReadingRingWidgetView(reading: entry.snapshot.reading, now: entry.date)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(SharedInk.widgetBackground, for: .widget)
                 .widgetURL(WidgetDeepLink.stats.url)
         }
         .configurationDisplayName("Reading Ring")
@@ -39,7 +39,7 @@ struct ReadingRingWidgetView: View {
                 todayRing(progress)
                 Text("\(Int(progress.today.words).formatted()) / \(progress.today.goal.formatted())")
                     .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SharedInk.secondaryStyle)
             }
         }
     }
@@ -69,7 +69,7 @@ struct ReadingRingWidgetView: View {
             Text("\(Int(progress.today.words).formatted()) words")
                 .font(.title3.weight(.bold).monospacedDigit())
             Text("of \(progress.today.goal.formatted()) today")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(SharedInk.secondaryStyle)
             if progress.streak > 0 {
                 Label("\(progress.streak)-day streak", systemImage: "flame.fill")
                     .font(.caption2.weight(.semibold))
@@ -85,8 +85,8 @@ struct ReadingRingWidgetView: View {
                     ReadingRingShape(fraction: day.fraction, lineWidth: 3.5)
                         .frame(width: 20, height: 20)
                     Text(day.dayStart.formatted(.dateTime.weekday(.narrow)))
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: WidgetPalette.weekdayLabel, weight: .medium))
+                        .foregroundStyle(SharedInk.secondaryStyle)
                 }
             }
         }
@@ -105,6 +105,8 @@ struct ReadingRingShape: View {
                 .trim(from: 0, to: fraction)
                 .stroke(WidgetPalette.ring, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                // Tinted / clear home screens: the progress arc takes the accent, the track stays quiet.
+                .widgetAccentable()
         }
         .padding(lineWidth / 2)
     }

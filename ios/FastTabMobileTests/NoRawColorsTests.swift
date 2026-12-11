@@ -21,15 +21,7 @@ final class NoRawColorsTests: XCTestCase {
     static let scannedFolders = ["FastTabMobile", "FastTabWidgets", "FastTabShare", "FocusMonitor",
                                  "FocusShieldConfig", "FocusShieldAction", "Shared"]
 
-    static let remaining: [String: Int] = [
-        "FocusShieldConfiguration.swift": 1,
-        "OpenTabsWidget.swift": 2,
-        "ReadingRingWidget.swift": 4,
-        "ShareViewController.swift": 1,
-        "ShuffleWidget.swift": 2,
-        "UpNextWidget.swift": 1,
-        "WidgetComponents.swift": 5,
-    ]
+    static let remaining: [String: Int] = [:]
 
     static let colorNames = "red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|gray|white|black|primary|secondary|accentColor"
     static var patterns: [String] { [

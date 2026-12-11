@@ -22,7 +22,7 @@ public struct DSToastView: View {
     public var body: some View {
         Text(message)
             .font(DS.Font.toast)
-            .foregroundStyle(.white)
+            .foregroundStyle(onDark ? Color.white : DS.Palette.toastText) // indie-design: allow (white on dark glass)
             .multilineTextAlignment(.center)
             .padding(.horizontal, DS.Space.lg)
             .padding(.vertical, 10)

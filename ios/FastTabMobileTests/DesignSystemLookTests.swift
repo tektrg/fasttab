@@ -1,0 +1,80 @@
+@testable import FastTabMobile
+import IndieDesignTokens
+import SwiftUI
+import UIKit
+import XCTest
+
+/// The shared Indie look (Debug builds, `IndieLook.isOn`): graphite accent that flips in dark mode,
+/// readable text on every surface, soft category pastels. Contrast floor 4.5:1 (WCAG AA body text).
+final class DesignSystemLookTests: XCTestCase {
+    private func rgb(_ color: Color, dark: Bool) -> (Double, Double, Double) {
+        let ui = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return (Double(r), Double(g), Double(b))
+    }
+
+    private func luminance(_ c: (Double, Double, Double)) -> Double {
+        func lin(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * lin(c.0) + 0.7152 * lin(c.1) + 0.0722 * lin(c.2)
+    }
+
+    func contrast(_ fg: Color, on bg: Color, dark: Bool) -> Double {
+        let a = luminance(rgb(fg, dark: dark)), b = luminance(rgb(bg, dark: dark))
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    }
+
+    func testSwitchIsOnInDebugBuilds() {
+        XCTAssertTrue(IndieLook.isOn, "Debug builds (and tests) run the shared look; Release keeps 1.0.0")
+    }
+
+    func testAccentIsDarkGreyInLightModeAndLightGreyInDarkMode() {
+        let light = luminance(rgb(DS.Tint.action, dark: false))
+        let dark = luminance(rgb(DS.Tint.action, dark: true))
+        XCTAssertLessThan(light, 0.05, "light mode accent should be near-black")
+        XCTAssertGreaterThan(dark, 0.7, "dark mode accent should be near-white")
+        let (r, g, b) = rgb(DS.Tint.action, dark: false)
+        XCTAssertLessThan(max(r, g, b) - min(r, g, b), 0.05, "accent is grey, not a hue")
+    }
+
+    func testReadablePairsInBothModes() {
+        let pairs: [(String, Color, Color)] = [
+            ("label on primary button", DS.Tint.onAction, DS.Tint.action),
+            ("accent text on card", DS.Tint.action, DS.Palette.surface),
+            ("accent text on canvas", DS.Tint.action, DS.Palette.canvasTop),
+            ("primary text on card", DS.Palette.textPrimary, DS.Palette.surface),
+            ("secondary text on card", DS.Palette.textSecondary, DS.Palette.surface),
+            ("primary text on chip", DS.Palette.textPrimary, DS.Palette.surfaceMuted),
+            ("toast text", DS.Palette.toastText, DS.Palette.toastBackground),
+            ("primary text on reader page", DS.Palette.textPrimary, DS.Palette.readerPage),
+            ("emerging tag", DS.Tint.emerging, DS.Palette.surface),
+            ("recent tag", DS.Tint.recent, DS.Palette.surface),
+            ("bookmark tag", DS.Tint.bookmark, DS.Palette.surface),
+            ("shared tag", DS.Tint.shared, DS.Palette.surface),
+            ("destructive", DS.Tint.destructive, DS.Palette.surface),
+            ("success", DS.Tint.success, DS.Palette.surface),
+            ("warning", DS.Tint.warning, DS.Palette.surface),
+        ]
+        for dark in [false, true] {
+            for (name, fg, bg) in pairs {
+                let ratio = contrast(fg, on: bg, dark: dark)
+                XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(dark ? "dark" : "light"): \(name) = \(String(format: "%.2f", ratio))")
+            }
+        }
+    }
+
+    func testDecisionsOfTheOwner() {
+        XCTAssertFalse(DS.Palette.showsArticleCardOutline, "article card has no outline (owner 2026-12-11)")
+        XCTAssertFalse(DS.Palette.deckIsAlwaysDark, "Tab Switcher follows light/dark (owner 2026-12-11)")
+        // Flat canvas: no gradient in the shared look.
+        XCTAssertEqual(rgb(DS.Palette.canvasTop, dark: false).0, rgb(DS.Palette.canvasBottom, dark: false).0, accuracy: 0.001)
+    }
+
+    func testCategoryTintsArePastelsNotSystemHues() {
+        // Soft = low saturation compared with the old system purple / teal / blue.
+        for tint in [DS.Tint.emerging, DS.Tint.recent, DS.Tint.shared, DS.Tint.bookmark] {
+            let (r, g, b) = rgb(tint, dark: false)
+            XCTAssertLessThan(max(r, g, b) - min(r, g, b), 0.45, "category tint too saturated")
+        }
+    }
+}

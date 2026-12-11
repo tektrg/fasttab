@@ -6,7 +6,7 @@ struct UpNextWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "UpNextWidget", provider: SnapshotTimelineProvider()) { entry in
             UpNextWidgetView(links: entry.snapshot.upNext)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(SharedInk.widgetBackground, for: .widget)
         }
         .configurationDisplayName("Up Next")
         .description("Your newest saved links you haven't read yet.")
@@ -37,7 +37,7 @@ struct UpNextWidgetView: View {
             SiteMonogram(domain: link.domain, size: 34)
             Spacer(minLength: 0)
             Text(link.title).font(.subheadline.weight(.semibold)).lineLimit(3)
-            Text(link.domain).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            Text(link.domain).font(.caption2).foregroundStyle(SharedInk.secondaryStyle).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .widgetURL(WidgetDeepLink.read(url: link.url, title: link.title, highlightID: nil).url)

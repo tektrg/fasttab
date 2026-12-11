@@ -16,8 +16,6 @@ enum DSLegacy {
     static let readerPageUIColor = dynamicUIColor(light: (0.980, 0.980, 0.973), dark: (0.078, 0.078, 0.078))
     static let bookmark = dynamic(light: (0.78, 0.53, 0.0), dark: (1.0, 0.80, 0.04))
 
-    static let ringArticle = Color(red: 0.0, green: 0.48, blue: 1.0)
-    static let ringToday = Color(red: 0.98, green: 0.27, blue: 0.37)
     static func highlight(_ name: String) -> (Double, Double, Double, Double) {
         switch name {
         case "green": return (92, 222, 138, 0.40)

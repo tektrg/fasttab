@@ -105,9 +105,9 @@ public enum DS {
         /// The app accent (graphite: dark grey, light grey in dark mode). Root `.tint`.
         public static let accent = IndieAccent.graphite
         /// Default interactive color: primary buttons, links, "tab" things.
-        public static let action = IndieLook.pick(accent.default.color, legacy: DSLegacy.accentColor)
+        public static let action = SharedInk.accent
         /// Text / icons on an `action` fill.
-        public static let onAction = IndieLook.pick(accent.on.color, legacy: DSLegacy.white)
+        public static let onAction = SharedInk.onAccent
         /// AI / Emerging / Intelligence.
         public static let emerging = IndieLook.pick(IndieTokens.Tag.purpleFg.color, legacy: DSLegacy.purple)
         /// Things opened or read on this iPhone.
@@ -171,9 +171,9 @@ public enum DS {
     /// Reading rings (outer = article, inner = today, centre = week): three distinct hues, like
     /// Activity rings, readable on cards in both modes. Shared with the Reading Ring widget.
     public enum Ring {
-        public static let article = IndieLook.pick(IndieTokens.Tag.blueFg.color, legacy: DSLegacy.ringArticle)
-        public static let today = IndieLook.pick(IndieTokens.Tag.redFg.color, legacy: DSLegacy.ringToday)
-        public static let week = IndieLook.pick(IndieTokens.Tag.greenFg.color, legacy: DSLegacy.green)
+        public static let article = SharedInk.ringArticle
+        public static let today = SharedInk.ringToday
+        public static let week = SharedInk.ringWeek
     }
 
     /// Opacity of a tint when used as a fill behind same-tint text or icons.

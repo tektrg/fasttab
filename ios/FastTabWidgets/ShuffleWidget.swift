@@ -7,7 +7,7 @@ struct ShuffleWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "ShuffleWidget", provider: SnapshotTimelineProvider()) { entry in
             ShuffleWidgetView(shuffle: entry.snapshot.shuffle)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(SharedInk.widgetBackground, for: .widget)
         }
         .configurationDisplayName("Shuffle")
         .description("The card on top of your Shuffle deck.")
@@ -47,8 +47,8 @@ struct ShuffleWidgetView: View {
                     .font(family == .systemLarge ? .title3.weight(.bold) : .headline)
                     .lineLimit(family == .systemLarge ? 3 : 4)
                 Spacer(minLength: 0)
-                Text(shuffle.badge).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                Text(shuffle.item.domain).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                Text(shuffle.badge).font(.caption2).foregroundStyle(SharedInk.secondaryStyle).lineLimit(1)
+                Text(shuffle.item.domain).font(.caption2).foregroundStyle(SharedInk.secondaryStyle).lineLimit(1)
             }
             .padding(14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

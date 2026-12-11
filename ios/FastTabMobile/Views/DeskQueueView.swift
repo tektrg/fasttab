@@ -98,7 +98,7 @@ public struct DeskQueueView: View {
                             }
                         }
                         .pickerStyle(.menu)
-                        .tint(.secondary)
+                        .tint(DS.Palette.textSecondary)
 
                         Spacer()
 

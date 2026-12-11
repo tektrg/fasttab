@@ -85,7 +85,7 @@ struct PendingTabCloseStrip: View {
                 onDismissFailure(item.close)
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: DS.IconSize.small, weight: .semibold))
                     .foregroundStyle(DS.Style.secondary)
                     // 40x40 minimum touch target, kept clear of the row's own
                     // tap area by the trailing padding.

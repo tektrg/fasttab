@@ -31,18 +31,18 @@ public struct FloatingSubTabBar<Tab: CaseIterable & Identifiable & Hashable & Eq
                 } label: {
                     HStack(spacing: DS.Space.xs) {
                         Image(systemName: iconProvider(tab))
-                            .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
+                            .font(.system(size: DS.IconSize.small, weight: isSelected ? .semibold : .regular))
                         Text(titleProvider(tab))
                             .font(.subheadline.weight(isSelected ? .semibold : .medium))
                     }
                     .padding(.horizontal, DS.Space.md)
                     .padding(.vertical, DS.Space.sm)
-                    .foregroundColor(isSelected ? .primary : .secondary)
+                    .foregroundStyle(isSelected ? DS.Palette.textPrimary : DS.Palette.textSecondary)
                     .background {
                         if isSelected {
                             Capsule()
                                 .fill(DS.Palette.surface)
-                                .shadow(color: .black.opacity(0.12), radius: 4, y: 1.5)
+                                .shadow(color: DS.Palette.pillShadow, radius: 4, y: 1.5)
                                 .matchedGeometryEffect(id: "ActiveSubTabPill", in: animation)
                         }
                     }
@@ -57,10 +57,7 @@ public struct FloatingSubTabBar<Tab: CaseIterable & Identifiable & Hashable & Eq
             Capsule()
                 .strokeBorder(
                     LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.45),
-                            Color.white.opacity(0.15)
-                        ],
+                        colors: DS.Palette.glassEdge,
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),

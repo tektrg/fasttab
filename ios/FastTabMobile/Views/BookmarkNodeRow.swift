@@ -113,7 +113,7 @@ struct BookmarkNodeRow: View {
             } else {
                 Image(systemName: "bookmark")
                     .foregroundStyle(DS.Style.secondary)
-                    .font(.system(size: 14))
+                    .font(.system(size: DS.IconSize.compactRow))
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                     Text(node.title)
                         .font(DS.Font.body)
@@ -159,7 +159,7 @@ struct BookmarkNodeRow: View {
                 } label: {
                     Label("Subfolder", systemImage: "folder.badge.plus")
                 }
-                .tint(.purple)
+                .tint(DS.Tint.swipeFolder)
             }
             if canMove {
                 Button {

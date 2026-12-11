@@ -76,7 +76,7 @@ struct FaviconView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private var plate: Color {
-        colorScheme == .dark ? Color.white.opacity(0.9) : Color(.secondarySystemFill)
+        colorScheme == .dark ? DS.Palette.faviconPlateDark : DS.Palette.faviconPlateLight
     }
 
     var body: some View {

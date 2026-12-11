@@ -68,7 +68,7 @@ public struct DeviceListView: View {
                                 .reduce(0) { $0 + $1.entries.count }
                             DeviceSectionRow(
                                 icon: "clock.fill",
-                                color: .secondary,
+                                color: DS.Palette.textSecondary,
                                 title: "Recent History",
                                 count: count
                             )

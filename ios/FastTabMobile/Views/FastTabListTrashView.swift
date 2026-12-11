@@ -53,7 +53,7 @@ struct FastTabListTrashView: View {
                         }
                         .swipeActions(edge: .leading) {
                             Button("Restore") { withAnimation { store.restore(id: link.id) } }
-                                .tint(.green)
+                                .tint(DS.Tint.swipeRestore)
                         }
                         .contextMenu {
                             Button("Restore", systemImage: "arrow.uturn.backward") { store.restore(id: link.id) }

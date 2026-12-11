@@ -27,6 +27,10 @@ enum DSLegacy {
         }
     }
 
+    static let textTile = Color(uiColor: dynamicUIColor(light: (0.93, 0.94, 0.96), dark: (0.12, 0.13, 0.16)))
+    static let redditTile = Color(uiColor: dynamicUIColor(light: (1.00, 0.93, 0.89), dark: (0.20, 0.11, 0.07)))
+    static let secondarySystemFill = Color(.secondarySystemFill)
+
     // 1.0.0 system colors.
     static let accentColor = Color.accentColor
     static let blue = Color.blue

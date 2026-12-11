@@ -64,6 +64,19 @@ public enum DS {
         public static let glassEdge = IndieLook.pick([IndieTokens.Border.glass.color, IndieTokens.Border.glass.color],
                                                      legacy: [DSLegacy.white.opacity(0.45), DSLegacy.white.opacity(0.15)])
 
+        /// Text on a deck card without a photo (text-only posts, highlight quotes). 1.0.0 deck is always dark.
+        public static let deckText = IndieLook.pick(IndieTokens.Text.primary.color, legacy: DSLegacy.white)
+        /// Stronger scrim behind a duration badge on a thumbnail.
+        public static let imageScrimStrong = Color.black.opacity(0.6) // indie-design: allow (on photos, both modes)
+        /// Text-only link tiles (X posts, Reddit) when a link has no image.
+        public static let textTile = IndieLook.pick(IndieTokens.Surface.sunken.color, legacy: DSLegacy.textTile)
+        public static let redditTile = IndieLook.pick(IndieTokens.Tag.orangeBg.color, legacy: DSLegacy.redditTile)
+        /// Plate behind a favicon so dark/light icons both show.
+        public static let faviconPlateLight = IndieLook.pick(IndieTokens.Surface.sunken.color, legacy: DSLegacy.secondarySystemFill)
+        public static let faviconPlateDark = Color.white.opacity(0.9) // indie-design: allow (dark-mode plate for dark favicons)
+        /// Soft shadow under the selected sub-tab pill.
+        public static let pillShadow = Color.black.opacity(0.12) // indie-design: allow (native shadow)
+
         /// Tab Switcher deck. 1.0.0: always dark. Shared look: follows light/dark (owner 2026-12-11).
         public static let deckTop = IndieLook.pick(IndieTokens.Surface.canvas.color, legacy: DSLegacy.deckTop)
         public static let deckBottom = IndieLook.pick(IndieTokens.Surface.page.color, legacy: DSLegacy.deckBottom)
@@ -109,6 +122,15 @@ public enum DS {
         public static let destructive = IndieLook.pick(IndieTokens.Tag.redFg.color, legacy: DSLegacy.red)
         /// Done, synced, confirmed.
         public static let success = IndieLook.pick(IndieTokens.Tag.greenFg.color, legacy: DSLegacy.green)
+        /// Pinned tab, audible tab.
+        public static let pinned = IndieLook.pick(IndieTokens.Tag.orangeFg.color, legacy: DSLegacy.orange)
+        public static let audible = IndieLook.pick(IndieTokens.Tag.purpleFg.color, legacy: DSLegacy.purple)
+        /// Swipe-action backgrounds draw a white label in both modes, so they use the light-mode ink.
+        public static let swipeAdd = IndieLook.pick(IndieTokens.Tag.orangeFg.light.color, legacy: DSLegacy.orange)
+        public static let swipeRestore = IndieLook.pick(IndieTokens.Tag.greenFg.light.color, legacy: DSLegacy.green)
+        public static let swipeFolder = IndieLook.pick(IndieTokens.Tag.purpleFg.light.color, legacy: DSLegacy.purple)
+        /// Brand red of YouTube's "Shorts" badge (third-party brand).
+        public static let youtube = Color.red.opacity(0.9) // indie-design: allow
         /// Brand color of Reddit, used on Reddit post tiles (third-party brand).
         public static let reddit = Color(red: 1.0, green: 0.27, blue: 0.0) // indie-design: allow
     }
@@ -246,7 +268,15 @@ public enum DS {
         /// Big symbol on an onboarding step without a drawn hero.
         public static let onboarding: CGFloat = 72
         /// Small leading glyph inside a chip or pill.
-        public static let chip: CGFloat = 13
+        public static let chip: CGFloat = IndieLook.pick(IndieTokens.IconSize.sm, legacy: 13)
+        /// Tiny glyph in a dense row (topic counts, badges).
+        public static let tiny: CGFloat = IndieLook.pick(IndieTokens.IconSize.xs, legacy: 11)
+        /// Small glyph beside a label (sub-tab bar, undo strip).
+        public static let small: CGFloat = IndieTokens.IconSize.xs
+        /// Leading glyph of a compact row.
+        public static let compactRow: CGFloat = IndieTokens.IconSize.sm
+        /// Status glyph leading a list row.
+        public static let status: CGFloat = IndieTokens.IconSize.lg
         /// Close / clear glyph at the end of a floating bar.
         public static let barControl: CGFloat = 26
     }

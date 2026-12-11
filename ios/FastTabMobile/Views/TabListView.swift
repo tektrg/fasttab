@@ -577,13 +577,13 @@ public struct TabListView: View {
                     if tab.isPinned {
                         Image(systemName: "pin.fill")
                             .font(.caption2)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(DS.Tint.pinned)
                     }
 
                     if tab.isAudible {
                         Image(systemName: tab.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                             .font(.caption2)
-                            .foregroundStyle(.purple)
+                            .foregroundStyle(DS.Tint.audible)
                     }
                 }
 
@@ -639,7 +639,7 @@ public struct TabListView: View {
             } label: {
                 Label("Add to List", systemImage: "text.badge.plus")
             }
-            .tint(.orange)
+            .tint(DS.Tint.swipeAdd)
 
             Button {
                 UIPasteboard.general.string = tab.url

@@ -94,7 +94,7 @@ struct LinkLibraryRow<Trailing: View>: View {
                     .frame(width: geo.size.width * min(progress, 1), height: 3)
             }
             .frame(height: 3)
-            .background(Color.black.opacity(0.15))
+            .background(DS.Palette.progressBarTrack)
         }
     }
 }

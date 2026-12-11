@@ -51,12 +51,12 @@ public struct DSSectionHeader<Trailing: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: DS.Space.sm) {
             Text(title)
                 .font(DS.Font.sectionTitle)
-                .foregroundStyle(.primary)
+                .foregroundStyle(DS.Palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             if let context {
                 Text(context)
                     .font(DS.Font.meta.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Palette.textSecondary)
                     .lineLimit(1)
             }
             Spacer(minLength: DS.Space.sm)
@@ -82,7 +82,7 @@ public struct DSCountPill: View {
     public var body: some View {
         Text("\(count)")
             .font(DS.Font.tag.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DS.Palette.textSecondary)
             .padding(.horizontal, DS.Space.sm)
             .padding(.vertical, 3)
             .background(DS.Palette.surfaceMuted, in: Capsule())
@@ -147,8 +147,8 @@ public struct DSChip: View {
             .font(DS.Font.control)
             .padding(.horizontal, 14)
             .padding(.vertical, 7)
-            .foregroundStyle(isSelected ? Color(uiColor: .systemBackground) : Color.primary)
-            .background(isSelected ? Color.primary : DS.Palette.surfaceMuted, in: Capsule())
+            .foregroundStyle(isSelected ? DS.Tint.onAction : DS.Palette.textPrimary)
+            .background(isSelected ? DS.Tint.action : DS.Palette.surfaceMuted, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -193,7 +193,7 @@ public struct DSPrimaryButtonStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .font(DS.Font.cardTitle)
-                .foregroundStyle(isEnabled ? Color.white : Color.secondary)
+                .foregroundStyle(isEnabled ? DS.Tint.onAction : DS.Palette.textSecondary)
                 .padding(.horizontal, DS.Space.xl)
                 .padding(.vertical, DS.Space.md)
                 .background(isEnabled ? tint : DS.Palette.surfaceMuted, in: Capsule())
@@ -230,7 +230,7 @@ public struct DSEmptyState<Actions: View>: View {
         _ title: String,
         systemImage: String,
         message: String? = nil,
-        tint: Color = .secondary,
+        tint: Color = DS.Palette.textSecondary,
         style: Style = .fullScreen,
         @ViewBuilder actions: () -> Actions
     ) {
@@ -253,11 +253,11 @@ public struct DSEmptyState<Actions: View>: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .font(DS.Font.cardTitle)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(DS.Palette.textPrimary)
                     if let message {
                         Text(message)
                             .font(DS.Font.meta)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     actions
@@ -274,11 +274,11 @@ public struct DSEmptyState<Actions: View>: View {
                     .padding(.bottom, DS.Space.xs)
                 Text(title)
                     .font(.headline)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(DS.Palette.textPrimary)
                 if let message {
                     Text(message)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Palette.textSecondary)
                 }
                 actions
                     .padding(.top, DS.Space.sm)
@@ -291,7 +291,7 @@ public struct DSEmptyState<Actions: View>: View {
 }
 
 public extension DSEmptyState where Actions == EmptyView {
-    init(_ title: String, systemImage: String, message: String? = nil, tint: Color = .secondary, style: Style = .fullScreen) {
+    init(_ title: String, systemImage: String, message: String? = nil, tint: Color = DS.Palette.textSecondary, style: Style = .fullScreen) {
         self.init(title, systemImage: systemImage, message: message, tint: tint, style: style) { EmptyView() }
     }
 }

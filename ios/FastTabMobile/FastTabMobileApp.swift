@@ -95,6 +95,7 @@ public struct FastTabMobileApp: App {
                 }
                 .tag(AppTab.more)
             }
+            .tint(DS.Tint.action)
             .environment(accountSession)
             .dsToast($rootToast)
             .onChange(of: appMode.mode) { _, newMode in

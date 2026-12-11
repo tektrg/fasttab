@@ -146,8 +146,10 @@ public struct ReadingFeedCardView: View {
             .background(DS.Palette.articleCard)
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.articleCard, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: DS.Radius.articleCard, style: .continuous)
-                    .strokeBorder(DS.Palette.articleCardBorder, lineWidth: 1)
+                if DS.Palette.showsArticleCardOutline {
+                    RoundedRectangle(cornerRadius: DS.Radius.articleCard, style: .continuous)
+                        .strokeBorder(DS.Palette.articleCardBorder, lineWidth: 1)
+                }
             }
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.articleCard, style: .continuous))
         }

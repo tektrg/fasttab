@@ -22,6 +22,13 @@ packages:
     url: https://github.com/tektrg/onnxruntime-swift-package-manager
     exactVersion: 1.24.2
 
+# The new shared look (Shared/Design/IndieLook.swift) is ON in Debug only, so TestFlight /
+# App Store (Release) builds keep the approved 1.0.0 look until its review ends.
+settings:
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG INDIE_LOOK"
+
 targets:
   FastTabMobile:
     type: application
@@ -36,6 +43,8 @@ targets:
       - path: Shared/Widgets
       # AppMode (reader only vs Mac companion), also read by the share extension.
       - path: Shared/AppMode
+      # The new-look switch (IndieLook), read by the DS layer.
+      - path: Shared/Design
       # Focus reading rules + app-group store, also compiled into the three Focus extensions.
       - path: Shared/Focus
     dependencies:

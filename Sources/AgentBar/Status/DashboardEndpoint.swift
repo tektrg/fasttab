@@ -287,6 +287,11 @@ struct DashboardEndpoint: Sendable {
         postJSON(path: "/api/parked", body: ["action": parked ? "park" : "unpark", "keys": pinKeys])
     }
 
+    /// `POST /api/pins {action: pin|unpin, key, name}`: the shared pin list (`session_pins.py`).
+    func pinsRequest(pinned: Bool, key: String, name: String) -> URLRequest {
+        postJSON(path: "/api/pins", body: ["action": pinned ? "pin" : "unpin", "key": key, "name": name])
+    }
+
     private func postJSON(path: String, body: [String: Any]) -> URLRequest {
         var request = request(path: path)
         request.httpMethod = "POST"

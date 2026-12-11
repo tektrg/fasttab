@@ -848,6 +848,8 @@ final class AgentPanelModel: ObservableObject {
     private var frecency: [String: FrecencyEntry]
     private var triage: TriageState
     private var isMigratingParks = false
+    /// Pin / Unpin presses the dashboard has not shown back yet (`PinOverlay`): the list shows them at once.
+    private var pinOverlay = PinOverlay()
     private var lastParkMigrationAttempt: Date?
     /// Collapsed sections the user opened (`toggleSection`); for this run only.
     private(set) var expandedSections: Set<AgentSection> = []
@@ -1006,6 +1008,7 @@ final class AgentPanelModel: ObservableObject {
         // A dead feed shows no agents; that must not read as "they all went away".
         if !snapshot.health.isDown, triage.observe(snapshot.agents) { triageStore.save(triage) }
         migrateLocalParksIfDue(snapshot)
+        pinOverlay.observe(server: snapshot.pins, now: now())
         rebuild()
         trackNeedsYou()
         selectedAgentID = AgentSelection.reconciled(selectedAgentID, in: presentation.selectableAgentIDs)
@@ -1537,6 +1540,42 @@ final class AgentPanelModel: ObservableObject {
             return nil
         case .resumeOnNextAccount:
             return resumeOnNextAccount(agent)
+        case .setPinned(let pinned):
+            guard let key = agent.pinKey else { return nil }
+            return setPinned(pinned, key: key, name: agent.label)
+        }
+    }
+
+    // MARK: - Pins
+
+    /// The pinned agents the list shows: the dashboard's, with a press it has not shown back yet.
+    var shownPins: [AgentPin]? { pinOverlay.effective(server: snapshot?.pins, now: now()) }
+
+    /// Pin / Unpin on the dashboard's shared pin list (`/api/pins`, same list as Agent Bar web). Shown at
+    /// once; a refusal (limit, older dashboard, unreachable) puts the list back with a footer notice.
+    /// Also the Not running row's Unpin (`PinnedOffRowView`), which has no agent to press on.
+    @discardableResult
+    func setPinned(_ pinned: Bool, key: String, name: String) -> Task<Void, Never>? {
+        guard let statusSource, let current = shownPins else { return nil }
+        let verb = pinned ? "pin" : "unpin"
+        guard let next = AgentPins.applying(pin: pinned, key: key, name: name, to: current, now: now()) else {
+            showFailureNotice(.actionFailed("Couldn't pin \(name): \(AgentPins.limitMessage)"))
+            return nil
+        }
+        pinOverlay.hold(next, now: now())
+        rebuild()
+        return Task { [weak self] in
+            let outcome = await statusSource.setPinned(pinned, key: key, name: name)
+            guard let self else { return }
+            switch outcome {
+            case .saved(let pins):
+                self.pinOverlay.hold(pins, now: self.now())
+            case .failed(let reason, let pins):
+                if let pins { self.pinOverlay.hold(pins, now: self.now()) } else { self.pinOverlay.clear() }
+                self.showFailureNotice(.actionFailed("Couldn't \(verb) \(name): \(reason)"))
+            }
+            self.rebuild()
+            self.selectedAgentID = AgentSelection.reconciled(self.selectedAgentID, in: self.presentation.selectableAgentIDs)
         }
     }
 
@@ -2013,7 +2052,7 @@ final class AgentPanelModel: ObservableObject {
     func rebuild() {
         presentation = AgentListBuilder.presentation(
             snapshot: snapshot, query: query, frecency: frecency, now: now(), settings: listSettings, triage: triage,
-            view: pages.activeView, expandedSections: expandedSections
+            view: pages.activeView, expandedSections: expandedSections, pins: shownPins
         )
     }
 

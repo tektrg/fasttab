@@ -174,7 +174,7 @@ enum AgentPanelMetrics {
             switch row {
             case .header, .groupHeader: total + headerHeight
             case .agent(let agent, let nesting): total + AgentRowMetrics.height(of: agent, nesting: nesting, width: width)
-            case .chiefPlaceholder: total + rowHeight
+            case .chiefPlaceholder, .pinnedOff: total + rowHeight
             }
         }
         return content + listVerticalPadding * 2

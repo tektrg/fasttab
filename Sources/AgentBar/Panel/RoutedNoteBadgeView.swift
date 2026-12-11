@@ -4,6 +4,7 @@ import IndieCommandBar
 /// The newest routed message a row is still holding (see `AgentPanelModel.routedNotesByAgentID`).
 /// Same shape as `UnpushedBadgeView` — a small capsule that fits the row's fixed height, older
 /// notes riding along as a "+N" and the tooltip; the ✕ is the only way one goes away.
+/// Its glyph is the inbox tray (a note delivered to the agent), never `pin.fill`: that marks a pinned agent (`PinGlyph`).
 struct RoutedNoteBadgeView: View {
     @Environment(\.commandBarTheme) private var theme
     let notes: [RoutedNote]
@@ -12,7 +13,7 @@ struct RoutedNoteBadgeView: View {
     var body: some View {
         if let newest = notes.first {
             HStack(spacing: 4) {
-                Image(systemName: "pin.fill")
+                Image(systemName: "tray.and.arrow.down.fill")
                     .font(.avenir(size: 8, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)

@@ -94,6 +94,9 @@ struct AgentSnapshot: Identifiable, Equatable, Sendable {
     /// The dashboard's stable identity for the row (`machine|project|label`): what Park / Unpark send
     /// (`POST /api/parked`). Nil from an older dashboard (Park then stays on this Mac).
     var pinKey: String? = nil
+    /// Whether the row is in the dashboard's shared pin list (`AgentPins.marked`): what its ⋯ menu offers
+    /// (Pin / Unpin) and its pin glyph. `.unavailable` from a dashboard without pins.
+    var pinStatus: PinStatus = .unavailable
     /// Why the dashboard says it waits ("permission" | "question" | "turn-end-question" | "login" | "waiting").
     var waitReason: String? = nil
     /// The dashboard's place for the row inside its waiting section (0 = first); nil keeps the given order.

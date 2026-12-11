@@ -37,6 +37,10 @@ enum RowButton: Hashable, Sendable {
     /// A herdr pane stuck on a Claude account wall: stop it and resume the session on the next
     /// login account (`POST /api/accounts/resume`). ⋯ menu only.
     case resumeOnNextAccount
+    /// Pin / Unpin: the dashboard's shared pin list (`/api/pins`, same as Agent Bar web). ⋯ menu only;
+    /// a Not running pin has its own Unpin button (`PinnedOffRowView`).
+    case pin
+    case unpin
     /// The ⋯ trigger that opens the overflow menu (Done / Close pane / Compact / Clear / Report to… / Stop reporting).
     case moreActions
 
@@ -58,6 +62,8 @@ enum RowButton: Hashable, Sendable {
         case .reportTo: "Report to…"
         case .stopReporting: "Stop reporting"
         case .resumeOnNextAccount: "Resume on next account"
+        case .pin: "Pin"
+        case .unpin: "Unpin"
         case .moreActions: "More actions"
         }
     }
@@ -73,7 +79,7 @@ enum RowButton: Hashable, Sendable {
         case .done: .stop
         case .closePane: .close
         case .answer, .review, .openTerminal, .park, .unpark, .peek, .message, .openInClaude, .openInAntigravity, .compact, .clear, .reportTo,
-             .stopReporting, .resumeOnNextAccount, .moreActions: nil
+             .stopReporting, .resumeOnNextAccount, .pin, .unpin, .moreActions: nil
         }
     }
 }
@@ -115,7 +121,8 @@ enum RowButtons {
     /// show. Done and Close pane are never in this list — see `menuItems(for:)`.
     static func available(for agent: AgentSnapshot) -> [RowButtonSpec] {
         let buttons = sectionButtons(for: agent)
-        guard !accountItems(for: agent).isEmpty, !buttons.contains(where: { $0.button == .moreActions }) else { return buttons }
+        guard !(accountItems(for: agent) + pinItems(for: agent)).isEmpty,
+              !buttons.contains(where: { $0.button == .moreActions }) else { return buttons }
         return buttons + [RowButtonSpec(button: .moreActions, disabledReason: nil)]
     }
 
@@ -142,7 +149,18 @@ enum RowButtons {
     /// message-eligible. Independent of `available(for:)` so a menu-item press (`AgentPanelModel.press`)
     /// can be authorized even though the item itself never appears in the capsule strip.
     static func menuItems(for agent: AgentSnapshot) -> [RowButtonSpec] {
-        sectionMenuItems(for: agent) + accountItems(for: agent)
+        sectionMenuItems(for: agent) + accountItems(for: agent) + pinItems(for: agent)
+    }
+
+    /// Pin / Unpin, last in the menu, on every row the dashboard can pin (a `pinKey`, a dashboard with pins).
+    /// At the limit Pin stays, greyed, saying why (`AgentPins.maxPins`).
+    private static func pinItems(for agent: AgentSnapshot) -> [RowButtonSpec] {
+        switch agent.pinStatus {
+        case .unavailable: []
+        case .unpinned: [RowButtonSpec(button: .pin, disabledReason: nil, hint: "Keep at the top of the list, on every device")]
+        case .unpinnedFull: [RowButtonSpec(button: .pin, disabledReason: AgentPins.limitMessage)]
+        case .pinned: [RowButtonSpec(button: .unpin, disabledReason: nil)]
+        }
     }
 
     /// "Resume on next account": a herdr pane showing a Claude account wall, whatever its section.

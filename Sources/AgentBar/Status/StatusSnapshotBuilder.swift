@@ -30,13 +30,15 @@ enum StatusSnapshotBuilder {
             limits: .widest   // the list narrows it to the user's window and count
         )
         let sleeping = SleepingSessionMapper.map(payload.sleepingSessions, serverNow: serverNow, needsYou: payload.needsYou)
-        return StatusSnapshot(
+        var snapshot = StatusSnapshot(
             agents: uniqueByID(liveAgents + ended + sleeping),
             health: .ok,
             fetchedAt: fetchedAt,
             boardIsCurrent: boardIsCurrent && payload.boardRows != nil,
             agentTree: AgentTreeMapper.map(payload.agentTree)
         )
+        snapshot.pins = payload.pins
+        return snapshot
     }
 
     /// One agent per id, the first kept (live before ended before sleeping). A live agent's id is its

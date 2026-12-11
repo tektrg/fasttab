@@ -4,19 +4,22 @@ import IndieSearch
 
 /// Turns the latest status snapshot into the list the panel shows: state
 /// selection, parking (`TriageState`), the user's list settings, search
-/// filtering, section grouping and ranking. Pure.
+/// filtering, section grouping and ranking, and the Pinned section on top (`AgentPins`). Pure.
 enum AgentListBuilder {
     static func presentation(
-        snapshot: StatusSnapshot?,
+        snapshot rawSnapshot: StatusSnapshot?,
         query: String,
         frecency: [String: FrecencyEntry],
         now: Date,
         settings: AgentListSettings = .standard,
         triage: TriageState = .empty,
         view: AgentSavedView? = nil,
-        expandedSections: Set<AgentSection> = []
+        expandedSections: Set<AgentSection> = [],
+        pins: [AgentPin]? = nil
     ) -> AgentListPresentation {
-        guard let snapshot else { return .connecting }
+        guard let received = rawSnapshot else { return .connecting }
+        // Every row knows whether it is pinned (its ⋯ Pin / Unpin, its pin glyph); nil pins = no feature.
+        let snapshot = pins == nil ? received : received.replacingAgents(AgentPins.marked(received.agents, pins: pins))
 
         if case .down(let reason) = snapshot.health {
             return AgentListPresentation(state: .feedDown(reason: reason), rows: [], showsBoardNote: false)
@@ -52,10 +55,18 @@ enum AgentListBuilder {
         }
 
         return collapsed(
-            rows(for: matching, tree: snapshot.agentTree, isSearching: isSearching, frecency: frecency, now: now,
-                 relevance: relevance(of: matching, matching: query)),
+            pinnedRows(pins: pins, in: snapshot, triage: triage, isSearching: isSearching)
+                + rows(for: matching, tree: snapshot.agentTree, isSearching: isSearching, frecency: frecency, now: now,
+                       relevance: relevance(of: matching, matching: query)),
             isSearching: isSearching, expanded: expandedSections, note: note
         )
+    }
+
+    /// The Pinned section, first on the All page (not while searching: the search finds the row in its own
+    /// section). Matched against every agent, whatever the list settings hide: a pin always shows.
+    static func pinnedRows(pins: [AgentPin]?, in snapshot: StatusSnapshot, triage: TriageState, isSearching: Bool) -> [AgentListRow] {
+        guard let pins, !pins.isEmpty, !isSearching else { return [] }
+        return AgentPins.rows(for: AgentPins.entries(pins: pins, agents: triage.applying(to: snapshot.agents)))
     }
 
     /// A collapsible section's header: its hidden count and which way a tap goes.

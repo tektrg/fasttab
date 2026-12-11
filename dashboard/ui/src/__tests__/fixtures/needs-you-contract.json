@@ -1,5 +1,5 @@
 {
- "about": "Shared needs-you contract fixture (.claude/needs-you-contract.md). Input -> server rule -> statePayload; every client renders statePayload into `sections` (row labels, display order inside needsYou). Edit here, then UPDATE_FIXTURE=1 python3 dashboard/tests/test_needs_you_sections.py to regenerate statePayload and the two client copies.",
+ "about": "Shared needs-you contract fixture (.claude/needs-you-contract.md). Input -> server rule -> statePayload; every client renders statePayload into `sections` (row labels, display order inside needsYou). Edit here, then UPDATE_FIXTURE=1 python3 dashboard/tests/test_needs_you_sections.py to regenerate statePayload and the two client copies. `input.pins` go through the server's pin store into statePayload.pins; every client matches them to rows by pinKey into `pinned` (newest first; label null = Not running). A pinned row keeps its own section too.",
  "input": {
   "agents": [
    {
@@ -422,6 +422,36 @@
    "local|demo|parked-but-working",
    "local|demo|parked-question"
   ],
+  "pins": [
+   {
+    "key": "local|demo|worker-busy",
+    "machine": "local",
+    "name": "worker-busy",
+    "pinnedAt": 1799999200.0,
+    "project": "demo"
+   },
+   {
+    "key": "local|demo|asleep-plain",
+    "machine": "local",
+    "name": "asleep-plain",
+    "pinnedAt": 1799999300.0,
+    "project": "demo"
+   },
+   {
+    "key": "oracle|demo|gone-agent",
+    "machine": "oracle",
+    "name": "gone-agent",
+    "pinnedAt": 1799999400.0,
+    "project": "demo"
+   },
+   {
+    "key": "local|demo|perm-pane",
+    "machine": "local",
+    "name": "perm-pane",
+    "pinnedAt": 1799999500.0,
+    "project": "demo"
+   }
+  ],
   "sleepingSessions": [
    {
     "cliSessionId": "s-asleepq",
@@ -481,6 +511,29 @@
   ]
  },
  "now": 1800000000.0,
+ "pinned": [
+  {
+   "key": "local|demo|perm-pane",
+   "label": "perm-pane",
+   "section": "needsYou"
+  },
+  {
+   "key": "oracle|demo|gone-agent",
+   "label": null,
+   "notRunning": "Not running \u00b7 oracle \u00b7 demo",
+   "section": null
+  },
+  {
+   "key": "local|demo|asleep-plain",
+   "label": "asleep-plain",
+   "section": "sleeping"
+  },
+  {
+   "key": "local|demo|worker-busy",
+   "label": "worker-busy",
+   "section": "working"
+  }
+ ],
  "sections": {
   "finished": [
    "idle-done",
@@ -1237,6 +1290,36 @@
     "warming": false
    }
   },
+  "pins": [
+   {
+    "key": "local|demo|perm-pane",
+    "machine": "local",
+    "name": "perm-pane",
+    "pinnedAt": 1799999500.0,
+    "project": "demo"
+   },
+   {
+    "key": "oracle|demo|gone-agent",
+    "machine": "oracle",
+    "name": "gone-agent",
+    "pinnedAt": 1799999400.0,
+    "project": "demo"
+   },
+   {
+    "key": "local|demo|asleep-plain",
+    "machine": "local",
+    "name": "asleep-plain",
+    "pinnedAt": 1799999300.0,
+    "project": "demo"
+   },
+   {
+    "key": "local|demo|worker-busy",
+    "machine": "local",
+    "name": "worker-busy",
+    "pinnedAt": 1799999200.0,
+    "project": "demo"
+   }
+  ],
   "serverTimeTs": 1800000000.0
  },
  "unpark": [

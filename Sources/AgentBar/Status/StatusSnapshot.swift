@@ -29,6 +29,8 @@ struct StatusSnapshot: Equatable, Sendable {
     let agentTree: AgentTree?
     /// The paid fallback account waiting for the user's yes (`/api/accounts` `pendingApproval`); see `withAccounts`.
     var pendingFallback: PendingFallbackApproval? = nil
+    /// The dashboard's pinned agents, newest first; nil = a dashboard without pins (the feature hides).
+    var pins: [AgentPin]? = nil
 
     /// Memberwise init with `agentTree` defaulted to nil, so existing call sites (mostly test
     /// fixtures built before this field existed) don't all need updating for a field they don't care about.
@@ -47,6 +49,7 @@ struct StatusSnapshot: Equatable, Sendable {
     func replacingAgents(_ newAgents: [AgentSnapshot]) -> StatusSnapshot {
         var copy = StatusSnapshot(agents: newAgents, health: health, fetchedAt: fetchedAt, boardIsCurrent: boardIsCurrent, agentTree: agentTree)
         copy.pendingFallback = pendingFallback
+        copy.pins = pins
         return copy
     }
 

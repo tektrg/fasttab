@@ -21,7 +21,7 @@ struct AccountSettingsView: View {
                 signedInSections(profile)
             }
             if let message = errorMessage ?? accountSession.lastError?.userMessage {
-                Section { Text(message).foregroundStyle(.red) }
+                Section { Text(message).foregroundStyle(DS.Tint.destructive) }
             }
         }
         .navigationTitle("theindie account")

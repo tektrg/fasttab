@@ -93,7 +93,7 @@ struct TabStatsCard: View {
         Chart(summary.openedByDay) { point in
             BarMark(x: .value("Day", point.day, unit: .day), y: .value("Opened", point.value), width: .ratio(0.7))
                 .foregroundStyle(DS.Tint.recent.gradient)
-                .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.mark, style: .continuous))
                 .accessibilityLabel(point.day.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                 .accessibilityValue("\(Int(point.value)) tabs opened")
         }
@@ -108,7 +108,7 @@ struct TabStatsCard: View {
         Chart(summary.openedByHour) { point in
             BarMark(x: .value("Hour", Double(point.slot)), y: .value("Opened", point.value), width: .fixed(7))
                 .foregroundStyle(point.slot == summary.busiestHour ? DS.Tint.warning : DS.Tint.warning.opacity(0.35))
-                .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.mark, style: .continuous))
                 .accessibilityLabel(StatsStyle.hourLabel(point.slot))
                 .accessibilityValue("\(Int(point.value)) tabs opened")
         }

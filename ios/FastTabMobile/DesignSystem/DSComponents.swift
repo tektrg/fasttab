@@ -158,6 +158,25 @@ public struct DSChip: View {
 
 // MARK: - Buttons
 
+public extension View {
+    /// The one main action of a sheet or paywall ("Subscribe", "Try again"). 1.0.0: system bordered
+    /// prominent. Shared look: accent-tinted Liquid Glass on iOS 26 (glass on controls, skill
+    /// `indie-design` rule 6), solid accent before; the label always uses the accent's `on` color,
+    /// which flips with the graphite accent in dark mode.
+    @ViewBuilder func dsProminentButton() -> some View {
+        if IndieLook.isOn {
+            if #available(iOS 26, *) {
+                buttonStyle(.glassProminent).tint(DS.Tint.action).foregroundStyle(DS.Tint.onAction)
+            } else {
+                buttonStyle(.borderedProminent).tint(DS.Tint.action).foregroundStyle(DS.Tint.onAction)
+            }
+        } else {
+            buttonStyle(.borderedProminent)
+        }
+    }
+}
+
+
 /// Soft tinted capsule: secondary actions in headers and cards ("Shuffle", "Save All").
 public struct DSTintedButtonStyle: ButtonStyle {
     let tint: Color

@@ -33,7 +33,7 @@ struct TranscriptFailureView: View {
             switch Action(failure) {
             case .retry:
                 Button("Try again", action: retry)
-                    .buttonStyle(.borderedProminent)
+                    .dsProminentButton()
             case .none:
                 EmptyView()
             }
@@ -42,7 +42,7 @@ struct TranscriptFailureView: View {
             } label: {
                 Label("Open in YouTube", systemImage: "play.rectangle")
             }
-            .buttonStyle(.borderedProminent)
+            .dsProminentButton()
         }
         .padding(DS.Space.lg)
     }

@@ -1,3 +1,4 @@
+import FastTabSync
 import Foundation
 import OSLog
 import IndieMetrics
@@ -46,7 +47,7 @@ final class TabActivityRecorder {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return appSupport
-            .appendingPathComponent("app.theindie.FastTab", isDirectory: true)
+            .appendingPathComponent(FastTabAppIdentity.bundleIdentifier, isDirectory: true)
             .appendingPathComponent("metrics.jsonl")
     }
 

@@ -5,7 +5,7 @@ import Foundation
 /// Where the reading connector reads from: the files the FastTab app keeps current. Every
 /// read is a fresh read of the file (the app is another process), and nothing here writes.
 public struct ReadingSources: Sendable {
-    /// `~/Library/Application Support/app.theindie.FastTab` (or a test folder).
+    /// `~/Library/Application Support/<Fast Tab bundle id>` (or a test folder).
     public let supportDirectory: URL
     /// The FastTab List (read-later items, synced with the phone).
     public var listFile: URL { supportDirectory.appendingPathComponent("FastTabList/list.json") }
@@ -23,8 +23,7 @@ public struct ReadingSources: Sendable {
         if let override = environment["FASTTAB_SUPPORT_DIR"], !override.isEmpty {
             return ReadingSources(supportDirectory: URL(fileURLWithPath: override, isDirectory: true))
         }
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return ReadingSources(supportDirectory: support.appendingPathComponent("app.theindie.FastTab", isDirectory: true))
+        return ReadingSources(supportDirectory: FastTabAppIdentity.supportDirectory)
     }
 
     /// List items as last written by the app (read-only: no legacy-defaults migration).

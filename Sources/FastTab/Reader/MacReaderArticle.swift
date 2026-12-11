@@ -24,8 +24,7 @@ struct MacReaderArticleCache: Sendable {
     let disk: ArticleCache
 
     static var defaultDirectory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("app.theindie.FastTab", isDirectory: true)
+        FastTabAppIdentity.supportDirectory
             .appendingPathComponent("ReaderArticleCache", isDirectory: true)
     }
 

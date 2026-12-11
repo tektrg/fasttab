@@ -30,10 +30,9 @@ final class FastTabListStore: ObservableObject {
         items = library.liveItems
     }
 
-    /// `~/Library/Application Support/app.theindie.FastTab/FastTabList/list.json`.
+    /// `~/Library/Application Support/<bundle id>/FastTabList/list.json`.
     nonisolated static var defaultFileURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("app.theindie.FastTab", isDirectory: true)
+        FastTabAppIdentity.supportDirectory
             .appendingPathComponent("FastTabList", isDirectory: true)
             .appendingPathComponent("list.json")
     }

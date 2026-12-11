@@ -1,3 +1,4 @@
+import FastTabSync
 import Foundation
 import CloudKit
 import AppKit
@@ -14,8 +15,7 @@ enum CloudKitSpike {
     }
 
     static func runAsync() async {
-        let appSupportDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("app.theindie.FastTab", isDirectory: true)
+        let appSupportDir = FastTabAppIdentity.supportDirectory
         try? FileManager.default.createDirectory(at: appSupportDir, withIntermediateDirectories: true)
         let logFileURL = appSupportDir.appendingPathComponent("cloudkit-spike.log")
 

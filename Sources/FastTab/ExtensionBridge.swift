@@ -1,3 +1,4 @@
+import FastTabSync
 import Foundation
 import AppKit
 import Darwin
@@ -8,7 +9,7 @@ import OSLog
 /// library) — see `FastTabNativeHost/main.swift`. Keep the two in sync.
 enum ExtensionSocketPath {
     static var value: String {
-        NSHomeDirectory() + "/Library/Application Support/app.theindie.FastTab/extension-bridge.sock"
+        NSHomeDirectory() + "/Library/Application Support/\(FastTabAppIdentity.bundleIdentifier)/extension-bridge.sock"
     }
 }
 

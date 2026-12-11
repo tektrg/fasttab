@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import FastTab
+import FastTabSync
 
 // Serialized: the decorator tests flip `ExtensionBetaPreference`, a global
 // UserDefaults value, so they must not run concurrently.
@@ -646,6 +647,26 @@ extension ExtensionBetaPreferenceSerial {
         #expect(json["type"] as? String == "stdio")
         #expect(json["path"] as? String == "/Applications/FastTab.app/Contents/MacOS/FastTabNativeHost")
         #expect(json["allowed_origins"] as? [String] == ["chrome-extension://\(FastTabExtensionIdentity.id)/"])
+    }
+
+    @Test func installerRegistersLegacyHostNameFromBundleID() throws {
+        // A shipped build: its own id (lowercased) is the name the published extension uses.
+        #expect(FastTabExtensionIdentity.nativeMessagingHostNames(bundleIdentifier: "com.example.FastTab")
+            == ["app.theindie.fasttab", "com.example.fasttab"])
+        // Same id as the current name, or no bundle (SwiftPM tests): one manifest only.
+        #expect(FastTabExtensionIdentity.nativeMessagingHostNames(bundleIdentifier: "app.theindie.FastTab")
+            == ["app.theindie.fasttab"])
+        #expect(FastTabExtensionIdentity.nativeMessagingHostNames(bundleIdentifier: nil) == ["app.theindie.fasttab"])
+
+        let data = try #require(NativeHostInstaller.manifestJSON(hostPath: "/x/FastTabNativeHost", hostName: "com.example.fasttab"))
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(json["name"] as? String == "com.example.fasttab")
+    }
+
+    @Test func appIdentityFallsBackWithoutBundle() {
+        #expect(FastTabAppIdentity.resolve(nil) == "app.theindie.FastTab")
+        #expect(FastTabAppIdentity.resolve("") == "app.theindie.FastTab")
+        #expect(FastTabAppIdentity.resolve("com.example.FastTab") == "com.example.FastTab")
     }
 
     @Test func dedupedTabsCollapsesWakingTabWithDifferentIDAndTabIndex() {

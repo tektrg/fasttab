@@ -18,7 +18,7 @@ import FastTabSync
 /// only lists this device's tab records whose URL contains the requested
 /// marker, so it never dumps the user's tab list.
 enum SyncServerProbe {
-    nonisolated static let requestNotificationName = Notification.Name("app.theindie.FastTab.syncProbe.request")
+    nonisolated static let requestNotificationName = Notification.Name(FastTabAppIdentity.bundleIdentifier + ".syncProbe.request")
     nonisolated static let requestIDKey = "requestID"
     nonisolated static let urlMarkerKey = "urlMarker"
 

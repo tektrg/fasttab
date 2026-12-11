@@ -19,7 +19,7 @@ final class SentLinkInbox: ObservableObject {
         } else {
             let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
                 ?? URL(fileURLWithPath: NSTemporaryDirectory())
-            let fastTabDir = appSupport.appendingPathComponent("app.theindie.FastTab", isDirectory: true)
+            let fastTabDir = appSupport.appendingPathComponent(FastTabAppIdentity.bundleIdentifier, isDirectory: true)
             try? FileManager.default.createDirectory(at: fastTabDir, withIntermediateDirectories: true)
             self.fileURL = fastTabDir.appendingPathComponent("inbox.json")
         }

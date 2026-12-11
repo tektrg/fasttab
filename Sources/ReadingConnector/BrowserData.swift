@@ -1,3 +1,4 @@
+import FastTabSync
 import Foundation
 import GRDB
 
@@ -52,7 +53,7 @@ public struct ReadingConnectorSettings: Codable, Equatable, Sendable {
     }
 
     /// Darwin notification the helper posts after logging a call.
-    public static let accessLogNotification = "app.theindie.FastTab.agentAccessLogChanged"
+    public static var accessLogNotification: String { FastTabAppIdentity.bundleIdentifier + ".agentAccessLogChanged" }
 }
 
 public struct BrowserBookmark: Hashable, Sendable {

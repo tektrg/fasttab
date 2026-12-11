@@ -24,7 +24,10 @@ private let socketPath: String = {
     if let override = ProcessInfo.processInfo.environment["FASTTAB_HOST_SOCKET"], !override.isEmpty {
         return override
     }
-    return NSHomeDirectory() + "/Library/Application Support/app.theindie.FastTab/extension-bridge.sock"
+    // The relay lives in FastTab.app/Contents/MacOS, so Bundle.main is the app: same id as
+    // FastTabAppIdentity in the app (this target has no dependencies, so it is spelled here).
+    let id = Bundle.main.bundleIdentifier.flatMap { $0.isEmpty ? nil : $0 } ?? "app.theindie.FastTab"
+    return NSHomeDirectory() + "/Library/Application Support/\(id)/extension-bridge.sock"
 }()
 
 private func connectSocket() -> Int32? {

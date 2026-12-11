@@ -5,7 +5,7 @@ import OSLog
 /// extension itself. The extension ID is derived from the public key pinned in
 /// `extension/manifest.json` (`key`) — see that file. The private key is kept
 /// OUT of the extension folder (so it never ships or gets loaded) at
-/// `~/Library/Application Support/app.theindie.FastTab/extension-key.pem`;
+/// `~/Library/Application Support/<bundle id>/extension-key.pem`;
 /// it's only needed for future self-signed CRX packaging. The Web Store and
 /// `--load-unpacked` use the public key alone.
 enum FastTabExtensionIdentity {
@@ -16,6 +16,17 @@ enum FastTabExtensionIdentity {
     /// native messaging host name specified" — this must stay lowercase. Matches
     /// `HOST_NAME` in `extension/background.js` and the manifest file name.
     static let nativeMessagingHostName = "app.theindie.fasttab"
+
+    /// Every host name to register: the current one, plus the running app's own bundle id
+    /// lowercased when it differs. The published extension connects with that legacy name
+    /// (the shipped app's id, which is not in this repository), so both must keep working.
+    static func nativeMessagingHostNames(bundleIdentifier: String?) -> [String] {
+        var names = [nativeMessagingHostName]
+        if let legacy = bundleIdentifier?.lowercased(), !legacy.isEmpty, legacy != nativeMessagingHostName {
+            names.append(legacy)
+        }
+        return names
+    }
     /// Chrome Web Store listing — Edge and Brave install from it too.
     static let chromeWebStoreURL = URL(string: "https://chromewebstore.google.com/detail/\(id)")!
 }
@@ -39,8 +50,11 @@ final class NativeHostInstaller: Sendable {
             logger.error("host binary path unresolved — skipping manifest install")
             return
         }
+        let names = FastTabExtensionIdentity.nativeMessagingHostNames(bundleIdentifier: Bundle.main.bundleIdentifier)
         for spec in ChromiumBrowserSpec.all {
-            installManifest(for: spec, hostPath: hostPath)
+            for name in names {
+                installManifest(for: spec, hostPath: hostPath, hostName: name)
+            }
         }
     }
 
@@ -55,12 +69,12 @@ final class NativeHostInstaller: Sendable {
             .path
     }
 
-    private func installManifest(for spec: ChromiumBrowserSpec, hostPath: String) {
+    private func installManifest(for spec: ChromiumBrowserSpec, hostPath: String, hostName: String) {
         let directory = (spec.nativeMessagingHostsDirectory as NSString).expandingTildeInPath
         let fileURL = URL(fileURLWithPath: directory)
-            .appendingPathComponent("\(FastTabExtensionIdentity.nativeMessagingHostName).json")
+            .appendingPathComponent("\(hostName).json")
 
-        guard let data = Self.manifestJSON(hostPath: hostPath) else {
+        guard let data = Self.manifestJSON(hostPath: hostPath, hostName: hostName) else {
             logger.error("manifest serialization failed for \(spec.appName, privacy: .public)")
             return
         }
@@ -76,9 +90,9 @@ final class NativeHostInstaller: Sendable {
     /// The native-messaging manifest JSON. Exposed internally so the test
     /// target can verify its shape (name, type, pinned origin, absolute path)
     /// without writing to a real browser's support directory.
-    static func manifestJSON(hostPath: String) -> Data? {
+    static func manifestJSON(hostPath: String, hostName: String = FastTabExtensionIdentity.nativeMessagingHostName) -> Data? {
         let manifest: [String: Any] = [
-            "name": FastTabExtensionIdentity.nativeMessagingHostName,
+            "name": hostName,
             "description": "FastTab companion native-messaging host",
             "path": hostPath,
             "type": "stdio",

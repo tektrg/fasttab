@@ -1,3 +1,4 @@
+import FastTabSync
 import Foundation
 import Security
 
@@ -25,7 +26,7 @@ enum LicenseStorageError: Error, LocalizedError {
 final class KeychainLicenseStorage: LicenseStorage, @unchecked Sendable {
     static let shared = KeychainLicenseStorage()
 
-    private let service = "app.theindie.FastTab.payment"
+    private let service = FastTabAppIdentity.bundleIdentifier + ".payment"
     private let queue = DispatchQueue(label: "app.theindie.FastTab.license-keychain")
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()

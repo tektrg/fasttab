@@ -28,7 +28,7 @@ final class WebReaderController: NSObject, ObservableObject {
     /// (matches the current Mac bundle id; confirm before production).
     static let accountConfiguration = IndieAccountConfiguration(
         appSlug: "fasttab",
-        keychainService: "app.theindie.FastTab.account",
+        keychainService: FastTabAppIdentity.bundleIdentifier + ".account",
         developmentServerURLDefaultsKey: "FastTab.accountServerURL",
         developmentServerURLInfoPlistKey: "TheIndieDevServerURL"
     )

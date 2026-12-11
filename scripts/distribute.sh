@@ -91,7 +91,13 @@ WEBSITE_DMG_DIR="${WEBSITE_DIR}/public/fasttab"
 APP_BASE_URL="https://fasttab.theindie.app/fasttab"
 
 # What every installed copy (1.3.0–1.6.1) has. An update that differs breaks it for users.
-RELEASE_BUNDLE_ID="app.theindie.FastTab"
+# Kept out of the repo: RELEASE_BUNDLE_ID from the environment, else release.local.env
+# (gitignored; copy release.local.env.example).
+if [[ -z "${RELEASE_BUNDLE_ID:-}" && -f "release.local.env" ]]; then
+  # shellcheck source=/dev/null
+  source "release.local.env"
+fi
+[[ -n "${RELEASE_BUNDLE_ID:-}" ]] || die "RELEASE_BUNDLE_ID is not set. It is the bundle id every shipped Fast Tab has (not in this repo). Copy release.local.env.example to release.local.env and fill it in, or export RELEASE_BUNDLE_ID. On a Mac with a shipped build: defaults read /Applications/FastTab.app/Contents/Info.plist CFBundleIdentifier"
 RELEASE_FEED_URL="${APP_BASE_URL}/appcast.xml"
 
 # ─── Load .env ───────────────────────────────────────────────────────────────

@@ -22,6 +22,7 @@ extension-key.pem
 !.gitignore
 !/Package.swift
 !/README.md
+!/release.local.env.example
 !/.github/
 !/.github/SECURITY.md
 !/scripts/
@@ -62,3 +63,6 @@ extension-key.pem
 /dashboard/.claude/
 __pycache__/
 *.pyc
+
+# Shipped bundle id (scripts/distribute.sh); never committed.
+release.local.env

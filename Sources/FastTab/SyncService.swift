@@ -22,7 +22,7 @@ final class SyncService: NSObject, ObservableObject {
     private let container: CKContainer
     let database: CKDatabase
     nonisolated private let stateFileURL: URL
-    /// `~/Library/Application Support/app.theindie.FastTab`.
+    /// `~/Library/Application Support/<bundle id>`.
     let fastTabSupportDirectory: URL
     let commandJournal: SyncCommandJournal
 
@@ -167,7 +167,7 @@ final class SyncService: NSObject, ObservableObject {
 
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        let fastTabDir = appSupport.appendingPathComponent("app.theindie.FastTab", isDirectory: true)
+        let fastTabDir = appSupport.appendingPathComponent(FastTabAppIdentity.bundleIdentifier, isDirectory: true)
         try? FileManager.default.createDirectory(at: fastTabDir, withIntermediateDirectories: true)
         self.fastTabSupportDirectory = fastTabDir
         self.stateFileURL = fastTabDir.appendingPathComponent("sync_state.dat")

@@ -26,10 +26,12 @@
 #   Cleanup (trap) always closes the probe window if still open.
 #
 # Server read: posts the distributed notification
-# app.theindie.FastTab.syncProbe.request; FastTab catches up its own
+# <bundle id>.syncProbe.request; FastTab catches up its own
 # read-only change feed of the CloudKit state zone (own token, not the sync
 # engine's) and writes the records of THIS Mac whose URL contains the marker to
-#   ~/Library/Application Support/app.theindie.FastTab/sync-probe/server-tabs.json (0600)
+#   ~/Library/Application Support/<bundle id>/sync-probe/server-tabs.json (0600)
+# <bundle id> = --bundle-id, else $FASTTAB_BUNDLE_ID, else the running FastTab's own id
+# (lsappinfo), else app.theindie.FastTab. The app derives both from its bundle id.
 # See Sources/FastTab/SyncServerProbe.swift.
 #
 # Needs macOS Automation permission for the calling app (Terminal, tmux host,
@@ -38,6 +40,8 @@
 #
 # Exit: 0 pass, 1 fail, 2 preflight/usage error. Last line is a one-line summary.
 set -euo pipefail
+
+bundle_id=""
 
 browser="Safari"
 appear_timeout_s=90
@@ -56,6 +60,7 @@ while [[ $# -gt 0 ]]; do
     --browser) browser="${2:?--browser needs a name}"; shift 2 ;;
     --appear-timeout) appear_timeout_s="${2:?}"; shift 2 ;;
     --disappear-timeout) disappear_timeout_s="${2:?}"; shift 2 ;;
+    --bundle-id) bundle_id="${2:?--bundle-id needs an id}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "sync-probe: unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -68,7 +73,14 @@ esac
 [[ "${appear_timeout_s}" =~ ^[0-9]+$ && "${disappear_timeout_s}" =~ ^[0-9]+$ ]] \
   || { echo "sync-probe: timeouts must be whole seconds" >&2; exit 2; }
 
-answer_file="${HOME}/Library/Application Support/app.theindie.FastTab/sync-probe/server-tabs.json"
+if [[ -z "${bundle_id:-}" ]]; then
+  bundle_id="${FASTTAB_BUNDLE_ID:-}"
+fi
+if [[ -z "${bundle_id}" ]]; then
+  bundle_id="$(lsappinfo info -only bundleID FastTab 2>/dev/null | sed -n 's/.*bundleID="\([^"]*\)".*/\1/p' | head -1)"
+fi
+bundle_id="${bundle_id:-app.theindie.FastTab}"
+answer_file="${HOME}/Library/Application Support/${bundle_id}/sync-probe/server-tabs.json"
 marker="fasttab-sync-probe=$(uuidgen | tr '[:upper:]' '[:lower:]')"
 probe_url="https://example.com/?${marker}"
 probe_window_id=""
@@ -88,14 +100,14 @@ answer_field() { plutil -extract "$1" raw -o - "${answer_file}" 2>/dev/null || t
 ask_server() {
   local wait_s="${1:-${answer_wait_s}}" request_id deadline
   request_id="$(uuidgen)"
-  osascript -l JavaScript - "${request_id}" "${marker}" >/dev/null <<'JXA' || { log "could not post the probe request"; return 1; }
+  osascript -l JavaScript - "${request_id}" "${marker}" "${bundle_id}" >/dev/null <<'JXA' || { log "could not post the probe request"; return 1; }
 ObjC.import('Foundation');
 function run(argv) {
   var userInfo = $.NSDictionary.dictionaryWithObjectsForKeys(
     $([argv[0], argv[1]]), $(['requestID', 'urlMarker']));
   $.NSDistributedNotificationCenter.defaultCenter
     .postNotificationNameObjectUserInfoDeliverImmediately(
-      'app.theindie.FastTab.syncProbe.request', 'sync-probe', userInfo, true);
+      argv[2] + '.syncProbe.request', 'sync-probe', userInfo, true);
 }
 JXA
   deadline=$(( $(date +%s) + wait_s ))

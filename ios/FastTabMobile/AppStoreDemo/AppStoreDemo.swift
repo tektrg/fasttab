@@ -70,8 +70,8 @@ enum AppStoreDemo {
             """,
             hoursAgo: 2, progress: 0,
             highlights: [
-                DemoHighlight(text: "It is a better place to read: one quiet column of text, no pop-ups, no sidebar, nothing asking for your attention except the words.", color: .yellow, tags: ["reading"]),
-                DemoHighlight(text: "A highlight is a note to your future self: the one sentence that made the whole article worth it.", color: .green, tags: ["reading", "ideas"])
+                DemoHighlight(text: "It is a better place to read: one quiet column of text, no pop-ups, no sidebar, nothing asking for your attention except the words.", color: HighlightColor.yellow, tags: ["reading"]),
+                DemoHighlight(text: "A highlight is a note to your future self: the one sentence that made the whole article worth it.", color: HighlightColor.green, tags: ["reading", "ideas"])
             ]
         ),
         DemoArticle(
@@ -88,7 +88,7 @@ enum AppStoreDemo {
             """,
             hoursAgo: 20, progress: 0.4,
             highlights: [
-                DemoHighlight(text: "Five quiet minutes every hour beat one long collapse at the end of the day.", color: .blue, tags: ["health"])
+                DemoHighlight(text: "Five quiet minutes every hour beat one long collapse at the end of the day.", color: HighlightColor.blue, tags: ["health"])
             ]
         ),
         DemoArticle(
@@ -103,7 +103,7 @@ enum AppStoreDemo {
             """,
             hoursAgo: 30, progress: 0,
             highlights: [
-                DemoHighlight(text: "Aim for 60 to 75 characters a line.", color: .pink, tags: ["design"])
+                DemoHighlight(text: "Aim for 60 to 75 characters a line.", color: HighlightColor.pink, tags: ["design"])
             ]
         ),
         DemoArticle(
@@ -131,7 +131,7 @@ enum AppStoreDemo {
             """,
             hoursAgo: 75, progress: 0,
             highlights: [
-                DemoHighlight(text: "Start early at the castle, before the tour groups arrive, and end at sunset in Bairro Alto.", color: .yellow, tags: ["travel"])
+                DemoHighlight(text: "Start early at the castle, before the tour groups arrive, and end at sunset in Bairro Alto.", color: HighlightColor.yellow, tags: ["travel"])
             ]
         ),
         DemoArticle(
@@ -146,7 +146,7 @@ enum AppStoreDemo {
             """,
             hoursAgo: 100, progress: 0,
             highlights: [
-                DemoHighlight(text: "The value of a note is not in writing it but in finding it again at the moment you need it.", color: .green, tags: ["ideas"])
+                DemoHighlight(text: "The value of a note is not in writing it but in finding it again at the moment you need it.", color: HighlightColor.green, tags: ["ideas"])
             ]
         ),
         DemoArticle(

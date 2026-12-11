@@ -20,7 +20,7 @@ struct LinkCardImageView: View {
     /// `Color.clear` takes the size the parent offers, so the filled image is cropped to
     /// it and the badges sit inside the visible frame, not the overflowing image.
     var body: some View {
-        (showsWholeImage ? Color.white : Color.clear)
+        (showsWholeImage ? Color.white : Color.clear) // indie-design: allow (GitHub card's own white)
             .overlay {
                 Image(uiImage: image)
                     .resizable()
@@ -51,11 +51,11 @@ struct LinkCardMediaOverlay: View {
             }
             if preview.isYouTubeShort {
                 Text("Shorts")
-                    .font(.system(size: compact ? 8.5 : 12, weight: .bold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: compact ? 8.5 : 12, weight: .bold)) // indie-design: allow (overlay badge on image)
+                    .foregroundStyle(DS.Palette.onImage)
                     .padding(.horizontal, compact ? 5 : 8)
                     .padding(.vertical, compact ? 2 : 3)
-                    .background(Color.red.opacity(0.9), in: Capsule())
+                    .background(DS.Tint.youtube, in: Capsule())
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(compact ? 5 : 12)
             }
@@ -77,25 +77,25 @@ struct LinkCardMediaOverlay: View {
         let diameter: CGFloat = compact ? 28 : 56
         return Image(systemName: "play.fill")
             .font(.system(size: diameter * 0.4, weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(DS.Palette.onImage)
             .offset(x: diameter * 0.04)
             .frame(width: diameter, height: diameter)
-            .background(Color.black.opacity(0.55), in: Circle())
+            .background(DS.Palette.imageScrim, in: Circle())
     }
 
     private var cornerPlayBadge: some View {
         HStack(spacing: 3) {
             Image(systemName: "play.fill")
-                .font(.system(size: compact ? 7 : 11, weight: .bold))
+                .font(.system(size: compact ? 7 : 11, weight: .bold)) // indie-design: allow (overlay badge on image)
             if let seconds = preview.durationSeconds {
                 Text(LinkCardText.duration(seconds: seconds))
-                    .font(.system(size: compact ? 9 : 13, weight: .semibold).monospacedDigit())
+                    .font(.system(size: compact ? 9 : 13, weight: .semibold).monospacedDigit()) // indie-design: allow (overlay badge on image)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(DS.Palette.onImage)
         .padding(.horizontal, compact ? 5 : 8)
         .padding(.vertical, compact ? 2.5 : 4)
-        .background(Color.black.opacity(0.6), in: Capsule())
+        .background(DS.Palette.imageScrimStrong, in: Capsule())
     }
 }
 
@@ -134,15 +134,7 @@ struct LinkCardTextTileView: View {
     static let redditOrange = DS.Tint.reddit
 
     private var tileBackground: Color {
-        let isReddit = preview.site == .reddit
-        return Color(uiColor: UIColor { trait in
-            switch (isReddit, trait.userInterfaceStyle == .dark) {
-            case (true, true): UIColor(red: 0.20, green: 0.11, blue: 0.07, alpha: 1.0)
-            case (true, false): UIColor(red: 1.00, green: 0.93, blue: 0.89, alpha: 1.0)
-            case (false, true): UIColor(red: 0.12, green: 0.13, blue: 0.16, alpha: 1.0)
-            case (false, false): UIColor(red: 0.93, green: 0.94, blue: 0.96, alpha: 1.0)
-            }
-        })
+        preview.site == .reddit ? DS.Palette.redditTile : DS.Palette.textTile
     }
 
     var body: some View {
@@ -162,14 +154,14 @@ struct LinkCardTextTileView: View {
                     if let handle = preview.authorHandle {
                         Text(handle)
                             .font(DS.Font.tag)
-                            .foregroundStyle(preview.site == .reddit ? Self.redditOrange : .secondary)
+                            .foregroundStyle(preview.site == .reddit ? Self.redditOrange : DS.Palette.textSecondary)
                             .lineLimit(1)
                     }
                 }
 
                 Text(text)
                     .font(.caption)
-                    .foregroundStyle(.primary.opacity(0.9))
+                    .foregroundStyle(DS.Style.primary.opacity(0.9))
                     .lineLimit(4)
                     .multilineTextAlignment(.leading)
                     .lineSpacing(1.5)

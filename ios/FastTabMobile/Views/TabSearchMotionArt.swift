@@ -18,7 +18,7 @@ private struct ArtMagnifier: View {
     var body: some View {
         ZStack {
             Capsule().fill(tint).frame(width: 9, height: 22).rotationEffect(.degrees(-45)).offset(x: 17, y: 17)
-            Circle().fill(Color.white.opacity(0.35))
+            Circle().fill(DS.Art.glow.opacity(0.35))
             Circle().strokeBorder(tint, lineWidth: 7)
         }
         .frame(width: 44, height: 44)

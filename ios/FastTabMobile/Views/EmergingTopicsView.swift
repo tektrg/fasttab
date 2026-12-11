@@ -212,7 +212,7 @@ struct TopicClusterCard: View {
                     } label: {
                         HStack(spacing: DS.Space.md) {
                             Image(systemName: item.source.isTab ? "macwindow" : "clock.arrow.circlepath")
-                                .font(.system(size: 14))
+                                .font(.system(size: DS.IconSize.compactRow))
                                 .foregroundStyle(item.source.isTab ? DS.Tint.action : .secondary)
                                 .frame(width: 20)
 
@@ -241,7 +241,7 @@ struct TopicClusterCard: View {
                             Spacer()
 
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: DS.IconSize.small, weight: .semibold))
                                 .foregroundStyle(DS.Style.tertiary)
                         }
                         .padding(.vertical, DS.Space.xs)
@@ -301,7 +301,7 @@ struct TopicClusterCard: View {
                         } label: {
                             HStack(spacing: DS.Space.md) {
                                 Image(systemName: "bookmark")
-                                    .font(.system(size: 13))
+                                    .font(.system(size: DS.IconSize.chip))
                                     .foregroundStyle(DS.Tint.bookmark)
                                     .frame(width: 20)
 
@@ -320,7 +320,7 @@ struct TopicClusterCard: View {
                                 Spacer()
 
                                 Image(systemName: "arrow.up.right")
-                                    .font(.system(size: 11))
+                                    .font(.system(size: DS.IconSize.tiny))
                                     .foregroundStyle(DS.Style.tertiary)
                             }
                             .padding(.vertical, DS.Space.xxs)

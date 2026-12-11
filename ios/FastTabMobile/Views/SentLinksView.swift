@@ -116,7 +116,7 @@ private struct CommandRowView: View {
         HStack(spacing: DS.Space.md) {
             Image(systemName: progress.symbolName)
                 .foregroundColor(progress.tint)
-                .font(.system(size: 20))
+                .font(.system(size: DS.IconSize.status))
 
             VStack(alignment: .leading, spacing: 3) {
                 if let payload {

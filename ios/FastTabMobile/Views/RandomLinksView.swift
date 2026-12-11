@@ -649,25 +649,25 @@ private struct RandomCardView: View {
             } else if let preview, preview.isTweet, let snippet = preview.snippetText, !snippet.isEmpty {
                 VStack(alignment: .leading, spacing: DS.Space.md) {
                     HStack(spacing: DS.Space.sm) {
-                        LinkCardAvatarView(preview: preview, diameter: 32, glyphColor: .white)
+                        LinkCardAvatarView(preview: preview, diameter: 32, glyphColor: DS.Palette.deckText)
                         VStack(alignment: .leading, spacing: 1) {
                             if let name = preview.authorName, !name.isEmpty {
                                 Text(name)
                                     .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(DS.Palette.deckText)
                                     .lineLimit(1)
                             }
                             if let handle = preview.authorHandle {
                                 Text(handle)
                                     .font(.caption.weight(.medium))
-                                    .foregroundStyle(.white.opacity(0.75))
+                                    .foregroundStyle(DS.Palette.deckText.opacity(0.75))
                                     .lineLimit(1)
                             }
                         }
                     }
                     Text(snippet)
                         .font(DS.Font.body)
-                        .foregroundStyle(.white.opacity(0.95))
+                        .foregroundStyle(DS.Palette.deckText.opacity(0.95))
                         .lineLimit(5)
                         .multilineTextAlignment(.leading)
                     Spacer()
@@ -694,11 +694,11 @@ private struct RandomCardView: View {
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous))
                 Text(item.title)
                     .font(.title3.weight(.semibold))
-                    .foregroundColor(.white)
+                    .foregroundStyle(DS.Palette.onImage)
                     .lineLimit(2)
                 Text(item.url.host ?? item.url.absoluteString)
                     .font(DS.Font.meta)
-                    .foregroundColor(.white.opacity(0.85))
+                    .foregroundStyle(DS.Palette.onImage.opacity(0.85))
                     .lineLimit(1)
             }
             .padding(DS.Space.xl)
@@ -838,12 +838,12 @@ private struct RandomCardView: View {
     /// The highlighted passage as a pull quote, with a bar in the highlight's own colour.
     private func highlightQuote(_ highlight: ReaderHighlight) -> some View {
         HStack(alignment: .top, spacing: DS.Space.md) {
-            RoundedRectangle(cornerRadius: 2)
+            RoundedRectangle(cornerRadius: DS.Radius.mark)
                 .fill(Color(uiColor: highlight.color.uiColor.withAlphaComponent(1)))
                 .frame(width: 4)
             Text(highlight.selectedText)
                 .font(.title3.weight(.medium))
-                .foregroundStyle(.white.opacity(0.95))
+                .foregroundStyle(DS.Palette.deckText.opacity(0.95))
                 .lineLimit(9)
                 .multilineTextAlignment(.leading)
         }

@@ -22,27 +22,11 @@ final class NoRawColorsTests: XCTestCase {
                                  "FocusShieldConfig", "FocusShieldAction", "Shared"]
 
     static let remaining: [String: Int] = [
-        "AppStoreDemo.swift": 6,
-        "BookmarkNodeRow.swift": 2,
-        "DeskQueueView.swift": 1,
-        "DeviceListView.swift": 1,
-        "EmergingTopicsView.swift": 4,
-        "FastTabListTrashView.swift": 1,
-        "FaviconModel.swift": 1,
-        "FloatingSubTabBar.swift": 5,
         "FocusShieldConfiguration.swift": 1,
-        "LinkCardSiteViews.swift": 12,
-        "LinkLibraryRow.swift": 1,
         "OpenTabsWidget.swift": 2,
-        "PendingBookmarkActionStrip.swift": 1,
-        "PendingTabCloseStrip.swift": 1,
-        "RandomLinksView.swift": 7,
         "ReadingRingWidget.swift": 4,
-        "SentLinksView.swift": 1,
         "ShareViewController.swift": 1,
         "ShuffleWidget.swift": 2,
-        "TabListView.swift": 3,
-        "TabSearchMotionArt.swift": 1,
         "UpNextWidget.swift": 1,
         "WidgetComponents.swift": 5,
     ]

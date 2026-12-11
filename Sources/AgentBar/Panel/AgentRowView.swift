@@ -1,5 +1,6 @@
 import SwiftUI
 import IndieCommandBar
+import IndieDesignTokens
 
 /// One agent row, one line: the status dot, the name and its badges. The status text itself is not
 /// drawn (owner call 2026-12-11) — it is the row's tooltip and shows in the detail screens. The
@@ -43,7 +44,7 @@ struct AgentRowView: View {
         .padding(.leading, indent)
         .padding(.horizontal, 12)
         .frame(height: AgentPanelMetrics.rowHeight)   // one line: every row the same height
-        .commandBarRowHighlight(isSelected: isSelected)   // the shared selected-row look
+        .commandBarRowHighlight(isSelected: isSelected, cornerRadius: IndieTokens.Radius.md)   // shared look; 8pt suits a 32pt row
         .padding(.horizontal, 10)
         .opacity(dimming)
         .contentShape(Rectangle())

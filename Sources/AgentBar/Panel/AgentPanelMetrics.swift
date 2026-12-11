@@ -1,4 +1,5 @@
 import CoreGraphics
+import IndieDesignTokens
 
 /// Sizes shared by the views and the window. The panel's window frame is
 /// computed from these (it is NOT auto-sized), so every view must fit the
@@ -7,15 +8,20 @@ enum AgentPanelMetrics {
     static let width: CGFloat = 660
     static let searchFieldHeight: CGFloat = 54
     static let dividerHeight: CGFloat = 1
-    static let rowHeight: CGFloat = 46
-    static let headerHeight: CGFloat = 30
+    /// One-line list row (live, sleeping, pinned, not running, slash command): the 24pt compact
+    /// controls plus a 4pt token gap above and below = 32pt (owner 2026-12-11; was 46 with two lines).
+    static let rowHeight: CGFloat = IndieTokens.ControlHeight.compact + 2 * IndieTokens.Space.s1
+    /// A two-line row (name + subtitle): the new-worker folder picker only.
+    static let twoLineRowHeight: CGFloat = 46
+    /// Section title ("NEEDS YOU", "WORKING"…): 11pt caps sitting on the bottom with a small gap above.
+    static let headerHeight: CGFloat = IndieTokens.Space.s6
     static let listVerticalPadding: CGFloat = 8
     /// Rows shown before the list scrolls, out of the box (a user setting).
     static let defaultMaxVisibleRows = 9
     /// Section headers assumed when turning a row count into a height: the
     /// list has up to four sections, three is the usual busy case.
     private static let typicalHeaderCount = 3
-    /// Default height beyond which the list scrolls (520pt: nine rows + three headers).
+    /// Default height beyond which the list scrolls (376pt: nine rows + three headers).
     static let maxListHeight: CGFloat = maxListHeight(visibleRows: defaultMaxVisibleRows)
     static let noteHeight: CGFloat = 30
     static let messageHeight: CGFloat = 170

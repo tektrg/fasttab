@@ -17,7 +17,7 @@ struct AgentPanelSize: Codable, Equatable, Sendable {
 enum AgentPanelResize {
     /// Narrower than this and a row's name, status and buttons no longer fit side by side.
     static let minWidth: CGFloat = 480
-    /// About three rows; a card still shows its header, a few lines and its button bar.
+    /// About five rows; a card still shows its header, a few lines and its button bar.
     static let minListHeight: CGFloat = 200
     /// The tallest the panel's non-body part gets (page strip, search box, board note, footer):
     /// the list height leaving room for it keeps the whole panel on the display.

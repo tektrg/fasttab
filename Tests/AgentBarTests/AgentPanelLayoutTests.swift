@@ -49,8 +49,9 @@ struct AgentPanelLayoutTests {
         #expect(AgentPanelMetrics.height(for: many, maxListHeight: sixteen) > AgentPanelMetrics.height(for: many, maxListHeight: six))
     }
 
-    @Test func theDefaultRowsBeforeScrollingKeepTheOriginalListHeight() {
-        #expect(AgentPanelMetrics.maxListHeight == 520)
+    @Test func theDefaultRowsBeforeScrollingShowNineCompactRows() {
+        #expect(AgentPanelMetrics.rowHeight == 32)
+        #expect(AgentPanelMetrics.maxListHeight == 9 * 32 + 3 * AgentPanelMetrics.headerHeight + 2 * AgentPanelMetrics.listVerticalPadding)
         #expect(AgentListSettings.standard.maxVisibleRows == AgentPanelMetrics.defaultMaxVisibleRows)
     }
 

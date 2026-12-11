@@ -89,7 +89,7 @@ private struct NewWorkerFolderRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
-        .frame(height: AgentPanelMetrics.rowHeight)
+        .frame(height: AgentPanelMetrics.twoLineRowHeight)
         .background(RoundedRectangle(cornerRadius: 8).fill(isSelected ? theme.accentColor.opacity(0.22) : .clear))
         .padding(.horizontal, 10)
         .contentShape(Rectangle())

@@ -7,5 +7,10 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export IOS_TEST_ANY_HOST=1 IOS_TEST_DD="${root}/build/DerivedData-ios-air"
 bash "${root}/scripts/ios-test-pro.sh" "${root}"; rc=$?
+# The full log stays on the Air; print the failing assertions so the caller can see why.
+if [ "${rc}" -ne 0 ] && [ -f /tmp/ios-test-pro.log ]; then
+  echo "--- failing assertions ---"
+  grep -E ": error: " /tmp/ios-test-pro.log | cut -c1-600 | head -40
+fi
 rm -rf "${IOS_TEST_DD}"
 exit "${rc}"

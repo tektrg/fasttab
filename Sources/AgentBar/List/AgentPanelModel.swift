@@ -816,6 +816,10 @@ final class AgentPanelModel: ObservableObject {
     /// What the user chose to show (Settings > List); changes apply at once.
     @Published private(set) var listSettings: AgentListSettings
 
+    /// The size the user dragged the panel's edges to on this display (`AgentPanelResize`); set by
+    /// `AgentPanelController`. Read through `panelWidth` / `panelListHeight`.
+    @Published var panelSize = AgentPanelSize()
+
     /// Where the status feed is expected, for the "feed down" message.
     @Published private(set) var dashboardAddress: String
 

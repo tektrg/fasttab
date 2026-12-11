@@ -30,6 +30,17 @@ final class AgentPanelController {
     private var leaveMonitor: CommandBarPointerLeaveMonitor?
     private var leaveGateSubscription: AnyCancellable?
     private var leaveTypingSubscription: AnyCancellable?
+    /// Edge-drag resize (`AgentPanelResize`, shared `CommandBarResizableContainer`).
+    private var resizeContainer: CommandBarResizableContainer?
+    private let sizeStore: AgentPanelSizeStore
+    /// The display the panel was opened on (`AgentPanelResize.displayKey`): its size is remembered per display.
+    private var displayKey = ""
+    /// The resolved width / list height when the current drag began; nil when not dragging.
+    private var resizeStart: CGSize?
+    /// A drag that moves the top or bottom: the list area shows at full height while it lasts, so the
+    /// edge follows the pointer even when "Fit content" would keep a short list short.
+    private var resizesVertically = false
+    private var rowLimitSubscription: AnyCancellable?
 
     /// Fires with true after the panel is shown and false after it is hidden,
     /// however that happened (Esc, outside click, a switch).
@@ -41,9 +52,10 @@ final class AgentPanelController {
     /// The summon shortcut's modifiers, read live: holding one holds a corner-opened panel.
     var shortcutModifiers: () -> NSEvent.ModifierFlags = { [] }
 
-    init(model: AgentPanelModel, activation: TextInputActivation) {
+    init(model: AgentPanelModel, activation: TextInputActivation, sizeStore: AgentPanelSizeStore = AgentPanelSizeStore()) {
         self.model = model
         self.activation = activation
+        self.sizeStore = sizeStore
         self.panel = Self.makePanel()
         let view = AgentPanelView(
             model: model,
@@ -53,9 +65,14 @@ final class AgentPanelController {
                 self?.onOpenSettings?()
             }
         )
-        let host = NSHostingController(rootView: view)
+        let host = NSHostingView(rootView: view)
         host.sizingOptions = []   // the window frame is ours, not the content's
-        panel.contentViewController = host
+        resizeContainer = panel.setResizableContent(host, handles: [], actions: CommandBarResizeActions(
+            began: { [weak self] handle in self?.beginResize(handle) },
+            dragged: { [weak self] handle, travel in self?.resize(handle, travel: travel) },
+            ended: { [weak self] _ in self?.endResize() },
+            reset: { [weak self] _ in self?.resetSize() }
+        ))
         // Publishers emit before the property changes, so use the emitted values.
         sizeSubscription = Publishers.CombineLatest4(
             model.$presentation,
@@ -66,7 +83,7 @@ final class AgentPanelController {
                 model.permission.$card.map { $0 != nil },
                 model.message.$card.map { $0 != nil },
                 Publishers.CombineLatest3(
-                    model.$query.map { AgentPanelMetrics.searchFieldLineCount(for: $0) }.removeDuplicates(),
+                    model.$query.map { [model] in AgentPanelMetrics.searchFieldLineCount(for: $0, width: model.panelWidth) }.removeDuplicates(),
                     model.$routingState.map { $0 != nil }.removeDuplicates(),
                     // Tagged: the chip gets its own row above the field (AgentPanelMetrics.tagRowHeight),
                     // and it does hide the list/status message below — a third, independent size input.
@@ -90,6 +107,15 @@ final class AgentPanelController {
             )
         }
         wirePageSizing()
+        // "Rows before scrolling" changed in Settings: that choice wins over dragged heights.
+        rowLimitSubscription = model.$listSettings.map(\.maxVisibleRows).removeDuplicates().dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.sizeStore.forgetHeights()
+                self.model.panelSize.listHeight = nil
+                self.applyCurrentSize()
+            }
     }
 
     var isVisible: Bool { panel.isVisible }
@@ -106,16 +132,64 @@ final class AgentPanelController {
         pagesSubscription = changes.receive(on: DispatchQueue.main).sink { [weak self] in self?.applyCurrentSize() }
     }
 
-    private func applyCurrentSize() {
+    /// `setsFrame: false` only measures: the height the panel would take now.
+    @discardableResult
+    private func applyCurrentSize(setsFrame: Bool = true) -> CGFloat {
         applySize(
             for: model.presentation, listSettings: model.listSettings,
             isPeeking: model.peek != nil,
             isAnswering: model.isCardOpen || model.newWorker?.isComposing == false,
             isCardOpen: model.isCardOpen,
             isComposing: model.taggedAgentID != nil || model.newWorker?.isComposing == true,
-            searchFieldLineCount: AgentPanelMetrics.searchFieldLineCount(for: model.query),
-            showsRoutingRow: model.routingState != nil
+            searchFieldLineCount: AgentPanelMetrics.searchFieldLineCount(for: model.query, width: model.panelWidth),
+            showsRoutingRow: model.routingState != nil,
+            setsFrame: setsFrame
         )
+    }
+
+    // MARK: - Edge-drag resize
+
+    private func beginResize(_ handle: CommandBarResizeHandle) {
+        var listHeight = model.panelListHeight
+        resizesVertically = handle.verticalSide != nil
+        if resizesVertically {
+            // A short "Fit content" list is under its cap: start from the height that shows, so the
+            // edge stays under the pointer instead of jumping up to the cap.
+            listHeight -= max(0, applyCurrentSize(setsFrame: false) - panel.frame.height)
+        }
+        resizeStart = CGSize(width: model.panelWidth, height: listHeight)
+    }
+
+    private func resize(_ handle: CommandBarResizeHandle, travel: CGVector) {
+        guard let start = resizeStart else { return }
+        let size = AgentPanelResize.resized(
+            current: model.panelSize, start: start, handle: handle,
+            pointerTravel: travel, anchor: resizeAnchor(), visibleFrame: placementFrame
+        )
+        guard size != model.panelSize || resizesVertically else { return }
+        model.panelSize = size
+        applyCurrentSize()
+    }
+
+    private func endResize() {
+        resizeStart = nil
+        resizesVertically = false
+        sizeStore.save(model.panelSize, forDisplay: displayKey)
+        applyCurrentSize()
+    }
+
+    /// Double-click on an edge: back to the default size on this display.
+    private func resetSize() {
+        resizeStart = nil
+        resizesVertically = false
+        model.panelSize = AgentPanelSize()
+        sizeStore.save(model.panelSize, forDisplay: displayKey)
+        applyCurrentSize()
+    }
+
+    /// The sides that stay put right now (Placement, or the hover spot the panel was drawn at).
+    private func resizeAnchor(placement: CommandBarPlacement? = nil) -> CommandBarResizeAnchor {
+        AgentPanelResize.anchor(placement: placement ?? model.listSettings.placement, drawnAtSpot: drawnAtSpot)
     }
 
     /// A horizontal two-finger swipe over the panel steps one page (shared `CommandBarViewFlick`).
@@ -186,7 +260,12 @@ final class AgentPanelController {
     func show(fromSpot: EdgeRevealStyle? = nil) {
         EdgeRevealAnimator.interrupt(panel)
         model.resetForShow()
-        placementFrame = SummonScreen.visibleFrame(fallback: placementFrame)
+        let screen = SummonScreen.screen()
+        placementFrame = screen?.visibleFrame ?? placementFrame
+        displayKey = SummonScreen.displayKey(for: screen, fallbackFrame: placementFrame)
+        model.panelSize = AgentPanelResize.clamped(sizeStore.size(forDisplay: displayKey), in: placementFrame)
+        resizeStart = nil
+        resizesVertically = false
         stopLeaveMonitor()
         if let fromSpot, let display = NSScreen.containing(NSEvent.mouseLocation) ?? NSScreen.main {
             cornerZone = CornerPanelLeave.zone(spot: fromSpot, displayFrame: display.frame)
@@ -232,7 +311,8 @@ final class AgentPanelController {
             isSearchEmpty: { [model] in model.isSearchBoxEmptyForPointerLeave },
             isHeld: { [model] in model.holdsPanelAgainstPointerLeave },
             isPointerOutside: { [weak self] pointer in
-                guard let self, let zone = self.cornerZone else { return false }
+                // Mid-drag the pointer may run past a panel held at its minimum size.
+                guard let self, let zone = self.cornerZone, self.resizeContainer?.isResizing != true else { return false }
                 return EdgeRevealGeometry.pointerHasLeft(pointer, panelFrame: self.panel.frame, zone: zone)
             },
             close: { [weak self] in self?.retreatToCorner() },
@@ -274,6 +354,7 @@ final class AgentPanelController {
         }
     }
 
+    @discardableResult
     private func applySize(
         for presentation: AgentListPresentation,
         listSettings: AgentListSettings,
@@ -282,9 +363,13 @@ final class AgentPanelController {
         isCardOpen: Bool = false,
         isComposing: Bool = false,
         searchFieldLineCount: Int = 1,
-        showsRoutingRow: Bool = false
-    ) {
-        let maxListHeight = AgentPanelMetrics.maxListHeight(visibleRows: listSettings.maxVisibleRows)
+        showsRoutingRow: Bool = false,
+        setsFrame: Bool = true
+    ) -> CGFloat {
+        // The dragged height (`AgentPanelResize`), else "rows before scrolling". From `listSettings`,
+        // not the model's: a settings change arrives here before the model stores it.
+        let maxListHeight = model.panelSize.listHeight
+            ?? AgentPanelMetrics.maxListHeight(visibleRows: listSettings.maxVisibleRows)
         // Read live: the strip and the saved-view editor change outside the publishers above
         // (`pagesSubscription` re-applies after they do).
         let height = AgentPanelMetrics.height(
@@ -292,22 +377,32 @@ final class AgentPanelController {
             isAnswering: isAnswering || model.pages.editor != nil,
             isComposing: isComposing, searchFieldLineCount: searchFieldLineCount, showsRoutingRow: showsRoutingRow,
             showsPageStrip: !isComposing && model.showsPageStrip,
-            fitsContent: listSettings.fitsContent,
+            fitsContent: listSettings.fitsContent && !resizesVertically,
             commandRowCount: model.commandRows.count,
-            isDetail: AgentPanelChrome.isDetail(isCardOpen: isCardOpen, isPeeking: isPeeking, isEditingView: model.pages.editor != nil)
+            isDetail: AgentPanelChrome.isDetail(isCardOpen: isCardOpen, isPeeking: isPeeking, isEditingView: model.pages.editor != nil),
+            width: model.panelWidth
         )
-        let size = CGSize(width: AgentPanelMetrics.width, height: height)
+        guard setsFrame else { return height }
+        let size = CGSize(width: model.panelWidth, height: height)
+        resizeContainer?.handles = resizeAnchor(placement: listSettings.placement).handles
         panel.setFrame(frame(for: size, listSettings: listSettings), display: panel.isVisible, animate: false)
+        return height
     }
 
     /// The panel's frame: the Placement setting, except when opened from a hover spot other than the
     /// default bottom-right corner (then the shared frame hugging that spot).
     private func frame(for size: CGSize, listSettings: AgentListSettings) -> CGRect {
-        if let spot = openedFromSpot, spot != AgentBarSettings.defaultHoverSpot, let zone = cornerZone,
+        if let spot = drawnAtSpot, let zone = cornerZone,
            let frame = EdgeRevealGeometry.panelFrame(for: spot, size: size, zone: zone, visibleFrame: placementFrame) {
             return frame
         }
         return AgentPanelPlacement.frame(size: size, in: placementFrame, placement: listSettings.placement)
+    }
+
+    /// The hover spot the panel is drawn at, when that is not the default corner (which keeps Placement).
+    private var drawnAtSpot: EdgeRevealStyle? {
+        guard let spot = openedFromSpot, spot != AgentBarSettings.defaultHoverSpot, cornerZone != nil else { return nil }
+        return spot
     }
 
     private func startOutsideClickMonitor() {

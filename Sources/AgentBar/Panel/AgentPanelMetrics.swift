@@ -60,6 +60,11 @@ enum AgentPanelMetrics {
         return min(max(lines, 1), searchFieldMaxLines)
     }
 
+    /// `searchFieldLineCount` for a panel `width` points wide (dragged, `AgentPanelResize`).
+    static func searchFieldLineCount(for text: String, width: CGFloat) -> Int {
+        searchFieldLineCount(for: text, charactersPerLine: AgentPanelResize.searchCharactersPerLine(width: width))
+    }
+
     /// The field's own height for `lineCount` lines of content (1 = the original single-line height).
     static func searchFieldHeight(forLineCount lineCount: Int) -> CGFloat {
         searchFieldHeight + CGFloat(max(0, min(lineCount, searchFieldMaxLines) - 1)) * searchFieldLineHeight
@@ -110,7 +115,9 @@ enum AgentPanelMetrics {
         /// Slash-command rows showing in place of the list (`AgentPanelModel.commandRows`).
         commandRowCount: Int = 0,
         /// A card or the peek (`AgentPanelChrome.isDetail`): just the detail body and the footer.
-        isDetail: Bool = false
+        isDetail: Bool = false,
+        /// The panel's width (dragged, `AgentPanelResize`): narrower panels wrap row text onto more lines.
+        width: CGFloat = width
     ) -> CGFloat {
         if isDetail { return detailBodyHeight(maxListHeight: maxListHeight) + footerHeight }
         let note = (presentation.showsBoardNote && !isComposing) ? noteHeight : 0
@@ -123,7 +130,7 @@ enum AgentPanelMetrics {
                 ? fullBodyHeight(maxListHeight: maxListHeight)
                 : commandRowCount > 0 && fitsContent
                     ? CGFloat(commandRowCount) * rowHeight + listVerticalPadding * 2
-                    : fitsContent ? bodyHeight(for: presentation, maxListHeight: maxListHeight) : fullBodyHeight(maxListHeight: maxListHeight)
+                    : fitsContent ? bodyHeight(for: presentation, maxListHeight: maxListHeight, width: width) : fullBodyHeight(maxListHeight: maxListHeight)
         let body = max(0, naturalBody - growth)
         // The chip row's own top padding (`tagChipTopPadding`) is extra, on top of the field
         // area's usual budget — not carved out of it, unlike `tagRowHeight` — so it must be added
@@ -155,18 +162,18 @@ enum AgentPanelMetrics {
         return max(0, Int(textHeight / peekTextLineHeight))
     }
 
-    static func bodyHeight(for presentation: AgentListPresentation, maxListHeight: CGFloat = maxListHeight) -> CGFloat {
+    static func bodyHeight(for presentation: AgentListPresentation, maxListHeight: CGFloat = maxListHeight, width: CGFloat = width) -> CGFloat {
         switch presentation.state {
-        case .list: min(listContentHeight(for: presentation.rows), maxListHeight)
+        case .list: min(listContentHeight(for: presentation.rows, width: width), maxListHeight)
         case .connecting, .feedDown, .noAgents, .noMatches, .newWorkerCommand: messageHeight
         }
     }
 
-    static func listContentHeight(for rows: [AgentListRow]) -> CGFloat {
+    static func listContentHeight(for rows: [AgentListRow], width: CGFloat = width) -> CGFloat {
         let content = rows.reduce(CGFloat(0)) { total, row in
             switch row {
             case .header, .groupHeader: total + headerHeight
-            case .agent(let agent, let nesting): total + AgentRowMetrics.height(of: agent, nesting: nesting)
+            case .agent(let agent, let nesting): total + AgentRowMetrics.height(of: agent, nesting: nesting, width: width)
             case .chiefPlaceholder: total + rowHeight
             }
         }

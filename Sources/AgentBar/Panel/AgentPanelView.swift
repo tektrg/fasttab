@@ -25,7 +25,8 @@ struct AgentPanelView: View {
 
     private var bodyHeight: CGFloat {
         guard corner == nil else { return AgentPanelMetrics.fullBodyHeight() }
-        let maxListHeight = AgentPanelMetrics.maxListHeight(visibleRows: model.listSettings.maxVisibleRows)
+        // The dragged height (`AgentPanelResize`), else "rows before scrolling".
+        let maxListHeight = model.panelListHeight
         // A detail screen also takes the strip's and the search box's room (`AgentPanelChrome`).
         return model.isDetailScreen
             ? AgentPanelMetrics.detailBodyHeight(maxListHeight: maxListHeight)
@@ -109,7 +110,13 @@ struct AgentPanelView: View {
             )
         }
         .overlay(alignment: .top) { CopiedToast(copier: model.copier) }
-        .frame(width: AgentPanelMetrics.width)
+        // The panel fills its window, whose width the user can drag (`AgentPanelResize`): filling
+        // (not a fixed width) keeps the content in step with the frame on every drag step. The
+        // corner card stays the default width.
+        .frame(
+            minWidth: corner == nil ? 0 : AgentPanelMetrics.width,
+            maxWidth: corner == nil ? .infinity : AgentPanelMetrics.width
+        )
         .frame(maxHeight: .infinity, alignment: .bottom)
         // Opaque, not the shared glass (owner 2026-12-08: glass was hard to read over busy desktops):
         // the design-system canvas surface (`AgentBarColors`), Fast Tab's corner radius, cobalt accent.

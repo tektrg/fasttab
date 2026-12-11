@@ -26,7 +26,7 @@ struct SearchFieldView: View {
 
     /// How many lines the field should reserve for the current text (see `AgentPanelMetrics`);
     /// 1 for a plain search, more once a longer message to route is typed or pasted in.
-    private var lineCount: Int { AgentPanelMetrics.searchFieldLineCount(for: model.query) }
+    private var lineCount: Int { AgentPanelMetrics.searchFieldLineCount(for: model.query, width: model.panelWidth) }
 
     /// The real root cause of AGENTS.md gotcha 30 (Tab-tagging dropped keyboard focus): this used to
     /// be `if tagged { ...; field } else { HStack { icon; field } }` — TWO textually different call

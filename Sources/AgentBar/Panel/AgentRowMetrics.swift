@@ -26,8 +26,8 @@ enum AgentRowMetrics {
         return max(1, Int((box.height / oneLine).rounded()))
     }
 
-    static func height(of agent: AgentSnapshot, nesting: AgentRowNesting) -> CGFloat {
-        let lines = statusLineCount(agent.statusText, nesting: nesting)
+    static func height(of agent: AgentSnapshot, nesting: AgentRowNesting, width: CGFloat = AgentPanelMetrics.width) -> CGFloat {
+        let lines = statusLineCount(agent.statusText, nesting: nesting, width: width)
         guard lines > 1 else { return AgentPanelMetrics.rowHeight }
         return AgentPanelMetrics.rowHeight + CGFloat(lines - 1) * lineHeight(statusFont())
     }

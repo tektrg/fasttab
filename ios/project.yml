@@ -153,6 +153,11 @@ targets:
         # No OTHER_CODE_SIGN_FLAGS "--deep -i <app id>": it re-signs embedded frameworks
         # (onnxruntime.framework) with the app's identifier and the iPhone refuses the install.
       configs:
+        Debug:
+          # New look only (Shared/Design/IndieLook.swift): the global accent = graphite
+          # (Assets.xcassets/IndieAccent), so sheets, alerts and system controls follow it too.
+          # Kept equal to IndieAccent.graphite by DesignSystemLookTests.
+          ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: IndieAccent
         Release:
           # App Store demo library (AppStoreDemo/, Debug only): keep its thumbnails out of Release.
           EXCLUDED_SOURCE_FILE_NAMES: "demo-thumb-*"

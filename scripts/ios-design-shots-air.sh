@@ -10,7 +10,7 @@
 set -euo pipefail
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 [ $# -gt 0 ] || { echo "usage: $0 <screen>..." >&2; exit 2; }
-export SCREENS="$*" SIZES="${SIZES:-large}"
+export SCREENS="$*" SIZES="${SIZES:-large}" WAIT="${WAIT:-8}"
 export MAC_SIM_OWNER="${MAC_SIM_OWNER:-claude-design-shots-$$}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export DD="$ROOT/ios/build/DesignShotDD" OUT="$ROOT/ios/build/design-shots"
@@ -59,7 +59,7 @@ mac-sim run --label "fasttab: design before/after shots" -- bash -c '
             xcrun simctl launch "$SIM_UDID" $BID -IndieLookOff $OFF -FastTabAppStoreDemo YES -FastTabDemoScreen $SCREEN \
               -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
           fi
-          if [ $first = 1 ]; then sleep 14; first=0; else sleep 8; fi
+          if [ $first = 1 ]; then sleep 14; first=0; else sleep $WAIT; fi
           xcrun simctl io "$SIM_UDID" screenshot "$OUT/$SCREEN-$SIZE-$MODE-$LOOK.png" >/dev/null 2>&1
         done
       done

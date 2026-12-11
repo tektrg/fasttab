@@ -158,22 +158,22 @@ final class ReaderSettingsTests: XCTestCase {
     func testDarkBackgroundResolvesToLightForeground() {
         let theme = ReaderResolvedTheme.resolve(backgroundHex: "#000000")
         XCTAssertTrue(theme.isDark)
-        XCTAssertEqual(theme.foregroundHex, "#F0F0EC")
-        XCTAssertEqual(theme.linkHex, "#4EA8E8")
+        XCTAssertEqual(theme.foregroundHex, DS.Reader.darkInk.foreground)
+        XCTAssertEqual(theme.linkHex, DS.Reader.darkInk.link)
     }
 
     func testLightBackgroundResolvesToDarkForeground() {
         let theme = ReaderResolvedTheme.resolve(backgroundHex: "#FFFFFF")
         XCTAssertFalse(theme.isDark)
-        XCTAssertEqual(theme.foregroundHex, "#1A1A1A")
-        XCTAssertEqual(theme.linkHex, "#0071E3")
+        XCTAssertEqual(theme.foregroundHex, DS.Reader.lightInk.foreground)
+        XCTAssertEqual(theme.linkHex, DS.Reader.lightInk.link)
     }
 
     func testCustomSepiaBackgroundStaysReadable() {
         // A freely picked mid-tone background must still pick the dark-ink side.
         let theme = ReaderResolvedTheme.resolve(backgroundHex: "#EFE3C8")
         XCTAssertFalse(theme.isDark)
-        XCTAssertEqual(theme.foregroundHex, "#1A1A1A")
+        XCTAssertEqual(theme.foregroundHex, DS.Reader.lightInk.foreground)
     }
 
     func testInvalidHexFallsBackToLightDefault() {

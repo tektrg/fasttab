@@ -124,7 +124,7 @@ struct NewBookmarkFolderSheet: View {
                         let destinationPreview = (selectedParentPath + [trimmedName]).joined(separator: " / ")
                         Text("Location: \(destinationPreview)")
                             .font(DS.Font.meta)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Style.secondary)
                     }
                 }
                 .dsListRow()
@@ -145,7 +145,7 @@ struct NewBookmarkFolderSheet: View {
                             Text("Profile")
                             Spacer()
                             Text(onlyProfile.displayName)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DS.Style.secondary)
                         }
                     }
                     .dsListRow()

@@ -174,7 +174,7 @@ public struct SearchView: View {
                                 HStack(spacing: 6) {
                                     Text(item.browserName)
                                         .font(DS.Font.tag)
-                                        .foregroundColor(.secondary)
+                                        .foregroundStyle(DS.Style.secondary)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, DS.Space.xxs)
                                         .background(DS.Palette.surfaceMuted, in: RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous))
@@ -182,13 +182,13 @@ public struct SearchView: View {
                                     if let extra = item.folderOrWindow, !extra.isEmpty {
                                         Text(extra)
                                             .font(.caption2)
-                                            .foregroundColor(.secondary)
+                                            .foregroundStyle(DS.Style.secondary)
                                             .lineLimit(1)
                                     }
 
                                     Text(item.url)
                                         .font(DS.Font.meta)
-                                        .foregroundColor(.secondary)
+                                        .foregroundStyle(DS.Style.secondary)
                                         .lineLimit(1)
                                 }
                             }

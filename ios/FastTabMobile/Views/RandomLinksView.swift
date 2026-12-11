@@ -677,7 +677,7 @@ private struct RandomCardView: View {
             } else {
                 Image(systemName: "link")
                     .font(.system(size: DS.IconSize.hero))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             }
 
             LinearGradient(

@@ -154,7 +154,7 @@ struct ReaderRingsPopupView: View {
                         Circle().fill(color(row.kind)).frame(width: 10, height: 10)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.title).font(.subheadline.weight(.semibold))
-                            Text(row.detail).font(.footnote).foregroundStyle(.secondary)
+                            Text(row.detail).font(.footnote).foregroundStyle(DS.Style.secondary)
                         }
                         Spacer(minLength: 8)
                         Text(row.percentText).font(.headline.monospacedDigit())
@@ -177,9 +177,9 @@ struct ReaderRingsView: View {
     var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let articleColor = Color(red: 0.0, green: 0.48, blue: 1.0)
-    static let dailyColor = Color(red: 0.98, green: 0.27, blue: 0.37)  // Reading ring widget red
-    static let weekColor = Color.green
+    static let articleColor = DS.Ring.article
+    static let dailyColor = DS.Ring.today
+    static let weekColor = DS.Ring.week
 
     var body: some View {
         let m = state.model

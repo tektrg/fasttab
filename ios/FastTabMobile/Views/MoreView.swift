@@ -71,7 +71,7 @@ public struct MoreView: View {
                         Spacer()
                         Text("\(dailyWordGoal.formatted()) words")
                             .font(DS.Font.body.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Style.secondary)
                     }
                 }
             }
@@ -270,7 +270,7 @@ public struct MoreView: View {
                         subtitle: "Connect your Mac, try Reader, set up sharing"
                     )
                 }
-                .foregroundStyle(.primary)
+                .foregroundStyle(DS.Style.primary)
                 // The same thread as "Send feedback" on the What's New review step: replies are read here.
                 NavigationLink {
                     FastTabFeedbackChat()
@@ -341,7 +341,7 @@ private struct MoreRowLabel<Trailing: View>: View {
                     .font(DS.Font.body.weight(.medium))
                 Text(subtitle)
                     .font(DS.Font.meta)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             }
 
             Spacer()

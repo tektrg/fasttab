@@ -35,7 +35,7 @@ struct ReaderSummarySheet: View {
         case .loading:
             HStack(spacing: DS.Space.sm) {
                 ProgressView()
-                Text("Reading the article…").foregroundStyle(.secondary)
+                Text("Reading the article…").foregroundStyle(DS.Style.secondary)
             }
             .accessibilityElement(children: .combine)
         case .ready(let result):
@@ -48,7 +48,7 @@ struct ReaderSummarySheet: View {
     private var consentCard: some View {
         VStack(alignment: .leading, spacing: DS.Space.md) {
             Label(ReaderSummaryConsent.title, systemImage: "sparkles").font(.title3.bold())
-            Text(ReaderSummaryConsent.message).font(.body).foregroundStyle(.secondary)
+            Text(ReaderSummaryConsent.message).font(.body).foregroundStyle(DS.Style.secondary)
             Button { model.acceptConsent() } label: {
                 Text("Summarize").font(.headline).frame(maxWidth: .infinity).padding(.vertical, DS.Space.sm)
             }
@@ -61,15 +61,15 @@ struct ReaderSummarySheet: View {
         VStack(alignment: .leading, spacing: DS.Space.md) {
             if result.truncated {
                 Label("This summary hit the length limit and may end early.", systemImage: "scissors")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(DS.Style.secondary)
             }
             if result.madeWithOtherPrompt {
                 Label("Written with your previous prompt. Regenerate to use the new one.", systemImage: "info.circle")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(DS.Style.secondary)
             }
             if let failure = model.regenerateFailure {
                 Label("Couldn't refresh. \(failure.message())", systemImage: "exclamationmark.circle")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(DS.Style.secondary)
             }
             ForEach(Array(SummaryMarkdown.blocks(result.text).enumerated()), id: \.offset) { _, block in
                 blockView(block)
@@ -77,7 +77,7 @@ struct ReaderSummarySheet: View {
             Divider()
             HStack {
                 Text("Written by AI from this page's text. It can make mistakes.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(DS.Style.secondary)
                 Spacer()
             }
             HStack {
@@ -111,7 +111,7 @@ struct ReaderSummarySheet: View {
             Text(SummaryMarkdown.attributed(text)).font(family.swiftUIFont(size: sizes.body))
         case .bullet(let level, let text):
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.sm) {
-                Text("•").foregroundStyle(.secondary).accessibilityHidden(true)
+                Text("•").foregroundStyle(DS.Style.secondary).accessibilityHidden(true)
                 Text(SummaryMarkdown.attributed(text)).font(family.swiftUIFont(size: sizes.bullet))
             }
             .padding(.leading, CGFloat(level) * DS.Space.lg)

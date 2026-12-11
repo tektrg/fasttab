@@ -77,4 +77,44 @@ final class DesignSystemLookTests: XCTestCase {
             XCTAssertLessThan(max(r, g, b) - min(r, g, b), 0.45, "category tint too saturated")
         }
     }
+
+    // MARK: - Reader (phase 2)
+
+    private func hexContrast(_ a: String, _ b: String) -> Double {
+        let x = ReaderResolvedTheme.relativeLuminance(hex: a), y = ReaderResolvedTheme.relativeLuminance(hex: b)
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+
+    func testReaderPageUsesSharedSurfaceAndInkIsReadable() {
+        XCTAssertEqual(ReaderReadingSettings.defaultLightBackgroundHex, IndieTokens.Surface.raised.light.hex)
+        XCTAssertEqual(ReaderReadingSettings.defaultDarkBackgroundHex, IndieTokens.Surface.raised.dark.hex)
+        for bg in ReaderReadingSettings.lightPresets + ReaderReadingSettings.darkPresets {
+            let t = ReaderResolvedTheme.resolve(backgroundHex: bg)
+            XCTAssertGreaterThanOrEqual(hexContrast(t.foregroundHex, bg), 7, "body text on \(bg)")
+            XCTAssertGreaterThanOrEqual(hexContrast(t.linkHex, bg), 4.5, "link on \(bg)")
+            XCTAssertGreaterThanOrEqual(hexContrast(t.mutedHex, bg), 4.5, "muted text on \(bg)")
+        }
+    }
+
+    func testReadingRingsAreThreeDistinctHuesThatReadOnCardsInBothModes() {
+        let rings = [DS.Ring.article, DS.Ring.today, DS.Ring.week]
+        for dark in [false, true] {
+            var hues: [Double] = []
+            for ring in rings {
+                XCTAssertGreaterThanOrEqual(contrast(ring, on: DS.Palette.surface, dark: dark), 3, "ring on card (\(dark ? "dark" : "light"))")
+                var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                UIColor(ring).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+                    .getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+                hues.append(Double(h) * 360)
+            }
+            for i in 0..<hues.count { for j in (i + 1)..<hues.count {
+                let d = abs(hues[i] - hues[j]), dist = min(d, 360 - d)
+                XCTAssertGreaterThan(dist, 60, "rings \(i) and \(j) too close in hue (\(dark ? "dark" : "light"))")
+            } }
+        }
+    }
+
+    func testHighlightMarksUseSharedTints() {
+        XCTAssertEqual(HighlightColor.blue.cssRGBA, "rgba(\(IndieTokens.Tag.blueTint.light.red), \(IndieTokens.Tag.blueTint.light.green), \(IndieTokens.Tag.blueTint.light.blue), 0.6)")
+    }
 }

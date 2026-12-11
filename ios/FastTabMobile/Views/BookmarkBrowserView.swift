@@ -119,12 +119,12 @@ public struct BookmarkBrowserView: View {
                                     if let folder = entry.item.folderPath, !folder.isEmpty {
                                         Text(folder)
                                             .font(DS.Font.tag)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(DS.Style.secondary)
                                     }
 
                                     Text(entry.item.url)
                                         .font(DS.Font.meta)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(DS.Style.secondary)
                                         .lineLimit(1)
                                 }
                             }

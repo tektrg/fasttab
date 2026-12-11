@@ -26,7 +26,7 @@ struct PremiumCard: View {
                         .frame(width: 26)
                     VStack(alignment: .leading, spacing: DS.Space.xxs) {
                         Text(PremiumWording.title).font(DS.Font.body.weight(.medium))
-                        Text(card.subtitle).font(DS.Font.meta).foregroundStyle(.secondary)
+                        Text(card.subtitle).font(DS.Font.meta).foregroundStyle(DS.Style.secondary)
                     }
                     Spacer()
                     if let badge = card.badge {
@@ -35,10 +35,10 @@ struct PremiumCard: View {
                     }
                 }
                 if let line = card.priceLine {
-                    Text(line).font(DS.Font.meta).foregroundStyle(.secondary)
+                    Text(line).font(DS.Font.meta).foregroundStyle(DS.Style.secondary)
                 }
                 if card.subscribeTitle != nil {
-                    Text(PremiumWording.freeNote).font(DS.Font.meta).foregroundStyle(.secondary)
+                    Text(PremiumWording.freeNote).font(DS.Font.meta).foregroundStyle(DS.Style.secondary)
                 }
             }
             .padding(.vertical, DS.Space.xs)
@@ -50,7 +50,7 @@ struct PremiumCard: View {
                 .disabled(isWorking)
             Button("Manage Subscription") { Task { await access.manager.manage() } }
             if let message {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
+                Text(message).font(.footnote).foregroundStyle(DS.Style.secondary)
             }
         }
         .dsListRow()

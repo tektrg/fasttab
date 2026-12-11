@@ -122,7 +122,7 @@ struct OnboardingConnectMacStep: View {
             statusRow(title: "No Mac found yet", detail: "Install FastTab on your Mac and sign in with the same Apple Account.") {
                 Image(systemName: "questionmark.circle.fill")
                     .font(.system(size: DS.IconSize.inline))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             }
             HStack(spacing: DS.Space.sm) {
                 Link(destination: FastTabMacApp.downloadPageURL) {
@@ -134,7 +134,7 @@ struct OnboardingConnectMacStep: View {
             }
             Text("On your Mac, visit fasttab.theindie.app")
                 .font(DS.Font.meta)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
         }
     }
 
@@ -148,7 +148,7 @@ struct OnboardingConnectMacStep: View {
                 if let detail {
                     Text(detail)
                         .font(DS.Font.meta)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

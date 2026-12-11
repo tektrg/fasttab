@@ -26,10 +26,10 @@ struct LinkThumbnailContent: View {
                     VStack(spacing: DS.Space.xs) {
                         Text(domain.prefix(1).uppercased())
                             .font(.title.weight(.bold))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(DS.Style.tertiary)
                         Image(systemName: "doc.plaintext")
                             .font(.caption)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(DS.Style.tertiary)
                     }
                     .accessibilityHidden(true)
                 }

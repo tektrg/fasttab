@@ -27,16 +27,16 @@ struct OnboardingForkStep: View {
                     .multilineTextAlignment(.center)
                 Text("— Dr. Seuss")
                     .font(DS.Font.meta)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(DS.Style.tertiary)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DS.Style.secondary)
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
         } actions: {
             OnboardingPrimaryButton(title: "Continue") { onChoose(.standalone) }
             Text("or")
                 .font(DS.Font.meta)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(DS.Style.tertiary)
             OnboardingSecondaryButton(title: "Have FastTab on your Mac?") { onChoose(.mac) }
                 .padding(.bottom, DS.Space.xxl)
         }

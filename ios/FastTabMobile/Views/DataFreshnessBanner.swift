@@ -82,12 +82,12 @@ public struct DataFreshnessBanner: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(badge.title)
                     .font(DS.Font.cardTitle)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(DS.Style.primary)
 
                 if let detail = badge.detail {
                     Text(detail)
                         .font(DS.Font.meta)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -108,7 +108,7 @@ public struct DataFreshnessBanner: View {
 
             Text(freshness.text)
                 .font(DS.Font.meta)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
 
             Spacer(minLength: DS.Space.sm)
 
@@ -118,14 +118,14 @@ public struct DataFreshnessBanner: View {
                         .controlSize(.mini)
                     Text("Syncing…")
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                 }
                 .transition(.opacity)
             } else if let lastSyncPhrase {
                 Text(lastSyncPhrase)
                     .font(.caption2)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .transition(.opacity)
             }
         }
@@ -142,7 +142,7 @@ public struct DataFreshnessBanner: View {
 
             Text(badge.detail ?? badge.title)
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -155,12 +155,12 @@ public struct DataFreshnessBanner: View {
         HStack(spacing: 6) {
             Image(systemName: "arrow.up.circle")
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
 
             Text(phrase)
                 .font(.caption2)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
 
             Spacer(minLength: 0)
         }

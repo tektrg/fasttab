@@ -39,7 +39,7 @@ struct OnboardingTryReaderStep: View {
                 articleCard
                 Label("Select any text to highlight it", systemImage: "highlighter")
                     .font(DS.Font.meta)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             }
         } actions: {
             OnboardingPrimaryButton(title: isStandalone ? "Done" : "Continue", action: onContinue)
@@ -70,12 +70,12 @@ struct OnboardingTryReaderStep: View {
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
             Text(articleDomain)
                 .font(DS.Font.meta)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
                 .lineLimit(1)
             if showsPreparing && preloader.status == .preparing {
                 Label("Preparing…", systemImage: "hourglass")
                     .font(DS.Font.meta)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .transition(.opacity)
                     .accessibilityLabel("Preparing the article")
             }

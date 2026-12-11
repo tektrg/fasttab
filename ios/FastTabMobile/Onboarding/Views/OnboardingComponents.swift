@@ -52,7 +52,7 @@ struct OnboardingStepLayout<Hero: View, Content: View, Actions: View>: View {
                             if let message {
                                 Text(message)
                                     .font(largeText ? .title3 : DS.Font.body)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(DS.Style.secondary)
                             }
                         }
                         .multilineTextAlignment(.center)
@@ -146,7 +146,7 @@ struct OnboardingSecondaryButton: View {
     var body: some View {
         Button(title, action: action)
             .font(DS.Font.control)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DS.Style.secondary)
             .padding(.vertical, DS.Space.xs)
     }
 }
@@ -171,7 +171,7 @@ struct OnboardingFeatureRow: View {
                     .font(DS.Font.cardTitle)
                 Text(detail)
                     .font(DS.Font.meta)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)

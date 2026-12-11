@@ -171,8 +171,8 @@ public enum ReaderLineHeight: String, Codable, CaseIterable, Identifiable, Senda
 public struct ReaderReadingSettings: Codable, Equatable, Sendable {
     public static let fontSizeRange = 14...32
     public static let defaultFontSize = 18
-    public static let defaultLightBackgroundHex = "#FAFAF8"
-    public static let defaultDarkBackgroundHex = "#141414"
+    public static let defaultLightBackgroundHex = DS.Reader.lightBackgroundHex
+    public static let defaultDarkBackgroundHex = DS.Reader.darkBackgroundHex
     public static let defaultSpeechRate = 1.0
     public static let speechRateOptions: [Double] = [0.75, 1.0, 1.25, 1.5, 2.0]
 
@@ -359,10 +359,10 @@ public struct ReaderResolvedTheme: Equatable, Sendable {
         if dark {
             return Self(
                 backgroundHex: bg,
-                foregroundHex: "#F0F0EC",
-                mutedHex: "#9A9A9A",
-                metaHex: "#777777",
-                linkHex: "#4EA8E8",
+                foregroundHex: DS.Reader.darkInk.foreground,
+                mutedHex: DS.Reader.darkInk.muted,
+                metaHex: DS.Reader.darkInk.meta,
+                linkHex: DS.Reader.darkInk.link,
                 dividerRGBA: "rgba(255,255,255,0.14)",
                 codeBackgroundRGBA: "rgba(255,255,255,0.08)",
                 isDark: true
@@ -370,10 +370,10 @@ public struct ReaderResolvedTheme: Equatable, Sendable {
         } else {
             return Self(
                 backgroundHex: bg,
-                foregroundHex: "#1A1A1A",
-                mutedHex: "#6B6B6B",
-                metaHex: "#999999",
-                linkHex: "#0071E3",
+                foregroundHex: DS.Reader.lightInk.foreground,
+                mutedHex: DS.Reader.lightInk.muted,
+                metaHex: DS.Reader.lightInk.meta,
+                linkHex: DS.Reader.lightInk.link,
                 dividerRGBA: "rgba(0,0,0,0.10)",
                 codeBackgroundRGBA: "rgba(0,0,0,0.05)",
                 isDark: false
@@ -397,7 +397,7 @@ public struct ReaderResolvedTheme: Equatable, Sendable {
 
 public extension ReaderReadingSettings {
     static let lightPresets: [String] = [
-        "#FAFAF8", // Paper (default)
+        defaultLightBackgroundHex, // Paper (default)
         "#FFFFFF", // White
         "#F5EFDC", // Cream
         "#EFE3C8", // Sepia
@@ -406,7 +406,7 @@ public extension ReaderReadingSettings {
     ]
 
     static let darkPresets: [String] = [
-        "#141414", // Dark (default)
+        defaultDarkBackgroundHex, // Dark (default)
         "#000000", // True black
         "#1C1917", // Warm charcoal
         "#101828", // Navy ink

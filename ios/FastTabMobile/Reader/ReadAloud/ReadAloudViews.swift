@@ -58,8 +58,8 @@ struct ReadAloudTapFeedbackView: View {
 
     var body: some View {
         Image(systemName: feedback?.kind == .paused ? "pause.fill" : "play.fill")
-            .font(.system(size: 28, weight: .semibold))
-            .foregroundStyle(.primary)
+            .font(.system(size: DS.IconSize.inline, weight: .semibold))
+            .foregroundStyle(DS.Style.primary)
             .frame(width: 72, height: 72)
             .background(.regularMaterial, in: Circle())
             .opacity(isVisible ? 1 : 0)

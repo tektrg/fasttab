@@ -48,6 +48,20 @@ public enum DS {
         /// Scrim under text laid over a photo. Dark in both modes on purpose: it sits on images.
         public static let imageScrim = Color.black.opacity(0.55) // indie-design: allow (on photos, both modes)
 
+        /// Text and icons laid over a photo (with `imageScrim` behind), and the dimmer behind a sliding sheet.
+        public static let onImage = Color.white // indie-design: allow (on photos, both modes)
+        public static let dimmer = Color.black // indie-design: allow (dims content behind a sheet)
+        /// Outline of small round controls (color swatches).
+        public static let controlEdge = IndieLook.pick(IndieTokens.Border.default.color, legacy: DSLegacy.primary.opacity(0.15))
+        /// Ring around the selected swatch / option.
+        public static let selectionRing = IndieLook.pick(IndieTokens.Border.strong.color, legacy: DSLegacy.primary)
+        /// Track behind a progress ring or bar.
+        public static let progressTrack = IndieLook.pick(IndieTokens.Border.default.color, legacy: DSLegacy.secondary.opacity(0.25))
+        public static let progressBarTrack = IndieLook.pick(IndieTokens.Border.subtle.color, legacy: Color.black.opacity(0.15)) // indie-design: allow (1.0.0 value)
+        /// Bright edge of a floating glass pill (top-leading → bottom-trailing).
+        public static let glassEdge = IndieLook.pick([IndieTokens.Border.glass.color, IndieTokens.Border.glass.color],
+                                                     legacy: [DSLegacy.white.opacity(0.45), DSLegacy.white.opacity(0.15)])
+
         /// Tab Switcher deck. 1.0.0: always dark. Shared look: follows light/dark (owner 2026-12-11).
         public static let deckTop = IndieLook.pick(IndieTokens.Surface.canvas.color, legacy: DSLegacy.deckTop)
         public static let deckBottom = IndieLook.pick(IndieTokens.Surface.page.color, legacy: DSLegacy.deckBottom)
@@ -57,6 +71,14 @@ public enum DS {
         /// Reader page behind the article text. UIKit form for the web view.
         public static let readerPageUIColor = IndieLook.pick(IndieTokens.Surface.raised.uiColor, legacy: DSLegacy.readerPageUIColor)
         public static let readerPage = Color(uiColor: readerPageUIColor)
+    }
+
+    /// Text styles for `.foregroundStyle(...)`. 1.0.0: the system hierarchical styles (they follow the
+    /// surrounding tint); shared look: the warm text tokens.
+    public enum Style {
+        public static let primary = IndieLook.pick(AnyShapeStyle(IndieTokens.Text.primary.color), legacy: AnyShapeStyle(HierarchicalShapeStyle.primary))
+        public static let secondary = IndieLook.pick(AnyShapeStyle(IndieTokens.Text.secondary.color), legacy: AnyShapeStyle(HierarchicalShapeStyle.secondary))
+        public static let tertiary = IndieLook.pick(AnyShapeStyle(IndieTokens.Text.muted.color), legacy: AnyShapeStyle(HierarchicalShapeStyle.tertiary))
     }
 
     /// Semantic tints: one meaning per hue, the same everywhere. Pair with `tintFill`
@@ -85,6 +107,47 @@ public enum DS {
         public static let success = IndieLook.pick(IndieTokens.Tag.greenFg.color, legacy: DSLegacy.green)
         /// Brand color of Reddit, used on Reddit post tiles (third-party brand).
         public static let reddit = Color(red: 1.0, green: 0.27, blue: 0.0) // indie-design: allow
+    }
+
+    /// Reader page theme (web view CSS wants hex strings). Muted = `text.secondary` and links = cobalt 600 in
+    /// light mode, so both pass 4.5:1 even on the Sepia preset (`DesignSystemLookTests`). The background presets the person can pick
+    /// in Reader settings (Cream, Sepia, Navy ink…) are their own content choice and stay as they are.
+    public enum Reader {
+        public static let lightBackgroundHex = IndieLook.pick(IndieTokens.Surface.raised.light.hex, legacy: "#FAFAF8")
+        public static let darkBackgroundHex = IndieLook.pick(IndieTokens.Surface.raised.dark.hex, legacy: "#141414")
+        public struct Ink: Equatable, Sendable { public let foreground, muted, meta, link: String }
+        public static let lightInk = IndieLook.pick(
+            Ink(foreground: IndieTokens.Text.primary.light.hex, muted: IndieTokens.Text.secondary.light.hex,
+                meta: IndieTokens.Text.faint.light.hex, link: IndieTokens.Palette.cobalt600.light.hex),
+            legacy: Ink(foreground: "#1A1A1A", muted: "#6B6B6B", meta: "#999999", link: "#0071E3"))
+        public static let darkInk = IndieLook.pick(
+            Ink(foreground: IndieTokens.Text.primary.dark.hex, muted: IndieTokens.Text.muted.dark.hex,
+                meta: IndieTokens.Text.faint.dark.hex, link: IndieTokens.Tag.blueFg.dark.hex),
+            legacy: Ink(foreground: "#F0F0EC", muted: "#9A9A9A", meta: "#777777", link: "#4EA8E8"))
+    }
+
+    /// Reader highlight marks (behind text, so translucent). Shared look: the soft tag tints + butter.
+    public enum Highlight {
+        /// (red, green, blue 0–255, alpha) of each mark.
+        public static func rgba(_ name: String) -> (Double, Double, Double, Double) {
+            guard IndieLook.isOn else { return DSLegacy.highlight(name) }
+            let c: IndieRGBA
+            switch name {
+            case "green": c = IndieTokens.Tag.greenTint.light
+            case "blue": c = IndieTokens.Tag.blueTint.light
+            case "pink": c = IndieTokens.Tag.pinkTint.light
+            default: c = IndieTokens.Palette.butter300.light
+            }
+            return (Double(c.red), Double(c.green), Double(c.blue), 0.6)
+        }
+    }
+
+    /// Reading rings (outer = article, inner = today, centre = week): three distinct hues, like
+    /// Activity rings, readable on cards in both modes. Shared with the Reading Ring widget.
+    public enum Ring {
+        public static let article = IndieLook.pick(IndieTokens.Tag.blueFg.color, legacy: DSLegacy.ringArticle)
+        public static let today = IndieLook.pick(IndieTokens.Tag.redFg.color, legacy: DSLegacy.ringToday)
+        public static let week = IndieLook.pick(IndieTokens.Tag.greenFg.color, legacy: DSLegacy.green)
     }
 
     /// Opacity of a tint when used as a fill behind same-tint text or icons.
@@ -120,6 +183,10 @@ public enum DS {
         public static let lg: CGFloat = IndieLook.pick(IndieTokens.Radius.lg, legacy: 16)
         /// Hero cards: Random deck, Tab Switcher.
         public static let xl: CGFloat = IndieLook.pick(IndieTokens.Radius.xl, legacy: 24)
+        /// Color bar beside a quoted highlight.
+        public static let mark: CGFloat = 2
+        /// Chat-style comment bubble.
+        public static let bubble: CGFloat = 18
         /// Article card (Read tab): IndieTokens `radius.xl`.
         public static let articleCard: CGFloat = IndieTokens.Radius.xl
     }
@@ -157,6 +224,10 @@ public enum DS {
         public static let inline: CGFloat = 28
         /// Hero icon of a full-screen empty state.
         public static let hero: CGFloat = 44
+        /// Small leading glyph inside a chip or pill.
+        public static let chip: CGFloat = 13
+        /// Close / clear glyph at the end of a floating bar.
+        public static let barControl: CGFloat = 26
     }
 
     // MARK: - Depth & motion
@@ -166,9 +237,9 @@ public enum DS {
         public let radius: CGFloat
         public let y: CGFloat
         /// Resting card on the canvas: barely there, mostly for dark-on-light separation.
-        public static let card = IndieLook.pick(Shadow(color: .clear, radius: 0, y: 0), legacy: Shadow(color: .black.opacity(0.05), radius: 10, y: 3))
+        public static let card = IndieLook.pick(Shadow(color: .clear, radius: 0, y: 0), legacy: Shadow(color: .black.opacity(0.05), radius: 10, y: 3)) // indie-design: allow (native shadow)
         /// Floating things: toasts, action bars.
-        public static let floating = Shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+        public static let floating = Shadow(color: .black.opacity(0.18), radius: 10, y: 5) // indie-design: allow (native shadow)
     }
 
     public enum Motion {

@@ -119,11 +119,11 @@ private struct FlowingLegend: View {
                 Circle().fill(colorFor(share.topic)).frame(width: 7, height: 7)
                 Text(share.topic)
                     .font(DS.Font.meta)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(DS.Style.primary)
                     .lineLimit(1)
                 Text(share.share.formatted(.percent.precision(.fractionLength(0))))
                     .font(DS.Font.meta.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             }
         }
     }

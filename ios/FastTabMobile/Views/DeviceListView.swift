@@ -30,7 +30,7 @@ public struct DeviceListView: View {
                         Spacer()
                         Text(device.modelName)
                             .font(.caption)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(DS.Style.secondary)
                     }) {
                         NavigationLink {
                             TabListView(device: device)

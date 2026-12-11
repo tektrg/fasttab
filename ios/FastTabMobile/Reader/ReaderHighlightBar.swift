@@ -25,7 +25,7 @@ public struct ReaderHighlightBar: View {
             if !selectedText.isEmpty {
                 Text("\"\(selectedText.prefix(80))\(selectedText.count > 80 ? "…" : "")\"")
                     .font(DS.Font.meta)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .padding(.horizontal, DS.Space.lg)
@@ -39,7 +39,7 @@ public struct ReaderHighlightBar: View {
                     } label: {
                         Circle()
                             .fill(color.swiftUIColor.opacity(0.85))
-                            .overlay(Circle().stroke(Color.primary.opacity(0.15), lineWidth: 1))
+                            .overlay(Circle().stroke(DS.Palette.controlEdge, lineWidth: 1))
                             .frame(width: 36, height: 36)
                     }
                     .buttonStyle(.plain)
@@ -53,8 +53,8 @@ public struct ReaderHighlightBar: View {
                     onDismiss()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 26))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: DS.IconSize.barControl))
+                        .foregroundStyle(DS.Style.secondary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dismiss")

@@ -59,7 +59,7 @@ struct HighlightThreadSheet: View {
     private var passageSection: some View {
         Section {
             HStack(alignment: .top, spacing: DS.Space.md) {
-                RoundedRectangle(cornerRadius: 2)
+                RoundedRectangle(cornerRadius: DS.Radius.mark)
                     .fill(highlight.color.swiftUIColor)
                     .frame(width: 4)
                 Text(highlight.selectedText)
@@ -76,7 +76,7 @@ struct HighlightThreadSheet: View {
                 VStack(alignment: .leading, spacing: DS.Space.xs) {
                     Text(Self.authorName(message.by))
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                     Text(message.text ?? "")
                         .textSelection(.enabled)
                 }
@@ -159,7 +159,7 @@ struct HighlightCommentComposer: View {
                 .focused($isFocused)
                 .padding(.horizontal, DS.Space.md)
                 .padding(.vertical, DS.Space.sm)
-                .background(DS.Palette.surfaceMuted, in: RoundedRectangle(cornerRadius: 18))
+                .background(DS.Palette.surfaceMuted, in: RoundedRectangle(cornerRadius: DS.Radius.bubble))
             Button {
                 send()
             } label: {

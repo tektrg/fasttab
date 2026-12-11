@@ -20,16 +20,16 @@ struct HighlightGalleryCard: View {
         IndieGalleryCard {
             Text(Self.metaText(for: entry.highlight.createdAt))
                 .font(DS.Font.meta)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
         } glyph: {
             Image(systemName: entry.comments.isEmpty ? "quote.opening" : "text.bubble")
                 .font(DS.Font.meta.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
                 .accessibilityHidden(true)
         } title: {
             Text(entry.articleTitle)
                 .font(.headline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(DS.Style.primary)
                 .lineLimit(Self.titleLineLimit)
         } excerpt: {
             HStack(alignment: .top, spacing: DS.Space.sm) {
@@ -39,7 +39,7 @@ struct HighlightGalleryCard: View {
                     .accessibilityHidden(true)
                 Text(entry.highlight.selectedText.isEmpty ? "(empty highlight)" : entry.highlight.selectedText)
                     .font(.subheadline)
-                    .foregroundStyle(.primary.opacity(0.8))
+                    .foregroundStyle(DS.Style.primary.opacity(0.8))
                     .lineLimit(Self.excerptLineLimit)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -53,7 +53,7 @@ struct HighlightGalleryCard: View {
                         } icon: {
                             Image(systemName: "text.bubble")
                         }
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

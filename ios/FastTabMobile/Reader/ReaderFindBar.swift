@@ -12,7 +12,7 @@ struct ReaderFindBar: View {
         HStack(spacing: DS.Space.sm) {
             HStack(spacing: DS.Space.xs) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                 TextField("Find in Article", text: $query)
                     .focused($isFocused)
                     .textInputAutocapitalization(.never)
@@ -25,7 +25,7 @@ struct ReaderFindBar: View {
                     .accessibilityIdentifier("reader.find.field")
                 Text(find.state.countLabel)
                     .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .lineLimit(1)
                     .fixedSize()
                     .accessibilityIdentifier("reader.find.count")

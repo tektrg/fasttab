@@ -41,7 +41,7 @@ struct StatTile: View {
                 .minimumScaleFactor(0.7)
             Text(caption)
                 .font(DS.Font.meta)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -104,7 +104,7 @@ struct StatsCard<Content: View>: View {
         if let context {
             Text(context)
                 .font(DS.Font.meta)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
         }
     }
 }
@@ -125,7 +125,7 @@ struct ChartCaption: View {
     var body: some View {
         Text(text)
             .font(DS.Font.tag)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DS.Style.secondary)
             .textCase(.uppercase)
     }
 }
@@ -182,10 +182,10 @@ struct StatsEmptyMessage: View {
         HStack(alignment: .top, spacing: DS.Space.md) {
             Image(systemName: systemImage)
                 .font(.system(size: DS.IconSize.row + 4))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
             Text(message)
                 .font(DS.Font.meta)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, DS.Space.xs)

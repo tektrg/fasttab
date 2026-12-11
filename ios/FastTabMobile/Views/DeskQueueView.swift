@@ -77,7 +77,7 @@ public struct DeskQueueView: View {
                 VStack(alignment: .leading, spacing: DS.Space.md) {
                     HStack(spacing: DS.Space.sm) {
                         Image(systemName: "link")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Style.secondary)
                             .font(.system(size: DS.IconSize.row))
 
                         TextField("https://...", text: $inputURL)
@@ -89,7 +89,7 @@ public struct DeskQueueView: View {
 
                     TextField("Optional title or note", text: $inputTitle)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
 
                     HStack {
                         Picker("Target Browser", selection: $selectedBrowser) {
@@ -132,7 +132,7 @@ public struct DeskQueueView: View {
                 if sentCommands.isEmpty {
                     Text("No links sent yet. Use the share sheet or enter a URL above.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .padding(.vertical, DS.Space.sm)
                 } else {
                     ForEach(sentCommands) { cmd in
@@ -163,7 +163,7 @@ public struct DeskQueueView: View {
                             clearList()
                         }
                         .font(DS.Font.meta)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                     }
                 }
             }
@@ -244,7 +244,7 @@ private struct DeskQueueRowView: View {
                         .lineLimit(1)
                     Text(payload.url)
                         .font(DS.Font.meta)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .lineLimit(1)
                 } else {
                     Text("Command: \(command.kind.rawValue)")
@@ -255,11 +255,11 @@ private struct DeskQueueRowView: View {
                     Text(command.issuedAt, style: .time)
                         .font(.caption2)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
 
                     Text("•")
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
 
                     Text(progress.label)
                         .font(.caption2.weight(.medium))
@@ -269,10 +269,10 @@ private struct DeskQueueRowView: View {
                     if let browser = payload?.preferBrowser {
                         Text("•")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Style.secondary)
                         Text(browser)
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Style.secondary)
                     }
                 }
 
@@ -280,7 +280,7 @@ private struct DeskQueueRowView: View {
                 if let detail = progress.detail, !detail.isEmpty {
                     Text(detail)
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }

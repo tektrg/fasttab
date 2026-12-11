@@ -56,8 +56,15 @@ final class NoRawColorsTests: XCTestCase {
         return n
     }
 
-    func testNoNewRawColorsOrSizes() throws {
-        let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    /// Scans ~300 files: runs off the main thread so it never shows up as a UI stall in the test gate.
+    func testNoNewRawColorsOrSizes() async throws {
+        let filePath = #filePath
+        let (counts, scanned) = try await Task.detached { try Self.scan(filePath: filePath) }.value
+        Self.assertWithinBaseline(counts: counts, scanned: scanned)
+    }
+
+    static func scan(filePath: String) throws -> ([String: Int], Int) {
+        let ios = URL(fileURLWithPath: filePath).deletingLastPathComponent().deletingLastPathComponent()
         let regexes = try Self.patterns.map { try NSRegularExpression(pattern: $0, options: [.anchorsMatchLines]) }
         var counts: [String: Int] = [:]
         var scanned = 0
@@ -73,15 +80,19 @@ final class NoRawColorsTests: XCTestCase {
                 if n > 0 { counts[name, default: 0] += n }
             }
         }
+        return (counts, scanned)
+    }
+
+    static func assertWithinBaseline(counts: [String: Int], scanned: Int) {
         XCTAssertGreaterThan(scanned, 100, "source scan found too few files: wrong ios/ path?")
         var over: [String] = []
         var lower: [String] = []
         for (name, n) in counts.sorted(by: { $0.key < $1.key }) {
-            let allowed = Self.remaining[name] ?? 0
+            let allowed = remaining[name] ?? 0
             if n > allowed { over.append("\(name): \(n) raw colors/sizes, allowed \(allowed)") }
             if n < allowed { lower.append("\(name): now \(n), lower its `remaining` row from \(allowed)") }
         }
-        for (name, allowed) in Self.remaining where counts[name] == nil {
+        for (name, allowed) in remaining where counts[name] == nil {
             lower.append("\(name): now clean, delete its `remaining` row (was \(allowed))")
         }
         XCTAssertTrue(over.isEmpty, "Use DS tokens (FastTabMobile/DesignSystem), not raw/system colors, fixed font sizes or numeric radii:\n" + over.joined(separator: "\n"))

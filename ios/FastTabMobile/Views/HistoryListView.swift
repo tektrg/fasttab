@@ -64,7 +64,7 @@ public struct HistoryListView: View {
                     ForEach(filteredHistory) { item in
                         HStack(spacing: DS.Space.md) {
                             Image(systemName: "clock")
-                                .foregroundColor(.secondary)
+                                .foregroundStyle(DS.Style.secondary)
                                 .font(.system(size: DS.IconSize.row))
 
                             VStack(alignment: .leading, spacing: 3) {
@@ -75,18 +75,18 @@ public struct HistoryListView: View {
                                 HStack(spacing: 6) {
                                     Text(item.browser)
                                         .font(DS.Font.tag)
-                                        .foregroundColor(.secondary)
+                                        .foregroundStyle(DS.Style.secondary)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, DS.Space.xxs)
                                         .background(DS.Palette.surfaceMuted, in: RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous))
 
                                     Text(item.entry.lastVisitedAt, style: .time)
                                         .font(.caption2)
-                                        .foregroundColor(.secondary)
+                                        .foregroundStyle(DS.Style.secondary)
 
                                     Text(item.entry.url)
                                         .font(DS.Font.meta)
-                                        .foregroundColor(.secondary)
+                                        .foregroundStyle(DS.Style.secondary)
                                         .lineLimit(1)
                                 }
                             }

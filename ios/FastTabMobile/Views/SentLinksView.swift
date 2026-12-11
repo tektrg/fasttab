@@ -27,7 +27,7 @@ public struct SentLinksView: View {
 
                     TextField("Optional title", text: $inputTitle)
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
 
                     Button {
                         sendLinkNow()
@@ -55,7 +55,7 @@ public struct SentLinksView: View {
                 if sentCommands.isEmpty {
                     Text("No links sent yet. Use the Share sheet from Safari or type a URL above.")
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .padding(.vertical, DS.Space.sm)
                 } else {
                     ForEach(sentCommands) { cmd in
@@ -125,7 +125,7 @@ private struct CommandRowView: View {
                         .lineLimit(1)
                     Text(payload.url)
                         .font(DS.Font.meta)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .lineLimit(1)
                 } else {
                     Text("Command: \(command.kind.rawValue)")
@@ -136,11 +136,11 @@ private struct CommandRowView: View {
                     Text(command.issuedAt, style: .time)
                         .font(.caption2)
                         .monospacedDigit()
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
 
                     Text("•")
                         .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
 
                     Text(progress.label)
                         .font(DS.Font.tag)
@@ -151,7 +151,7 @@ private struct CommandRowView: View {
                 if let detail = progress.detail, !detail.isEmpty {
                     Text(detail)
                         .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }

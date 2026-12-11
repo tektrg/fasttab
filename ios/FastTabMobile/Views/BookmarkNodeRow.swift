@@ -104,15 +104,15 @@ struct BookmarkNodeRow: View {
                     .font(.system(size: DS.IconSize.row))
                 Text(node.title)
                     .font(DS.Font.body.weight(.medium))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(DS.Style.primary)
                 Spacer()
                 DSCountPill(node.totalCount)
                 Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             } else {
                 Image(systemName: "bookmark")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .font(.system(size: 14))
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                     Text(node.title)
@@ -121,7 +121,7 @@ struct BookmarkNodeRow: View {
                     if let url = node.url {
                         Text(url)
                             .font(DS.Font.meta)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Style.secondary)
                             .lineLimit(1)
                     }
                 }

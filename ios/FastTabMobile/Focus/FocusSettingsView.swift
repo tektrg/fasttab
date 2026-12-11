@@ -40,7 +40,7 @@ struct FocusSettingsView: View {
                 Spacer()
                 Text(FocusGate.statusLabel(focus.state, wordsToday: focus.wordsToday, goalWords: focus.goalWords,
                                            sessionEndsAt: focus.store.mode == .timedSession ? focus.store.sessionEndsAt : nil))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .multilineTextAlignment(.trailing)
             }
         }
@@ -58,7 +58,7 @@ struct FocusSettingsView: View {
                 HStack {
                     Text("Apps to block")
                     Spacer()
-                    Text(pickedSummary).foregroundStyle(.secondary)
+                    Text(pickedSummary).foregroundStyle(DS.Style.secondary)
                 }
             }
             .disabled(focus.auth != .approved)
@@ -93,7 +93,7 @@ struct FocusSettingsView: View {
                 Spacer()
                 Text("\(todayTemptations) today · \(focus.temptationsTotal) total")
                     .font(DS.Font.body.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             }
         }
     }

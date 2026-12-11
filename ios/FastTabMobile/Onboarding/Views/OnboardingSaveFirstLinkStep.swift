@@ -32,7 +32,7 @@ struct OnboardingSaveFirstLinkStep: View {
 
                 Text("Then pick FastTab and choose Save to FastTab List.")
                     .font(DS.Font.meta)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .multilineTextAlignment(.center)
 
                 tryItSection

@@ -107,7 +107,7 @@ struct PendingBookmarkActionStrip: View {
 
                 Text(item.progress.detail ?? item.progress.label)
                     .font(DS.Font.meta)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -119,7 +119,7 @@ struct PendingBookmarkActionStrip: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     // 40x40 minimum touch target, kept clear of the row's own
                     // tap area by the trailing padding.
                     .frame(width: 40, height: 40)
@@ -190,7 +190,7 @@ struct PendingBookmarkActionStrip: View {
             Text(summary)
                 .font(DS.Font.meta)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
                 .lineLimit(2)
 
             Spacer(minLength: 0)

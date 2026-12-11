@@ -483,7 +483,7 @@ public struct ReadingFeedView: View {
                         }
                     }
                     .font(DS.Font.control)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                 }
             }
 
@@ -548,7 +548,7 @@ public struct ReadingFeedView: View {
                     }
                 }
                 .font(DS.Font.control)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
             }
 
             if recent.isEmpty {
@@ -864,7 +864,7 @@ public struct FloatingContinueReadingBar: View {
                     } label: {
                         HStack(spacing: DS.Space.sm) {
                             Image(systemName: "book")
-                                .font(.system(size: 13, weight: .regular))
+                                .font(.system(size: DS.IconSize.chip, weight: .regular))
                                 .foregroundStyle(DS.Tint.action)
                             Text(label)
                                 .font(.subheadline.weight(.medium))
@@ -876,7 +876,7 @@ public struct FloatingContinueReadingBar: View {
                         }
                         .padding(.horizontal, DS.Space.md)
                         .padding(.vertical, DS.Space.sm)
-                        .foregroundColor(.primary)
+                        .foregroundStyle(DS.Style.primary)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Continue reading \(label), \(Int((pct * 100).rounded())) percent read")
@@ -897,10 +897,7 @@ public struct FloatingContinueReadingBar: View {
             Capsule()
                 .strokeBorder(
                     LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.45),
-                            Color.white.opacity(0.15)
-                        ],
+                        colors: DS.Palette.glassEdge,
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -920,7 +917,7 @@ private struct ReadingProgressRing: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.secondary.opacity(0.25), lineWidth: 2)
+                .stroke(DS.Palette.progressTrack, lineWidth: 2)
             Circle()
                 .trim(from: 0, to: progress)
                 .stroke(

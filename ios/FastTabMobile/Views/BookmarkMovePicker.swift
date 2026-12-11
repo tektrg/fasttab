@@ -307,11 +307,11 @@ struct BookmarkMovePicker: View {
                     .foregroundStyle(DS.Tint.action)
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                     Text(option.folderDisplayName)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(DS.Style.primary)
                     if showsProfile {
                         Text(option.profileDisplayName)
                             .font(DS.Font.meta)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Style.secondary)
                     }
                 }
                 Spacer()

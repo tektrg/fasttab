@@ -144,7 +144,7 @@ public struct ReaderView: View {
                             } label: {
                                 Image(systemName: "chevron.left")
                                     .font(.body.weight(.semibold))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(DS.Style.secondary)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Back")
@@ -282,7 +282,7 @@ public struct ReaderView: View {
             ProgressView()
             Text(isLongExtraction ? "Rendering article…" : "Extracting article…")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task {
@@ -382,7 +382,7 @@ public struct ReaderView: View {
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Back")
@@ -395,7 +395,7 @@ public struct ReaderView: View {
                     .lineLimit(1)
                 Text(viewModel.url.host() ?? "")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             }
         }
 
@@ -512,7 +512,7 @@ public struct ReaderView: View {
         Menu {
             if viewModel.highlights.isEmpty {
                 Text("No highlights yet")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             } else {
                 ForEach(viewModel.highlights) { h in
                     Button {

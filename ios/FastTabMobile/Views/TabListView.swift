@@ -365,7 +365,7 @@ public struct TabListView: View {
                             Spacer()
                             Text(group.window)
                                 .font(DS.Font.meta)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DS.Style.secondary)
                         }) {
                             ForEach(group.tabs) { tab in
                                 tabRow(tab)
@@ -439,11 +439,11 @@ public struct TabListView: View {
                                         if let folder = entry.item.folderPath, !folder.isEmpty {
                                             Text(folder)
                                                 .font(.caption2)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(DS.Style.secondary)
                                         }
                                         Text(entry.item.url)
                                             .font(DS.Font.meta)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(DS.Style.secondary)
                                             .lineLimit(1)
                                     }
                                 }
@@ -501,7 +501,7 @@ public struct TabListView: View {
                         ForEach(matchingHistory, id: \.entry.id) { item in
                             HStack(spacing: DS.Space.md) {
                                 Image(systemName: "clock")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(DS.Style.secondary)
                                     .font(.system(size: DS.IconSize.row))
 
                                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
@@ -511,7 +511,7 @@ public struct TabListView: View {
 
                                     Text(item.entry.url)
                                         .font(DS.Font.meta)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(DS.Style.secondary)
                                         .lineLimit(1)
                                 }
                                 Spacer()
@@ -590,15 +590,15 @@ public struct TabListView: View {
                 HStack(spacing: 6) {
                     Text(tab.browserName)
                         .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
 
                     Text("•")
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
 
                     Text(URL(string: tab.url)?.host() ?? tab.url)
                         .font(DS.Font.meta)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .lineLimit(1)
                 }
 

@@ -62,7 +62,7 @@ struct HighlightTagEditorSheet: View {
     private var currentTagsSection: some View {
         Section {
             if editedTags.isEmpty {
-                Text("No tags yet").foregroundStyle(.secondary)
+                Text("No tags yet").foregroundStyle(DS.Style.secondary)
             } else {
                 WrappingRowsLayout(spacing: DS.Space.sm, lineSpacing: DS.Space.sm) {
                     ForEach(editedTags, id: \.normalizedPath) { tag in
@@ -99,7 +99,7 @@ struct HighlightTagEditorSheet: View {
     private var folderTagsSection: some View {
         Section {
             ForEach(shownFolderTags, id: \.normalizedPath) { tag in
-                Label(tag.displayPath, systemImage: "folder").foregroundStyle(.secondary)
+                Label(tag.displayPath, systemImage: "folder").foregroundStyle(DS.Style.secondary)
             }
         } header: {
             Text("From bookmark folder")

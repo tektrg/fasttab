@@ -134,7 +134,7 @@ struct OnboardingHeroConnect: View {
             if state == .notFound {
                 Text("?")
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .scaleEffect(MotionCurve.settle(time, start: 1.0, duration: 0.5))
             }
         }
@@ -142,7 +142,7 @@ struct OnboardingHeroConnect: View {
             if state == .macOffline {
                 Image(systemName: "moon.fill")
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .scaleEffect(MotionCurve.settle(time, start: 0.7, duration: 0.5))
                     .offset(x: 6, y: -12)
                     .opacity(MotionCurve.progress(time, start: 0.7, duration: 0.2))
@@ -157,7 +157,7 @@ struct OnboardingHeroConnect: View {
         }
         return Image(systemName: "icloud")
             .font(.system(size: 46, weight: .semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DS.Style.secondary)
             .frame(width: 60, height: 48)
             .overlay(
                 slash

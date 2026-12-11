@@ -87,7 +87,7 @@ struct OnboardingHeroReader: View {
             .fill(piece.color)
             .overlay {
                 if let label = piece.label {
-                    Text(label).font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
+                    Text(label).font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(DS.Style.secondary)
                 }
             }
             .heroPlaced(x: piece.frame.minX, y: piece.frame.minY, width: piece.frame.width, height: piece.frame.height)

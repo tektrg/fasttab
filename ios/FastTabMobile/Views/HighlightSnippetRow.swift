@@ -53,7 +53,7 @@ public struct HighlightSnippetRow: View {
     private var snippetText: some View {
         let text = Text(highlight.selectedText)
             .font(DS.Font.body)
-            .foregroundStyle(.primary)
+            .foregroundStyle(DS.Style.primary)
             .multilineTextAlignment(.leading)
         switch style {
         // Cards reserve all 3 lines so every card in the carousel has the same height.
@@ -66,7 +66,7 @@ public struct HighlightSnippetRow: View {
     private var articleTitleText: some View {
         Text(articleTitle)
             .font(DS.Font.meta)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DS.Style.secondary)
             .lineLimit(1)
     }
 

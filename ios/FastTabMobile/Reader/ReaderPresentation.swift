@@ -90,7 +90,7 @@ private struct ReaderSlideContainer<Reader: View>: View {
         GeometryReader { proxy in
             let width = proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
             ZStack {
-                Color.black
+                DS.Palette.dimmer
                     .opacity(ReaderSlideStyle.dimOpacity * (1 - controller.progress))
                     .ignoresSafeArea()
                     .allowsHitTesting(false)

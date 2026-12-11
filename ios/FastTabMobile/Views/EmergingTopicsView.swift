@@ -39,10 +39,10 @@ public struct EmergingTopicsView: View {
                         .scaleEffect(1.3)
                     Text("Analyzing your browsing activity…")
                         .font(.headline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                     Text("Connecting open tabs, history, and bookmarks into emerging topics.")
                         .font(.subheadline)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(DS.Style.tertiary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, DS.Space.xxl)
                 }
@@ -180,12 +180,12 @@ struct TopicClusterCard: View {
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                     Text(cluster.name)
                         .font(DS.Font.sectionTitle)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(DS.Style.primary)
 
                     if let summary = cluster.summary {
                         Text(summary)
                             .font(DS.Font.meta)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Style.secondary)
                     }
                 }
 
@@ -219,21 +219,21 @@ struct TopicClusterCard: View {
                             VStack(alignment: .leading, spacing: DS.Space.xxs) {
                                 Text(item.displayTitle)
                                     .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(.primary)
+                                    .foregroundStyle(DS.Style.primary)
                                     .lineLimit(1)
 
                                 HStack(spacing: 6) {
                                     Text(item.source.badgeLabel)
                                         .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(DS.Style.secondary)
 
                                     Text("•")
                                         .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(DS.Style.secondary)
 
                                     Text(item.host)
                                         .font(.caption2)
-                                        .foregroundStyle(.tertiary)
+                                        .foregroundStyle(DS.Style.tertiary)
                                         .lineLimit(1)
                                 }
                             }
@@ -242,7 +242,7 @@ struct TopicClusterCard: View {
 
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(DS.Style.tertiary)
                         }
                         .padding(.vertical, DS.Space.xs)
                         .contentShape(Rectangle())
@@ -288,7 +288,7 @@ struct TopicClusterCard: View {
                             .imageScale(.small)
                             .foregroundStyle(DS.Tint.bookmark)
                         Text("From your bookmarks")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Style.secondary)
                     }
                     .font(DS.Font.meta.weight(.semibold))
                     .padding(.top, DS.Space.xs)
@@ -308,12 +308,12 @@ struct TopicClusterCard: View {
                                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                                     Text(bm.displayTitle)
                                         .font(.caption.weight(.medium))
-                                        .foregroundStyle(.primary)
+                                        .foregroundStyle(DS.Style.primary)
                                         .lineLimit(1)
 
                                     Text(bm.folderDisplayName)
                                         .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(DS.Style.secondary)
                                         .lineLimit(1)
                                 }
 
@@ -321,7 +321,7 @@ struct TopicClusterCard: View {
 
                                 Image(systemName: "arrow.up.right")
                                     .font(.system(size: 11))
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(DS.Style.tertiary)
                             }
                             .padding(.vertical, DS.Space.xxs)
                             .contentShape(Rectangle())

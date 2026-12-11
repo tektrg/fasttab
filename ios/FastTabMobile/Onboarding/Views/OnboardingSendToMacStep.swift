@@ -35,7 +35,7 @@ struct OnboardingSendToMacStep: View {
 
                 Text("Then pick FastTab and choose Send to Mac or Save to FastTab List.")
                     .font(DS.Font.meta)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .multilineTextAlignment(.center)
 
                 tryItSection
@@ -61,7 +61,7 @@ struct OnboardingSendToMacStep: View {
         } else {
             Text("Connect a Mac to try sending a link.")
                 .font(DS.Font.meta)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
         }
     }
 

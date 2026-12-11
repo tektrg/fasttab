@@ -5,25 +5,20 @@ import SwiftUI
 public enum HighlightColor: String, Codable, CaseIterable, Sendable {
     case yellow, green, blue, pink
 
+    /// Mark color from the DS layer (`DS.Highlight`), one value for the web view and native views.
+    private var rgba: (Double, Double, Double, Double) { DS.Highlight.rgba(rawValue) }
+
     public var uiColor: UIColor {
-        switch self {
-        case .yellow: return UIColor(red: 1.00, green: 0.92, blue: 0.23, alpha: 0.45)
-        case .green:  return UIColor(red: 0.36, green: 0.87, blue: 0.54, alpha: 0.40)
-        case .blue:   return UIColor(red: 0.26, green: 0.68, blue: 1.00, alpha: 0.40)
-        case .pink:   return UIColor(red: 1.00, green: 0.43, blue: 0.68, alpha: 0.40)
-        }
+        let c = rgba
+        return UIColor(red: c.0 / 255, green: c.1 / 255, blue: c.2 / 255, alpha: c.3) // indie-design: allow (DS.Highlight)
     }
 
     public var swiftUIColor: Color { Color(uiColor: uiColor) }
 
     /// CSS rgba() string used in the reader template
     public var cssRGBA: String {
-        switch self {
-        case .yellow: return "rgba(255, 235, 59, 0.45)"
-        case .green:  return "rgba(92, 222, 138, 0.40)"
-        case .blue:   return "rgba(66, 174, 255, 0.40)"
-        case .pink:   return "rgba(255, 110, 173, 0.40)"
-        }
+        let c = rgba
+        return "rgba(\(Int(c.0)), \(Int(c.1)), \(Int(c.2)), \(c.3))"
     }
 
     public var label: String {

@@ -26,7 +26,7 @@ struct TranscriptFailureView: View {
         VStack(spacing: DS.Space.md) {
             Image(systemName: "captions.bubble")
                 .font(.largeTitle)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
             Text(failure.localizedDescription)
                 .font(.headline)
                 .multilineTextAlignment(.center)

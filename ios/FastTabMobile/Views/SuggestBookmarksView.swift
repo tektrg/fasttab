@@ -20,10 +20,10 @@ public struct SuggestBookmarksView: View {
                         .scaleEffect(1.3)
                     Text("Finding bookmark folders for your open tabs…")
                         .font(.headline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                     Text("Matching semantic topics against your existing bookmark hierarchy.")
                         .font(.subheadline)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(DS.Style.tertiary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, DS.Space.xxl)
                 }
@@ -152,7 +152,7 @@ struct FolderSuggestionCard: View {
                     VStack(alignment: .leading, spacing: DS.Space.xxs) {
                         Text(tabDisplayTitle)
                             .font(.headline)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(DS.Style.primary)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
 
@@ -163,11 +163,11 @@ struct FolderSuggestionCard: View {
 
                             Text("•")
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DS.Style.secondary)
 
                             Text(host)
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DS.Style.secondary)
                                 .lineLimit(1)
                         }
                     }
@@ -208,7 +208,7 @@ struct FolderSuggestionCard: View {
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
                         .font(.caption2.weight(.bold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(DS.Style.tertiary)
                         .padding(6)
                         .background(Circle().fill(DS.Palette.surfaceMuted))
                 }
@@ -224,7 +224,7 @@ struct FolderSuggestionCard: View {
 
                     Text(suggestion.suggestedFolder.displayName)
                         .font(DS.Font.cardTitle)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(DS.Style.primary)
                         .lineLimit(1)
 
                     Spacer()
@@ -234,13 +234,13 @@ struct FolderSuggestionCard: View {
 
                 Text(suggestion.reason)
                     .font(DS.Font.meta)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .lineLimit(2)
 
                 if !suggestion.suggestedFolder.sampleBookmarkTitles.isEmpty {
                     Text("In this folder: \(suggestion.suggestedFolder.sampleBookmarkTitles.prefix(2).joined(separator: ", "))")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(DS.Style.tertiary)
                         .lineLimit(1)
                 }
             }
@@ -264,7 +264,7 @@ struct FolderSuggestionCard: View {
                 Button(action: onPickOther) {
                     Text("Other…")
                         .font(DS.Font.cardTitle)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Style.secondary)
                         .padding(.horizontal, DS.Space.lg)
                         .padding(.vertical, DS.Space.md)
                         .background(DS.Palette.surfaceMuted, in: Capsule())

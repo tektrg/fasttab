@@ -118,7 +118,7 @@ public struct ReaderSettingsSheet: View {
                             .font(family.swiftUIFont(size: 22))
                             .frame(width: 40)
                         Text(family.label)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(DS.Style.primary)
                         Spacer()
                         if store.settings.fontFamily == family {
                             Image(systemName: "checkmark")
@@ -148,7 +148,7 @@ public struct ReaderSettingsSheet: View {
                             .font(headingPreview(heading).headingSwiftUIFont(size: 22))
                             .frame(width: 40)
                         Text(heading.label)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(DS.Style.primary)
                         Spacer()
                         if store.settings.effectiveHeadingFont == heading {
                             Image(systemName: "checkmark")
@@ -225,7 +225,7 @@ public struct ReaderSettingsSheet: View {
                 .accessibilityLabel("Custom \(title.lowercased())")
                 Text(currentHex)
                     .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
             }
             HStack(spacing: DS.Space.sm) {
                 ForEach(presets, id: \.self) { hex in
@@ -238,7 +238,7 @@ public struct ReaderSettingsSheet: View {
                             .overlay {
                                 if ReaderReadingSettings.normalizedHex(currentHex) == hex {
                                     Circle()
-                                        .strokeBorder(Color.primary, lineWidth: 2)
+                                        .strokeBorder(DS.Palette.selectionRing, lineWidth: 2)
                                 } else {
                                     Circle()
                                         .strokeBorder(DS.Palette.hairline, lineWidth: 1)

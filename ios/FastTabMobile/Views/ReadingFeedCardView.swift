@@ -114,7 +114,7 @@ public struct ReadingFeedCardView: View {
 
                     Text(displayTitle)
                         .font(DS.Font.articleTitle)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(DS.Style.primary)
                         .lineLimit(layout.titleLineLimit)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -281,7 +281,7 @@ public struct ReadingFeedCardView: View {
                     .frame(width: geo.size.width * min(readingProgress, 1), height: 3)
             }
             .frame(height: 3)
-            .background(Color.black.opacity(0.15))
+            .background(DS.Palette.progressBarTrack)
         }
     }
 
@@ -291,10 +291,10 @@ public struct ReadingFeedCardView: View {
         if let text = ReadProgressText.readCount(readCount) {
             Text(text)
                 .font(DS.Font.tag)
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.onImage)
                 .padding(.horizontal, DS.Space.xs)
                 .padding(.vertical, 2)
-                .background(.black.opacity(0.55), in: Capsule())
+                .background(DS.Palette.imageScrim, in: Capsule())
                 .padding(DS.Space.xs)
                 .accessibilityHidden(true)
         }

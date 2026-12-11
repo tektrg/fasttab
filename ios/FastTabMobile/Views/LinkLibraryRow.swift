@@ -37,12 +37,12 @@ struct LinkLibraryRow<Trailing: View>: View {
             VStack(alignment: .leading, spacing: DS.Space.xxs) {
                 Text(LinkPreview.cardTitle(storedTitle: title, preview: preview))
                     .font(DS.Font.cardTitle)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(DS.Style.primary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 Text(subtitle ?? preview?.siteSubtitle ?? domain)
                     .font(DS.Font.meta)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                     .lineLimit(1)
                 progressLabel
                 if let badgeText, !badgeText.isEmpty {

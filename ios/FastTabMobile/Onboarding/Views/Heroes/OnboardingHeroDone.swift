@@ -74,7 +74,7 @@ struct OnboardingHeroDone: View {
         let symbol = Image(systemName: spec.symbol).font(.system(size: 18, weight: .bold))
         return VStack(spacing: 3) {
             symbol
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
                 .overlay(symbol.foregroundStyle(spec.tint).opacity(glow))
             Circle().fill(spec.tint).frame(width: 6, height: 6).opacity(glow)
         }

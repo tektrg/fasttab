@@ -60,7 +60,7 @@ struct NaturalVoicePaywallView: View {
                  ? "Get the gist of any article in seconds. Premium also includes Natural Voice."
                  : "Listen to articles in natural voices, in languages other than English. Premium also includes AI Summary.")
                 .font(.title3)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
         }
     }
 
@@ -97,7 +97,7 @@ struct NaturalVoicePaywallView: View {
                                 .background(.tint.opacity(0.15), in: Capsule())
                         }
                     }
-                    Text(priceLine).font(.subheadline).foregroundStyle(.secondary)
+                    Text(priceLine).font(.subheadline).foregroundStyle(DS.Style.secondary)
                 }
                 Spacer()
             }
@@ -116,7 +116,7 @@ struct NaturalVoicePaywallView: View {
         if let price = pricing.priceText(selected) {
             Text(Self.termsText(price: price, period: selectedPeriod, trial: pricing.offersTrial))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Style.secondary)
         }
     }
 
@@ -151,7 +151,7 @@ struct NaturalVoicePaywallView: View {
             VStack(alignment: .leading, spacing: DS.Space.sm) {
                 Text("Sign in first so your subscription works on all your devices.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Style.secondary)
                 AppleSignInButton {
                     Task { await access.accountDidSignIn() }
                 }
@@ -168,7 +168,7 @@ struct NaturalVoicePaywallView: View {
                 .disabled(isWorking)
             Spacer()
             Link("Terms of Use", destination: Self.termsURL)
-            Text("·").foregroundStyle(.secondary)
+            Text("·").foregroundStyle(DS.Style.secondary)
             Link("Privacy", destination: Self.privacyURL)
         }
         .font(.footnote)

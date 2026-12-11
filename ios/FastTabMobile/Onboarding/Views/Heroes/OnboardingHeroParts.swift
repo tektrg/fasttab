@@ -5,9 +5,9 @@ import IndieMotion
 /// each screen and adapt to dark mode through `DS.Palette` and `.primary`.
 enum HeroInk {
     static let deviceBody = DS.Palette.surface
-    static let deviceOutline = Color.primary.opacity(0.32)
-    static let textLine = Color.primary.opacity(0.18)
-    static let faintFill = Color.primary.opacity(0.06)
+    static let deviceOutline = DS.Art.outline
+    static let textLine = DS.Art.textLine
+    static let faintFill = DS.Art.faintFill
     static let outlineWidth = MotionStyle.boldStroke
     /// The house pastel palette (IndieMotion); every hero colour comes from it,
     /// never the app's saturated `DS.Tint` system colours.

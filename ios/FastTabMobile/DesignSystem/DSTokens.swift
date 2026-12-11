@@ -157,6 +157,19 @@ public enum DS {
     /// Opacity of a tint when used as a fill behind same-tint text or icons.
     public static let tintFillOpacity: Double = 0.12
 
+    /// Inks for drawn illustrations (onboarding heroes, motion art). Their hues come from the shared
+    /// IndieMotion pastel palette; these are the neutral lines around them.
+    public enum Art {
+        public static let outline = IndieLook.pick(IndieTokens.Text.primary.color.opacity(0.32), legacy: DSLegacy.primary.opacity(0.32))
+        public static let textLine = IndieLook.pick(IndieTokens.Text.primary.color.opacity(0.18), legacy: DSLegacy.primary.opacity(0.18))
+        public static let faintFill = IndieLook.pick(IndieTokens.Text.primary.color.opacity(0.06), legacy: DSLegacy.primary.opacity(0.06))
+        public static let clutter = IndieLook.pick(IndieTokens.Text.primary.color.opacity(0.4), legacy: DSLegacy.primary.opacity(0.4))
+        /// Glyph on a saturated pastel tile, and the shimmer sweep.
+        public static let onTile = Color.white // indie-design: allow (on drawn tiles, both modes)
+        public static let glow = Color.white // indie-design: allow (light sweep, opacity set per mode)
+        public static let shadow = Color.black.opacity(0.12) // indie-design: allow (native shadow)
+    }
+
     // MARK: - Layout
 
     /// 4-pt grid. `gutter` is the page's left/right margin on every screen.
@@ -230,6 +243,8 @@ public enum DS {
         public static let hero: CGFloat = 44
         /// Feature icon at the top of a paywall.
         public static let paywall: CGFloat = 48
+        /// Big symbol on an onboarding step without a drawn hero.
+        public static let onboarding: CGFloat = 72
         /// Small leading glyph inside a chip or pill.
         public static let chip: CGFloat = 13
         /// Close / clear glyph at the end of a floating bar.

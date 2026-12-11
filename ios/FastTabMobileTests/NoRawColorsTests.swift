@@ -12,6 +12,12 @@ import XCTest
 /// `indie-design: allow` (third-party brand colors, scrims on photos).
 final class NoRawColorsTests: XCTestCase {
     static let exemptFiles: Set<String> = ["DSLegacy.swift", "IndieLook.swift"]
+    /// Drawings (onboarding heroes, motion art) are scaled pictures, not text: fixed font sizes and radii are
+    /// part of the drawing there. Their colors are still checked.
+    static let drawingFolders = ["/Onboarding/Views/Heroes/"]
+    static let drawingFiles: Set<String> = ["TabSearchMotionArt.swift"]
+    /// The first six patterns are colors; the rest are sizes.
+    static let colorPatternCount = 6
     static let scannedFolders = ["FastTabMobile", "FastTabWidgets", "FastTabShare", "FocusMonitor",
                                  "FocusShieldConfig", "FocusShieldAction", "Shared"]
 
@@ -27,15 +33,6 @@ final class NoRawColorsTests: XCTestCase {
         "FocusShieldConfiguration.swift": 1,
         "LinkCardSiteViews.swift": 12,
         "LinkLibraryRow.swift": 1,
-        "OnboardingComponents.swift": 1,
-        "OnboardingHeroConnect.swift": 3,
-        "OnboardingHeroDone.swift": 1,
-        "OnboardingHeroParts.swift": 3,
-        "OnboardingHeroReader.swift": 5,
-        "OnboardingHeroReading.swift": 1,
-        "OnboardingHeroSend.swift": 5,
-        "OnboardingHeroWelcome.swift": 4,
-        "OnboardingSaveFirstLinkStep.swift": 1,
         "OpenTabsWidget.swift": 2,
         "PendingBookmarkActionStrip.swift": 1,
         "PendingTabCloseStrip.swift": 1,
@@ -45,7 +42,7 @@ final class NoRawColorsTests: XCTestCase {
         "ShareViewController.swift": 1,
         "ShuffleWidget.swift": 2,
         "TabListView.swift": 3,
-        "TabSearchMotionArt.swift": 7,
+        "TabSearchMotionArt.swift": 1,
         "UpNextWidget.swift": 1,
         "WidgetComponents.swift": 5,
     ]
@@ -63,6 +60,10 @@ final class NoRawColorsTests: XCTestCase {
         // Radii come from DS.Radius.
         #"cornerRadius: ?[0-9]"#,
     ] }
+
+    static func isDrawing(_ url: URL) -> Bool {
+        drawingFiles.contains(url.lastPathComponent) || drawingFolders.contains { url.path.contains($0) }
+    }
 
     static func hits(in text: String, regexes: [NSRegularExpression]) -> Int {
         var n = 0
@@ -87,7 +88,8 @@ final class NoRawColorsTests: XCTestCase {
                 let name = url.lastPathComponent
                 if Self.exemptFiles.contains(name) { continue }
                 scanned += 1
-                let n = Self.hits(in: try String(contentsOf: url, encoding: .utf8), regexes: regexes)
+                let rules = Self.isDrawing(url) ? Array(regexes.prefix(Self.colorPatternCount)) : regexes
+                let n = Self.hits(in: try String(contentsOf: url, encoding: .utf8), regexes: rules)
                 if n > 0 { counts[name, default: 0] += n }
             }
         }

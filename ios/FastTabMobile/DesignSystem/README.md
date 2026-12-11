@@ -1,5 +1,11 @@
 # FastTab mobile design system
 
+> **Moving onto the shared Indie design system** (skill `indie-design`, accent `graphite`). Every DS value now
+> reads `IndieTokens` behind one switch, `Shared/Design/IndieLook.swift`: ON in Debug, OFF in Release, so
+> TestFlight / App Store keep the approved 1.0.0 look (`DSLegacy.swift`) until its review ends. Colors the
+> extensions share live in `Shared/Design/SharedInk.swift`. Guard: `NoRawColorsTests` (no raw/system colors,
+> fixed text sizes or numeric radii outside DS; drawings may use fixed sizes). Tables below describe 1.0.0.
+
 One warm, quiet "paper" look across every screen. Code: `DSTokens.swift` (values), `DSComponents.swift` (building blocks), `DSToast.swift` (toast).
 
 ## Principles

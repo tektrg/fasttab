@@ -16,8 +16,8 @@ final class NoRawColorsTests: XCTestCase {
     /// part of the drawing there. Their colors are still checked.
     static let drawingFolders = ["/Onboarding/Views/Heroes/"]
     static let drawingFiles: Set<String> = ["TabSearchMotionArt.swift"]
-    /// The first six patterns are colors; the rest are sizes.
-    static let colorPatternCount = 6
+    /// The first nine patterns are colors; the rest are sizes.
+    static let colorPatternCount = 9
     static let scannedFolders = ["FastTabMobile", "FastTabWidgets", "FastTabShare", "FocusMonitor",
                                  "FocusShieldConfig", "FocusShieldAction", "Shared"]
 
@@ -31,6 +31,10 @@ final class NoRawColorsTests: XCTestCase {
         #"case [^:\n]+: \.(red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|gray)\s*$"#,
         #"\bUIColor\.(system[A-Z]\w*|label|secondaryLabel|tertiaryLabel|white|black|red|orange|yellow|green|blue|purple|gray)\b"#,
         #"Color\((\.sRGB, )?(red|white):|Color\(hex:|UIColor\((red|white|displayP3Red):|#colorLiteral"#,
+        // Color arrays, UIKit shorthand colors, system fills (missed by the first version of this scan).
+        #"\[Color\]\s*=\s*\[\s*\.("# + colorNames + #")\b"#,
+        #"(color|Color|BackgroundColor|backgroundColor|tintColor|textColor): \.(system[A-Z]\w*|label|secondaryLabel|tertiaryLabel|white|black)\b"#,
+        #"Color\(\.(system|secondarySystem|tertiarySystem|label|secondaryLabel)\w*\)|\.containerBackground\(\.fill"#,
         // Text sizes come from Dynamic Type styles (DS.Font); SF Symbol sizes from DS.IconSize.
         #"\.font\(\.system\(size: ?[0-9]"#,
         // Radii come from DS.Radius.
@@ -96,6 +100,11 @@ final class NoRawColorsTests: XCTestCase {
             "RoundedRectangle(cornerRadius: 10, style: .continuous)",
             "webView.backgroundColor = UIColor.systemBackground",
             "case .stale: .orange",
+            "        let palette: [Color] = [.blue, .indigo, .purple, .pink, .orange, .teal, .green, .brown]",
+            "primaryButtonBackgroundColor: .systemBlue",
+            "title: ShieldConfiguration.Label(text: \"Read first\", color: .label),",
+            "colorScheme == .dark ? Color.white.opacity(0.9) : Color(.secondarySystemFill)",
+            ".containerBackground(.fill.tertiary, for: .widget)",
         ]
         for line in past {
             XCTAssertEqual(Self.hits(in: line, regexes: regexes) > 0, true, "not caught: \(line)")

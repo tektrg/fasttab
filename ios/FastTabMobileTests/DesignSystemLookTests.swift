@@ -117,4 +117,21 @@ final class DesignSystemLookTests: XCTestCase {
     func testHighlightMarksUseSharedTints() {
         XCTAssertEqual(HighlightColor.blue.cssRGBA, "rgba(\(IndieTokens.Tag.blueTint.light.red), \(IndieTokens.Tag.blueTint.light.green), \(IndieTokens.Tag.blueTint.light.blue), 0.6)")
     }
+
+    // MARK: - The switch stays out of Release (TestFlight / App Store) — phase 7
+
+    /// INDIE_LOOK may be set only in the project-wide Debug config. A copy under Release, or on a single
+    /// target, would ship the new look into TestFlight / App Store builds during the 1.0.0 review.
+    func testNewLookFlagIsSetOnlyForDebugBuilds() throws {
+        let yml = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("project.yml")
+        let lines = try String(contentsOf: yml, encoding: .utf8).components(separatedBy: "\n")
+        let uses = lines.indices.filter { lines[$0].contains("INDIE_LOOK") && !lines[$0].trimmingCharacters(in: .whitespaces).hasPrefix("#") }
+        XCTAssertEqual(uses.count, 1, "INDIE_LOOK must be set exactly once in project.yml")
+        guard let i = uses.first else { return }
+        XCTAssertTrue(lines[i].hasPrefix("      SWIFT_ACTIVE_COMPILATION_CONDITIONS:"), "set as a project-level compilation condition")
+        XCTAssertEqual(lines[i - 1], "    Debug:", "only under the project-wide Debug config")
+        XCTAssertEqual(lines[i - 2], "  configs:")
+        XCTAssertEqual(lines[i - 3], "settings:")
+    }
 }

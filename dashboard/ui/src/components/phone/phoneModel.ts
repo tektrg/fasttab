@@ -63,7 +63,13 @@ export function reasonWord(n: NeedsYouRow): string | null {
   return (n.reason && REASON_WORD[n.reason]) ?? null;
 }
 
-/** Row subtitle: machine, reason chip, then the detail line. */
+/** Name-line chips on the phone row: machine (not this one), reason chip, asleep. */
+export function needsYouChips(n: NeedsYouRow): string[] {
+  return [n.machine && n.machine !== "local" ? n.machine : null, reasonWord(n), n.asleep ? "asleep" : null]
+    .filter((x): x is string => !!x);
+}
+
+/** Desktop Pinned table detail: machine, reason chip, then the detail line. */
 export function needsYouSubtitle(n: NeedsYouRow): string {
   const asleep = n.asleep ? "asleep" : null;
   return [n.machine && n.machine !== "local" ? n.machine : null, reasonWord(n), asleep, n.detail]

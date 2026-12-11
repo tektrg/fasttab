@@ -6,8 +6,9 @@ import "./AgentRow.css";
 export interface AgentRowProps {
   initials: string;
   name: string;
-  /** One line: latest activity / the question. Truncated with an ellipsis. */
-  subtitle: string;
+  /** Short words after the name — the machine (not this one), the reason chip ("Permission"). The row
+   *  is one line: the status text itself lives in the agent's sheet, not here. */
+  chips?: string[];
   /** Pre-formatted age, e.g. "2m". */
   age: string;
   status: UiStatus;
@@ -20,7 +21,7 @@ export interface AgentRowProps {
   onPress?: () => void;
 }
 
-export function AgentRow({ initials, name, subtitle, age, status, needsYou, pinned, dim: dimProp, onPress }: AgentRowProps) {
+export function AgentRow({ initials, name, chips, age, status, needsYou, pinned, dim: dimProp, onPress }: AgentRowProps) {
   const dim = dimProp ?? (status === "sleep" || status === "end");
   return (
     <button
@@ -40,7 +41,7 @@ export function AgentRow({ initials, name, subtitle, age, status, needsYou, pinn
           {pinned && <Icon name="pin" size="xs" label="Pinned" className="ui-row__pin" />}
           {name}
         </span>
-        <span className="ui-row__sub">{subtitle}</span>
+        {chips?.map((c) => <span key={c} className="ui-row__chip">{c}</span>)}
       </span>
       <span className="ui-row__meta">
         <span className="ui-row__age">{age}</span>

@@ -27,7 +27,6 @@ function Kit() {
             key={s}
             initials={STATUS_META[s].label.slice(0, 2).toUpperCase()}
             name={"agent-" + s}
-            subtitle="A deliberately long one-line subtitle that must truncate with an ellipsis"
             age="2m"
             status={s}
             needsYou={s === "need" || s === "ask"}

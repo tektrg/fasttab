@@ -104,7 +104,7 @@ function boardRow(over: Partial<BoardRow> = {}): BoardRow {
     values: {}, ...over,
   };
 }
-const rowProps = { initials: "AL", name: "alpha", subtitle: "x", age: "1m", status: "run" as const };
+const rowProps = { initials: "AL", name: "alpha", age: "1m", status: "run" as const };
 
 describe("Swipe tray", () => {
   test("Park acts at once with an Undo offer", async () => {

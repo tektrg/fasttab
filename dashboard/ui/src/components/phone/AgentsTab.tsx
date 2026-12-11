@@ -70,7 +70,7 @@ export function AgentsTab({
     const props = {
       initials: initialsOf(a.name),
       name: a.name,
-      subtitle: a.subtitle,
+      chips: a.machine !== "local" ? [a.machine] : undefined,
       age: fmtAge(a.ageSec),
       status: a.ui,
       pinned: !!isPinned?.(a.pinKey),

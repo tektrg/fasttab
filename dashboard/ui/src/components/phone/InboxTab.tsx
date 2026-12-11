@@ -4,8 +4,8 @@ import { fmtAge } from "../../api";
 import { AgentRow } from "../../ui/AgentRow";
 import { SwipeRow } from "../../ui/SwipeRow";
 import { QuickAnswerBar } from "./QuickAnswerBar";
-import { emptyInboxText, groupInbox, initialsOf, needsYouSubtitle, needsYouUiStatus, type PhoneAgent } from "./phoneModel";
-import { notRunningText, type PinnedEntry } from "../../pins";
+import { emptyInboxText, groupInbox, initialsOf, needsYouChips, needsYouUiStatus, type PhoneAgent } from "./phoneModel";
+import type { PinnedEntry } from "../../pins";
 
 const needsKey = (n: NeedsYouRow) => (n.paneId ?? n.agentSession ?? n.label) + "::" + n.kind + "::" + (n.hookRequest?.requestId ?? "");
 
@@ -15,7 +15,7 @@ function NeedsYouItem({ n, pinned, onOpen }: { n: NeedsYouRow; pinned?: boolean;
     <AgentRow
       initials={initialsOf(n.label)}
       name={n.label}
-      subtitle={needsYouSubtitle(n)}
+      chips={needsYouChips(n)}
       age={fmtAge(n.sinceSec)}
       status={needsYouUiStatus(n.kind, n.reason)}
       needsYou={n.kind !== "feed-broken"}
@@ -70,7 +70,7 @@ export function InboxTab({
         <AgentRow
           initials={initialsOf(agent.name)}
           name={agent.name}
-          subtitle={agent.subtitle}
+          chips={agent.machine !== "local" ? [agent.machine] : undefined}
           age={fmtAge(agent.ageSec)}
           status={agent.ui}
           pinned
@@ -82,7 +82,7 @@ export function InboxTab({
         <AgentRow
           initials={initialsOf(pin.name)}
           name={pin.name}
-          subtitle={notRunningText(pin)}
+          chips={["Not running"]}
           age=""
           status="end"
           pinned

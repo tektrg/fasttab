@@ -19,8 +19,10 @@ final class SyncService: NSObject, ObservableObject {
     private lazy var syncSendCoordinator = SyncSendCoordinator { [weak self] in
         await self?.performPendingChangesSend()
     }
-    private let container: CKContainer
-    let database: CKDatabase
+    /// Lazy: created on first sync use, never in demo mode (`MacDemoMode`), where sync never
+    /// starts. A CKContainer traps at once in a build without the iCloud entitlement.
+    private lazy var container = CKContainer(identifier: SyncConstants.containerIdentifier)
+    lazy var database: CKDatabase = container.privateCloudDatabase
     nonisolated private let stateFileURL: URL
     /// `~/Library/Application Support/<bundle id>`.
     let fastTabSupportDirectory: URL
@@ -162,8 +164,6 @@ final class SyncService: NSObject, ObservableObject {
         self.deviceName = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
         self.deviceModel = Self.getMacModelName()
 
-        self.container = CKContainer(identifier: SyncConstants.containerIdentifier)
-        self.database = container.privateCloudDatabase
 
         // Demo mode: the throwaway demo folder (`MacDemoMode`).
         let fastTabDir = MacDemoMode.supportDirectory

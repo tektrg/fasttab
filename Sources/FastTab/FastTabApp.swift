@@ -485,6 +485,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// these are silent data pushes that never surface a banner, so asking would
     /// put a permission alert in front of the user for nothing.
     private func registerForCloudKitPushes() {
+        guard !MacDemoMode.isEnabled else { return }
         NSApplication.shared.registerForRemoteNotifications()
     }
 

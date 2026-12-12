@@ -45,7 +45,14 @@ FOOTER_RE = re.compile(
 #: A border always spans the terminal, so its run is long; a box drawn AROUND
 #: text has short runs on the text line and puts its own long runs on separate
 #: lines, which CHROME_RE already catches.
-BOX_DRAWING_RUN_RE = re.compile(r'[\u2500-\u257f]{20,}')
+#:
+#: Second shape: a rule with a title in it, `──────── <session title> ─`. Claude
+#: Code (Dec 2026) draws the pane's session name into the rule under a picker,
+#: so its longest run is only 8: it read as the "Type something else" option's
+#: description and as the row's detail line (live pane, 2026-12-12). Only `─`
+#: on both ends with plain text between counts, so a box drawn around a
+#: question (`╭── Which release? ──╮`) is still text.
+BOX_DRAWING_RUN_RE = re.compile(r'[\u2500-\u257f]{20,}|^\s*\u2500{4,} [^\u2500-\u257f]+ \u2500+\s*$')
 
 #: THE SELECTOR'S OWN CURSOR — the shape every interactive selector shares,
 #: whatever its wording, and the only evidence strong enough to stand alone.

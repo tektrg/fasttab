@@ -243,12 +243,26 @@ enum PaneQuestionReader {
     }
 
     private static func hasBorderRun(_ line: String) -> Bool {
+        if isTitledRule(line) { return true }
         var run = 0
         for scalar in line.unicodeScalars {
             run = (0x2500...0x257F).contains(scalar.value) ? run + 1 : 0
             if run >= minimumBorderRun { return true }
         }
         return false
+    }
+
+    /// `──────── <session title> ─`: a rule with the pane's session name in it, drawn under the picker
+    /// (Claude Code, Dec 2026). Its longest run is short, so the run count alone read it as text
+    /// (`classify_pane.BOX_DRAWING_RUN_RE`, second shape). Plain `─` on both ends, no box glyph between.
+    private static func isTitledRule(_ line: String) -> Bool {
+        let text = line.trimmingCharacters(in: .whitespaces)
+        let lead = text.prefix(while: { $0 == "─" })
+        guard lead.count >= 4, text.last == "─" else { return false }
+        let middle = text.dropFirst(lead.count).reversed().drop(while: { $0 == "─" })
+        let body = String(middle.reversed())
+        guard body.count >= 3, body.first == " ", body.last == " " else { return false }
+        return !body.unicodeScalars.contains { (0x2500...0x257F).contains($0.value) }
     }
 
     /// `❯ 1. Label`: the row the picker's cursor is on.

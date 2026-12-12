@@ -1420,5 +1420,59 @@
    "hasSubmit": false,
    "context": ""
   }
+ },
+ {
+  "name": "titled rule under the picker (real pane shape, 2026-12-12)",
+  "lines": [
+   "⏺ The first review passed. A second review has started.",
+   "",
+   "  Ran 1 shell command",
+   "",
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   "  Ask  Wording ✔   Ended text ✔   Tap target   Submit",
+   "",
+   "  │ The spec says tapping the day-10 reminder should open the store's subscription settings. Right now tapping it",
+   "  │ only opens the app. Should tapping the reminder open the settings directly?",
+   "  ❯ 1. Open the settings (Recommended)",
+   "       Matches the spec and is the quickest way to cancel. Small change, needs a device check.",
+   "    2. Keep: open app, banner has link",
+   "       One extra tap to cancel; differs from the spec.",
+   "    3. Type something else",
+   "",
+   "  ↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel",
+   "──────── CHIEF_WORKER=1 DELIVERY_SLUG=trial-reminders ccproxy (Branch) ─"
+  ],
+  "expected": {
+   "title": "Wording Ended text Tap target",
+   "question": "The spec says tapping the day-10 reminder should open the store's subscription settings. Right now tapping it only opens the app. Should tapping the reminder open the settings directly?",
+   "multi": false,
+   "options": [
+    {
+     "index": 1,
+     "label": "Open the settings (Recommended)",
+     "desc": "Matches the spec and is the quickest way to cancel. Small change, needs a device check.",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 2,
+     "label": "Keep: open app, banner has link",
+     "desc": "One extra tap to cancel; differs from the spec.",
+     "checked": false,
+     "other": false
+    },
+    {
+     "index": 3,
+     "label": "Type something else",
+     "desc": "",
+     "checked": false,
+     "other": true
+    }
+   ],
+   "cursorIndex": 1,
+   "otherIndex": 3,
+   "hasSubmit": false,
+   "context": "Ran 1 shell command"
+  }
  }
 ]

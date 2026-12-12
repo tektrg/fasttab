@@ -84,6 +84,13 @@ check("single: title is the header", single.get("title"), "Plan")
 check("single: wrapped question without bars", single.get("question", "").startswith("This is a deliberately")
       and "│" not in single.get("question", "") and single.get("question", "").endswith("title?"), True)
 
+titled = cases["titled rule under the picker (real pane shape, 2026-12-12)"]["lines"]
+check("titled rule: not the free-text row's description",
+      [o["desc"] for o in read("titled rule under the picker (real pane shape, 2026-12-12)").get("options", [])][2:], [""])
+check("titled rule: not the row's detail line", "CHIEF_WORKER" in cp.last_signal_line(titled), False)
+check("titled rule: a box drawn around a question is still text",
+      bool(cp.BOX_DRAWING_RUN_RE.search("╭── Which release should this land on? ──╮")), False)
+
 if fails:
     print("\n".join(["FAILURES:"] + fails))
     sys.exit(1)

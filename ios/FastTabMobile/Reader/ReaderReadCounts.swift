@@ -12,16 +12,21 @@ public final class ReaderReadCounts: ObservableObject {
     static let defaultsKey = "FastTabMobile.readerReadCountsV1"
     static let maxEntries = 200
 
-    @Published private var store: [String: Entry] = [:]
+    /// Announced by hand: the open reader counts quietly (`announce: false`) and the screens
+    /// under it are told on close (`announcePendingChanges()`), never mid-scroll.
+    private var store: [String: Entry] = [:]
+    private var hasUnannouncedChanges = false
     private let defaults: UserDefaults
+    private let writer: BackgroundDefaultsWriter<[String: Entry]>
 
-    private struct Entry: Codable {
+    private struct Entry: Codable, Sendable {
         var count: Int
         var updatedAt: Date
     }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        self.writer = BackgroundDefaultsWriter(key: Self.defaultsKey, defaults: defaults)
         if let data = defaults.data(forKey: Self.defaultsKey),
            let decoded = try? JSONDecoder().decode([String: Entry].self, from: data) {
             store = decoded
@@ -32,14 +37,21 @@ public final class ReaderReadCounts: ObservableObject {
         store[url.readerCanonicalKey]?.count ?? 0
     }
 
-    public func increment(_ url: URL, now: Date = Date()) {
+    public func increment(_ url: URL, now: Date = Date(), announce: Bool = true) {
+        if announce { objectWillChange.send() } else { hasUnannouncedChanges = true }
         let key = url.readerCanonicalKey
         store[key] = Entry(count: (store[key]?.count ?? 0) + 1, updatedAt: now)
         if store.count > Self.maxEntries {
             let oldest = store.sorted { $0.value.updatedAt < $1.value.updatedAt }.prefix(store.count - Self.maxEntries)
             oldest.forEach { store.removeValue(forKey: $0.key) }
         }
-        if let data = try? JSONEncoder().encode(store) { defaults.set(data, forKey: Self.defaultsKey) }
+        writer.save(store)   // encoded + written off main
+    }
+
+    public func announcePendingChanges() {
+        guard hasUnannouncedChanges else { return }
+        hasUnannouncedChanges = false
+        objectWillChange.send()
     }
 }
 

@@ -53,7 +53,14 @@ public struct LastOpenedItem: Codable, Identifiable, Hashable, Sendable {
 public final class LastOpenedStore: ObservableObject {
     public static let shared = LastOpenedStore()
 
-    @Published public private(set) var items: [LastOpenedItem] = []
+    /// Announced by hand (not `@Published`) so the open reader's progress saves stay quiet:
+    /// see `updateProgress(url:progress:announce:)`.
+    public private(set) var items: [LastOpenedItem] = [] {
+        willSet { if isQuiet { hasUnannouncedChanges = true } else { objectWillChange.send() } }
+    }
+    private var isQuiet = false
+    private var hasUnannouncedChanges = false
+    private let writer = BackgroundDefaultsWriter<[LastOpenedItem]>(key: LastOpenedStore.defaultsKey)
 
     private static let defaultsKey = "FastTabMobile.lastOpenedReadingHistoryV1"
     private static let maxStoredItems = 50
@@ -63,6 +70,7 @@ public final class LastOpenedStore: ObservableObject {
     }
 
     public func loadFromDisk() {
+        writer.drain()   // a queued save is newer than what is on disk
         guard let data = UserDefaults.standard.data(forKey: Self.defaultsKey),
               let decoded = try? JSONDecoder().decode([LastOpenedItem].self, from: data) else {
             self.items = []
@@ -127,16 +135,27 @@ public final class LastOpenedStore: ObservableObject {
     }
 
     /// Updates the stored reading progress for an existing entry without changing its position.
-    public func updateProgress(url: URL, progress: Double) {
+    /// `announce: false` (the open reader): saved, but observers are not told until
+    /// `announcePendingChanges()`, so the feed under the reader does not re-render mid-scroll.
+    public func updateProgress(url: URL, progress: Double, announce: Bool = true) {
         let key = url.absoluteString.lowercased()
         guard let idx = items.firstIndex(where: { $0.url.lowercased() == key }) else { return }
-        items[idx].readingProgress = max(0, min(1, progress))
+        let clamped = max(0, min(1, progress))
+        guard items[idx].readingProgress != clamped else { return }
+        isQuiet = !announce
+        items[idx].readingProgress = clamped
+        isQuiet = false
         saveToDisk()
     }
 
+    public func announcePendingChanges() {
+        guard hasUnannouncedChanges else { return }
+        hasUnannouncedChanges = false
+        objectWillChange.send()
+    }
+
+    /// Encoded and written off main (`BackgroundDefaultsWriter`, latest-wins).
     private func saveToDisk() {
-        if let encoded = try? JSONEncoder().encode(items) {
-            UserDefaults.standard.set(encoded, forKey: Self.defaultsKey)
-        }
+        writer.save(items)
     }
 }

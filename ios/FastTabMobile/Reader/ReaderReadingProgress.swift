@@ -17,10 +17,14 @@ public final class ReaderReadingProgress: ObservableObject, ReadingActivitySyncS
     private static let defaultsKey = "FastTabMobile.readerReadingProgressV1"
     private static let maxEntries = 200
 
-    /// Maps a URL's canonical string to its progress value.
-    @Published private var store: [String: ProgressEntry] = [:]
+    /// Maps a URL's canonical string to its progress value. Not `@Published`: changes are
+    /// announced by hand so the reader can save while it scrolls without re-rendering the
+    /// screens under it (`set(…, announce: false)`, then `announcePendingChanges()` on close).
+    private var store: [String: ProgressEntry] = [:]
+    private var hasUnannouncedChanges = false
+    private let writer = BackgroundDefaultsWriter<[String: ProgressEntry]>(key: ReaderReadingProgress.defaultsKey)
 
-    private struct ProgressEntry: Codable {
+    private struct ProgressEntry: Codable, Sendable {
         var progress: Double      // 0.0 – 1.0
         var updatedAt: Date
         /// Page title when known (entries from before activity sync have none).
@@ -42,16 +46,26 @@ public final class ReaderReadingProgress: ObservableObject, ReadingActivitySyncS
         store[canonical(url)]?.updatedAt
     }
 
-    public func set(progress: Double, for url: URL, title: String? = nil) {
+    /// `announce: false` (the open reader): stored, saved and synced, but views observing this
+    /// store are not told until `announcePendingChanges()`; nothing they show is on screen then.
+    public func set(progress: Double, for url: URL, title: String? = nil, announce: Bool = true) {
         let key = canonical(url)
         let clamped = max(0, min(1, progress))
         let knownTitle = title.flatMap { $0.isEmpty ? nil : $0 } ?? store[key]?.title
         // Same value re-saved (reopen, flush on dismiss): nothing changed, nothing to sync.
         if let existing = store[key], abs(existing.progress - clamped) < 0.001, existing.title == knownTitle { return }
+        if announce { objectWillChange.send() } else { hasUnannouncedChanges = true }
         store[key] = ProgressEntry(progress: clamped, updatedAt: Date(), title: knownTitle)
         evictIfNeeded()
         saveToDisk()
         NotificationCenter.default.post(name: .readingActivityDidChangeLocally, object: nil)
+    }
+
+    /// Tells observers about quiet `set` calls (the reader closed or went to the background).
+    public func announcePendingChanges() {
+        guard hasUnannouncedChanges else { return }
+        hasUnannouncedChanges = false
+        objectWillChange.send()
     }
 
     // MARK: - Reading activity sync
@@ -73,6 +87,7 @@ public final class ReaderReadingProgress: ObservableObject, ReadingActivitySyncS
             // Same merge as every other device, so the copies converge byte for byte.
             let mine = local.map { ReadingActivity(url: key, title: $0.title, progress: $0.progress, lastReadAt: $0.updatedAt) }
             let merged = mine.map { ReadingActivity.merge($0, remote) } ?? remote
+            if !changed { objectWillChange.send() }
             store[key] = ProgressEntry(progress: merged.progress, updatedAt: merged.lastReadAt, title: merged.title)
             changed = true
         }
@@ -98,9 +113,9 @@ public final class ReaderReadingProgress: ObservableObject, ReadingActivitySyncS
         store = decoded
     }
 
+    /// Encoded and written off main (`BackgroundDefaultsWriter`, latest-wins).
     private func saveToDisk() {
-        guard let encoded = try? JSONEncoder().encode(store) else { return }
-        UserDefaults.standard.set(encoded, forKey: Self.defaultsKey)
+        writer.save(store)
     }
 
     private func evictIfNeeded() {

@@ -1,6 +1,7 @@
 import SwiftUI
 import Combine
 import FastTabSync
+import os
 
 /// State & business logic for a single reader session.
 /// Drives `ReaderView` via `@StateObject`.
@@ -324,8 +325,8 @@ public final class ReaderViewModel: ObservableObject {
     public func updateScrollProgress(_ progress: Double, immediate: Bool = false) {
         scrollProgress = progress
         if readSession.record(progress: progress) {
-            ReaderReadCounts.shared.increment(url)
-            SavedOnIPhoneStore.shared.recordFinishedRead(url: url)
+            ReaderReadCounts.shared.increment(url, announce: false)   // told on close
+            SavedOnIPhoneStore.shared.recordFinishedRead(url: url, announce: false)   // told on close
         }
         if immediate && progress >= 0.999 {
             // Reached the end: record it now, once. The page reports a finished gesture
@@ -359,6 +360,12 @@ public final class ReaderViewModel: ObservableObject {
     public func flushPendingProgress() {
         cancelFitsOnScreenDwell()
         persistProgressNow(statsFlush: true)
+        // Saves made while reading were quiet (no re-render of the feed/widget under the
+        // reader); the reader is leaving, so the app-wide stores tell their screens once now.
+        progressStore.announcePendingChanges()
+        LastOpenedStore.shared.announcePendingChanges()
+        SavedOnIPhoneStore.shared.announcePendingChanges()
+        ReaderReadCounts.shared.announcePendingChanges()
     }
 
     /// Reported by the reader page whenever its content starts or stops fitting the viewport
@@ -382,6 +389,8 @@ public final class ReaderViewModel: ObservableObject {
     }
 
     private func persistProgressNow(statsFlush: Bool) {
+        let signpost = ReaderScrollSignpost.begin("persistProgress")
+        defer { ReaderScrollSignpost.end("persistProgress", signpost) }
         pendingPersistTask?.cancel()
         pendingPersistTask = nil
         // Same value as the last write: nothing to store. Leaving the reader still flushes
@@ -393,9 +402,12 @@ public final class ReaderViewModel: ObservableObject {
         lastPersistedProgress = scrollProgress
         persistCount += 1
         refreshRing()
-        progressStore.set(progress: scrollProgress, for: url, title: title)
-        LastOpenedStore.shared.updateProgress(url: url, progress: scrollProgress)
-        SavedOnIPhoneStore.shared.recordProgress(url: url, progress: scrollProgress)
+        // Quiet while the reader is open: announcing re-rendered the whole Read feed and
+        // rebuilt the widget snapshot on main at every scroll stop (45-90 ms, xctrace on the
+        // 16e, 2026-12-12). `flushPendingProgress` announces once when the reader leaves.
+        progressStore.set(progress: scrollProgress, for: url, title: title, announce: false)
+        LastOpenedStore.shared.updateProgress(url: url, progress: scrollProgress, announce: false)
+        SavedOnIPhoneStore.shared.recordProgress(url: url, progress: scrollProgress, announce: false)
         recordReadingStats(progress: scrollProgress, isFlush: statsFlush)
     }
 

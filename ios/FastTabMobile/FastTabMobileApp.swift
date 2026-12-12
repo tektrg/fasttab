@@ -116,6 +116,10 @@ public struct FastTabMobileApp: App {
             }
             #if DEBUG
             .task { await TranscriptCleanupSpeedTest.runIfRequested() }
+            .task {
+                // Profiling (`ReaderScrollSoak`): open the soak article at launch.
+                if let link = ReaderScrollSoak.launchLink { open(link) }
+            }
             #endif
             #if DEBUG
             .sheet(isPresented: $showsDemoPaywall) { NaturalVoicePaywallView().environment(accountSession) }

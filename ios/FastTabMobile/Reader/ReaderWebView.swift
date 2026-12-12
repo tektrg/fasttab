@@ -695,6 +695,8 @@ public final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDe
             switch name {
             case .scrollProgress:
                 if let p = body["progress"] as? Double {
+                    let signpost = ReaderScrollSignpost.begin("scrollMessage")
+                    defer { ReaderScrollSignpost.end("scrollMessage", signpost) }
                     let immediate = body["immediate"] as? Bool ?? false
                     self.viewModel.updateScrollProgress(p, immediate: immediate)
                     self.applyEndZone(progress: p)
@@ -738,6 +740,9 @@ public final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDe
             case .summaryTap:
                 self.onSummaryTap?()
             case .ready:
+                #if DEBUG
+                ReaderScrollSoak.startIfEnabled(self.webView)
+                #endif
                 // A push made while the page was still loading was a no-op there; send what
                 // changed since the page's bootstrap now that it can take it.
                 self.pushCommentedHighlights(self.viewModel.commentedHighlightIDs)

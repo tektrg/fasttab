@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Pure decisions behind the reader's "phone stays cool" fixes. No UIKit, so they are
 /// unit-tested headless (`ReaderPerfGatesTests`).
@@ -44,4 +45,16 @@ struct ReaderRateGate {
     }
 
     mutating func markFired(now: Date) { lastFired = now }
+}
+
+/// Signpost intervals for reader scroll work (Instruments > Points of Interest / os_signpost,
+/// subsystem `app.theindie.FastTabMobile`, category `ReaderScroll`).
+enum ReaderScrollSignpost {
+    static let signposter = OSSignposter(subsystem: "app.theindie.FastTabMobile", category: .pointsOfInterest)
+    static func begin(_ name: StaticString) -> OSSignpostIntervalState {
+        signposter.beginInterval(name, id: signposter.makeSignpostID())
+    }
+    static func end(_ name: StaticString, _ state: OSSignpostIntervalState) {
+        signposter.endInterval(name, state)
+    }
 }

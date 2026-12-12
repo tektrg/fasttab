@@ -110,8 +110,9 @@ public final class SavedOnIPhoneStore: ObservableObject {
     }
 
     /// A reread finished in the reader (`ReadSession`); ignored for links not in the list.
-    public func recordFinishedRead(url: URL) {
-        mutate { $0.recordFinishedRead(url: url.absoluteString, now: self.now()) }
+    /// `announce: false` (the open reader): see `recordProgress(url:progress:announce:)`.
+    public func recordFinishedRead(url: URL, announce: Bool = true) {
+        mutate(announce: announce) { $0.recordFinishedRead(url: url.absoluteString, now: self.now()) }
     }
 
     /// Delete from the list = move to Trash.
@@ -121,12 +122,14 @@ public final class SavedOnIPhoneStore: ObservableObject {
     public func emptyTrash() { mutate { $0.emptyTrash(now: self.now()) } }
     public func setRead(id: String, _ isRead: Bool) { mutate { $0.setRead(id: id, isRead, now: self.now()) } }
 
-    /// Called by the reader; ignored for articles that aren't in the list.
-    public func recordProgress(url: URL, progress: Double) {
+    /// Called by the reader; ignored for articles that aren't in the list. `announce: false`
+    /// (the open reader): saved and synced, but `items` (and every list watching it) is only
+    /// refreshed by `announcePendingChanges()`, so screens under the reader don't re-render mid-scroll.
+    public func recordProgress(url: URL, progress: Double, announce: Bool = true) {
         var updated = library
         guard updated.recordProgress(url: url.absoluteString, progress: progress, now: now()) else { return }
         library = updated
-        publish()
+        if announce { publish() } else { hasUnannouncedChanges = true }
         scheduleWrite()
         NotificationCenter.default.post(name: .fastTabListDidChangeLocally, object: nil)
     }
@@ -139,11 +142,11 @@ public final class SavedOnIPhoneStore: ObservableObject {
         writeNow()
     }
 
-    private func mutate(_ change: (inout FastTabListLibrary) -> Void) {
+    private func mutate(announce: Bool = true, _ change: (inout FastTabListLibrary) -> Void) {
         let before = library
         change(&library)
         guard library != before else { return }
-        publish()
+        if announce { publish() } else { hasUnannouncedChanges = true }
         scheduleWrite()
         NotificationCenter.default.post(name: .fastTabListDidChangeLocally, object: nil)
     }
@@ -155,7 +158,14 @@ public final class SavedOnIPhoneStore: ObservableObject {
         scheduleWrite()
     }
 
+    public func announcePendingChanges() {
+        guard hasUnannouncedChanges else { return }
+        publish()
+    }
+    private var hasUnannouncedChanges = false
+
     private func publish() {
+        hasUnannouncedChanges = false
         let live = library.liveItems
         let trashed = library.trashedItems
         if live != items {

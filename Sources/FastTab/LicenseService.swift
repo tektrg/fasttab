@@ -6,7 +6,8 @@ import OSLog
 final class LicenseService: ObservableObject {
     static let shared = LicenseService(
         configuration: .live,
-        storage: KeychainLicenseStorage.shared,
+        // Demo mode: in-memory fresh trial, never the keychain (`MacDemoMode`).
+        storage: MacDemoMode.isEnabled ? DemoLicenseStorage() as any LicenseStorage : KeychainLicenseStorage.shared,
         client: CustomerPortalPolarLicenseClient(apiBaseURL: PaymentConfiguration.live.apiBaseURL)
     )
 

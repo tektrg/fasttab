@@ -332,9 +332,9 @@ enum AppStoreDemo {
     // MARK: Phone → demo Mac actions
     // Sync is off in demo mode, so a close/delete would only ever say "sync is off". The demo
     // Mac "does" it at once instead: the row goes from the cache and the normal success
-    // wording shows (`CommandProgressCopy.successLabel`), as a real synced Mac would end up.
+    // wording shows (`CommandProgress.successLabel`), as a real synced Mac would end up.
 
-    static func macResult(_ kind: SyncCommandKind) -> String { CommandProgressCopy.successLabel(for: kind) }
+    static func macResult(_ kind: SyncCommandKind) -> String { CommandProgress.successLabel(for: kind) }
 
     @MainActor static func closeTabOnDemoMac(id: String) { LocalCache.shared.removeTab(id: id) }
 

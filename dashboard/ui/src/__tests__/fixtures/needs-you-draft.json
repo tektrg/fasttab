@@ -1,0 +1,97 @@
+{
+ "action": {
+  "path": "/api/session/draft",
+  "refusalCodes": [
+   "draft-changed",
+   "no-draft",
+   "working",
+   "prompt-open",
+   "login",
+   "not-cleared",
+   "not-landed",
+   "stuck",
+   "bad-text"
+  ],
+  "replace": {
+   "actor": "po",
+   "draft": "draft typed while working\nand a second line that is long enough to wrap around the terminal width because the owner keeps typing their thoughts here, more words\nthird",
+   "mode": "replace",
+   "rowId": "0f0e0d0c-draft-probe",
+   "text": "edited text\nsecond line"
+  },
+  "submit": {
+   "actor": "po",
+   "draft": "draft typed while working\nand a second line that is long enough to wrap around the terminal width because the owner keeps typing their thoughts here, more words\nthird",
+   "mode": "submit",
+   "rowId": "0f0e0d0c-draft-probe"
+  }
+ },
+ "agents": [
+  {
+   "agentSession": "0f0e0d0c-draft-probe",
+   "answerMode": "draft",
+   "cwd": "/tmp/draft-probe",
+   "feedStale": false,
+   "hookQuestion": null,
+   "hookSinceSec": 120,
+   "hookState": "idle",
+   "label": "draft-probe",
+   "machine": "oracle",
+   "paneId": "oracle:w2:pN",
+   "pinKey": "oracle|draft-probe|draft-probe",
+   "reason": "typing",
+   "rowId": "0f0e0d0c-draft-probe",
+   "screenDraft": {
+    "collapsed": false,
+    "rows": 4,
+    "text": "draft typed while working\nand a second line that is long enough to wrap around the terminal width because the owner keeps typing their thoughts here, more words\nthird",
+    "truncated": false,
+    "turnRunning": false
+   },
+   "screenPermission": null,
+   "screenQuestion": null,
+   "screenSignal": "Done. What next?",
+   "screenState": "WAITING",
+   "section": "needsYou",
+   "source": "herdr"
+  }
+ ],
+ "needsYou": [
+  {
+   "answerMode": "draft",
+   "ask": {
+    "answerMode": "draft",
+    "context": "Done. What next?",
+    "kind": "draft",
+    "more": 0,
+    "multi": false,
+    "options": [],
+    "text": "draft typed while working\nand a second line that is long enough to wrap around the terminal width because the owner keeps typing their thoughts here, more words\nthird",
+    "title": "Unsent draft"
+   },
+   "asleep": false,
+   "detail": "unsent draft: draft typed while working",
+   "draft": {
+    "collapsed": false,
+    "rows": 4,
+    "text": "draft typed while working\nand a second line that is long enough to wrap around the terminal width because the owner keeps typing their thoughts here, more words\nthird",
+    "truncated": false,
+    "turnRunning": false
+   },
+   "identity": null,
+   "kind": "typing",
+   "label": "draft-probe",
+   "lastMessage": "Done. What next?",
+   "machine": "oracle",
+   "order": 0,
+   "paneId": "oracle:w2:pN",
+   "pinKey": "oracle|draft-probe|draft-probe",
+   "reason": "typing",
+   "rowId": "0f0e0d0c-draft-probe",
+   "section": "needsYou",
+   "sinceSec": 120,
+   "urgency": 2,
+   "waitReason": null
+  }
+ ]
+}

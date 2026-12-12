@@ -97,14 +97,20 @@ struct RowButtonSpec: Equatable, Sendable {
     /// An Open in Antigravity button on a blocked Antigravity row, or an Open in Claude button on a Claude
     /// Desktop row waiting on a prompt no hook holds: drawn red and always visible like Open terminal.
     var opensBlockedApp = false
+    /// A Message button on a "typing" row (`AgentSnapshot.isTypingDraft`): drawn as a red "Draft", always visible;
+    /// it opens the message card on the unsent draft (Submit draft / Replace & send, `DraftCard`).
+    var answersDraft = false
 
     var isEnabled: Bool { disabledReason == nil }
 
     /// Red, and shown on the row even when it is not selected.
-    var isBlockedAction: Bool { button.isBlockedAction || answersWrapUp || opensBlockedApp }
+    var isBlockedAction: Bool { button.isBlockedAction || answersWrapUp || opensBlockedApp || answersDraft }
+
+    static let draftLabel = "Draft"
 
     /// The label on the row: an Answer that cannot be pressed yet says why in one word.
     var label: String {
+        if answersDraft { return Self.draftLabel }
         if answersWrapUp { return RowButton.answer.title }
         if opensBlockedApp, button == .openInClaude { return "Answer in Claude" }
         return button == .answer && disabledReason == RowButtons.readingOptionsReason ? "Reading…" : button.title
@@ -207,6 +213,14 @@ enum RowButtons {
         return [RowButtonSpec(button: .message, disabledReason: nil, hint: route.caption)]
     }
 
+    /// A "typing" row's way to its draft. Not gated on `messageRoute`: a plain message is refused while the box
+    /// holds a draft, and the draft endpoint has its own server-side gates (its refusal is shown on the card).
+    private static func draftButton(for agent: AgentSnapshot) -> [RowButtonSpec] {
+        guard agent.isTypingDraft, agent.blocker == nil, agent.rowId != nil, agent.canFocus,
+              agent.host.isHerdr, agent.paneId != nil else { return [] }
+        return [RowButtonSpec(button: .message, disabledReason: nil, hint: "Unsent text in its input box", answersDraft: true)]
+    }
+
     /// A Claude Desktop row in Needs you because its session is `waiting` on a prompt (the dashboard's needs-you
     /// entry; a hook-held prompt is a blocker and never gets here), not because its turn ended on a wrap_up question.
     private static func waitsInClaudeDesktop(_ agent: AgentSnapshot) -> Bool {
@@ -285,6 +299,9 @@ enum RowButtons {
                 return [RowButtonSpec(button: .openInAntigravity, disabledReason: nil, opensBlockedApp: true), peek, park]
             }
             return [RowButtonSpec(button: .openTerminal, disabledReason: nil), peek, park]
+        case nil where !draftButton(for: agent).isEmpty:
+            // Unsent text in the input box: its red Draft (the message card on the draft) leads, like a blocker's.
+            return draftButton(for: agent) + [peek, park] + moreActionsButton(for: agent)
         case nil where agent.wrapUpQuestion != nil && !messageButton(for: agent).isEmpty:
             // The turn ended on a question: its red Answer (the message card) leads, like a blocker's.
             return messageButton(for: agent) + [peek, park] + openInClaudeButton(for: agent) + moreActionsButton(for: agent)

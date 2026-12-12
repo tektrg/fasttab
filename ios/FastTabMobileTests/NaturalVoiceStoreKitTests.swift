@@ -63,11 +63,25 @@ final class NaturalVoiceStoreKitTests: XCTestCase {
         XCTAssertTrue(NaturalVoiceGate.isEntitled(state: .notPurchased, ownsOnDevice: !owned.isEmpty, now: Date()))
 
         try session.refundTransaction(identifier: UInt(transaction.id))
+        // storekitd applies the refund asynchronously: reading entitlements right away can still see
+        // the purchase (failed this way on the Air, 2026-12-12). Poll, bounded, like the app would
+        // see it on its next ownership refresh.
         var afterRefund: [String] = []
-        for await entitlement in Transaction.currentEntitlements {
-            if case .verified(let t) = entitlement, t.revocationDate == nil { afterRefund.append(t.productID) }
+        for _ in 0..<50 {
+            afterRefund = await Self.activeEntitlements()
+            if afterRefund.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(200))
         }
-        XCTAssertTrue(afterRefund.isEmpty)
+        XCTAssertTrue(afterRefund.isEmpty, "still entitled 10 s after refund: \(afterRefund)")
+    }
+
+    /// Product IDs of verified, unrevoked current entitlements (same rule as `ownedProductIDs()`).
+    private static func activeEntitlements() async -> [String] {
+        var ids: [String] = []
+        for await entitlement in Transaction.currentEntitlements {
+            if case .verified(let t) = entitlement, t.revocationDate == nil { ids.append(t.productID) }
+        }
+        return ids
     }
 
     /// The operation's value, or nil if it hasn't finished after `seconds`. Unstructured on purpose:

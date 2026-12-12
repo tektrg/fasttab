@@ -192,9 +192,13 @@ struct DashboardAgent: Decodable {
     let pinKey: String?
     /// The row's machine feed is down: this is its last known reading.
     let feedStale: Bool?
+    /// The unsent text in the pane's input box (`classify_pane.parse_composer_draft`); null when none.
+    let screenDraft: DashboardScreenDraft?
+    /// How the row is answered: "draft" for a "typing" row (its unsent draft). Absent from an older dashboard.
+    let answerMode: String?
 
     private enum CodingKeys: String, CodingKey {
-        case limitWall, account, section, reason, pinKey, feedStale
+        case limitWall, account, section, reason, pinKey, feedStale, screenDraft, answerMode
         case paneId, label, cwd, hookState, hookSinceSec, screenActivitySec, hasHookData, residue
         case agentSession, hookReason, screenState, screenSignal, screenQuestion, rowId, actions
         case source, openUrl, tmuxTarget, messageVia, agentKind, messageRefusal, acceptsImages, hookRequest, transcriptQuestion
@@ -234,6 +238,8 @@ struct DashboardAgent: Decodable {
         reason = container.lenient(.reason)
         pinKey = container.lenient(.pinKey)
         feedStale = container.lenient(.feedStale)
+        screenDraft = container.lenient(.screenDraft)
+        answerMode = container.lenient(.answerMode)
     }
 }
 
@@ -265,10 +271,19 @@ struct DashboardNeedsYou: Decodable {
     let section: String?
     /// True for a sleeping Claude Desktop session's question (it has no live agent row).
     let asleep: Bool?
+    /// Why it waits (e.g. "typing"); any string — an unknown one never fails the entry.
+    let reason: String?
+    /// "draft" on a "typing" entry: answered by submitting or replacing `draft`.
+    let answerMode: String?
+    /// A "typing" entry's unsent draft.
+    let draft: DashboardScreenDraft?
+    /// The agent's last message, as the dashboard read it.
+    let lastMessage: String?
 
     private enum CodingKeys: String, CodingKey {
         case kind, paneId, detail, sinceSec, question, questionPreview, permission, agentSession, hookRequest
         case transcriptQuestion, wrapUpQuestion, order, section, asleep
+        case reason, answerMode, draft, lastMessage
     }
 
     init(from decoder: Decoder) throws {
@@ -287,6 +302,10 @@ struct DashboardNeedsYou: Decodable {
         order = container.lenient(.order)
         section = container.lenient(.section)
         asleep = container.lenient(.asleep)
+        reason = container.lenient(.reason)
+        answerMode = container.lenient(.answerMode)
+        draft = container.lenient(.draft)
+        lastMessage = container.lenient(.lastMessage)
     }
 }
 

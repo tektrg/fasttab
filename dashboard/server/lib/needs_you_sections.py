@@ -30,7 +30,7 @@ SECTIONS = (NEEDS_YOU, OLDER, WORKING, PARKED, FINISHED, SLEEPING)
 
 #: Lower = shown first inside Needs you.
 REASON_RANK = {"feed-broken": 0, "permission": 1, "question": 2,
-               "turn-end-question": 3, "login": 4, "waiting": 5}
+               "turn-end-question": 3, "login": 4, "waiting": 5, "typing": 6}
 
 _WAIT_TO_REASON = {"question": "question", "approval": "permission", "login": "login"}
 
@@ -39,6 +39,8 @@ def entry_reason(entry):
     """Why a needs-you entry waits (one word, see REASON_RANK)."""
     if entry.get("kind") == "feed-broken":
         return "feed-broken"
+    if entry.get("kind") == "typing":
+        return "typing"
     hook = entry.get("hookRequest")
     if hook:
         return "question" if hook.get("kind") == "question" else "permission"
@@ -53,6 +55,8 @@ def entry_answer_mode(entry, reason):
     """Where the owner answers it."""
     if reason == "feed-broken":
         return None
+    if reason == "typing":
+        return "draft"  # Submit draft / Replace & send (POST /api/session/draft)
     if entry.get("hookRequest"):
         return "hook-card"
     if entry.get("wrapUpQuestion"):
@@ -69,7 +73,7 @@ def entry_answer_mode(entry, reason):
 
 #: `ask.kind`: what the entry waits on, so a client can always render it.
 ASK_KINDS = ("feed-broken", "hook-question", "hook-permission", "picker", "preview",
-             "permission", "plan", "wrap-up", "transcript-question", "login", "waiting")
+             "permission", "plan", "wrap-up", "transcript-question", "login", "waiting", "draft")
 
 
 def _opt(label, description=""):
@@ -90,6 +94,10 @@ def entry_ask(entry, answer_mode):
     perm = entry.get("permission")
     if entry.get("kind") == "feed-broken":
         ask["kind"] = "feed-broken"
+    elif entry.get("kind") == "typing":
+        d = entry.get("draft") or {}
+        ask.update(kind="draft", title="Unsent draft", text=d.get("text") or "",
+                   context=entry.get("lastMessage") or "")
     elif hook and hook.get("kind") == "question":
         qs = hook.get("questions") or []
         first = qs[0] if qs else {}

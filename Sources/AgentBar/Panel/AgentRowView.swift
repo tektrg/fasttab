@@ -64,6 +64,7 @@ struct AgentRowView: View {
                 .font(.avenir(size: 14, weight: .semibold))
                 .lineLimit(1)
             if agent.pinStatus == .pinned { PinGlyph() }
+            if agent.isTypingDraft { TypingChipView().help("Unsent text in its input box") }
             if let project = agent.projectName {
                 Text(project)
                     .font(.avenir(size: 12))

@@ -216,6 +216,7 @@ import image_attachments  # noqa: E402  (image uploads -> path notes in Send mes
 import audio_attachments  # noqa: E402  (voice-note uploads from the phone)
 import voice_transcription  # noqa: E402  (voice note -> text via SpeechToDo CLI)
 import compact_jobs  # noqa: E402  (/compact with a temporary Sonnet switch)
+import draft_actions  # noqa: E402  (Needs you "Typing": submit / replace an unsent draft)
 import jev_route  # noqa: E402  (POST /api/jev/route — pick a persona server-side)
 import persona_registry_edit  # noqa: E402  (POST /api/personas + registry view, P4)
 import persona_suggestions  # noqa: E402  (GET /api/personas/suggestions, P4)
@@ -942,6 +943,20 @@ def _handle_reach_action(action, body, row_id, actor):
             "pane — free text would land in it. Answer it in "
             "the terminal instead")
 
+    if tui_entry is None and classify_pane.composer_box_text(lines):
+        # Something is drawn in the input box. If it is the owner's unsent
+        # draft (not Claude's dim suggestion), typing now would JOIN it and
+        # submit both as one message. Needs you › Typing handles drafts.
+        try:
+            draft = classify_pane.parse_composer_draft(
+                _draft_pane_io(raw_pane_id, machine)["read_ansi"]())
+        except Exception:
+            draft = None
+        if draft:
+            return _refused_before_typing(
+                "refused: the input box holds an unsent draft — a message would be "
+                "joined to it. Submit or replace the draft first (Needs you › Typing)")
+
     # Busy is evaluated ONCE, up front: it drives the confirm rule below
     # AND the queued verdict after sending. A mid-turn pane queues input —
     # it cannot drain the box until the turn ends — so "our text not stuck"
@@ -1066,7 +1081,7 @@ def handle_session_action(action, body):
     if not row_id:
         return _refused_before_typing("missing rowId")
     if action not in ("stop", "close", "relaunch", "archive", "unarchive",
-                      "message"):
+                      "message", "draft"):
         return _refused_before_typing("bad action")
     if action in ("archive", "unarchive"):
         ok, why = session_actions.check_actor(
@@ -1105,6 +1120,10 @@ def handle_session_action(action, body):
         return {"ok": True,
                 "state": "archived" if want else "unarchived",
                 "reason": "board-only — no process touched"}
+
+    if action == "draft":
+        # Needs you "Typing": Submit / Replace & send the pane's unsent draft.
+        return _draft_unless_compacting(body, row_id, actor)
 
     if action == "message":
         # Reach needs no ladder resolution (it refuses non-live rows
@@ -2302,6 +2321,87 @@ def _send_message_unless_compacting(body, row_id, actor):
         return _handle_reach_action("message", body, row_id, actor)
     finally:
         lock.release()
+
+
+def _draft_unless_compacting(body, row_id, actor):
+    """POST /api/session/draft {rowId, actor, mode: submit|replace, draft, text?}.
+    Single-flight per row: shares the row's send lock with Send message and
+    /compact jobs, and does not wait for it (a second click is refused)."""
+    jobs = _compact_jobs()
+    active = jobs.active_for_row(row_id)
+    if active is not None:
+        return _compact_running_refusal(active)
+    lock = jobs.row_lock(row_id)
+    if not lock.acquire(blocking=False):
+        return _refused_before_typing(
+            "refused: another send to this session is still in progress — try again in a moment")
+    try:
+        return _handle_draft_action(body, row_id, actor)
+    finally:
+        lock.release()
+
+
+def _draft_pane_io(raw_pane_id, machine):
+    def read(ansi):
+        args = ["pane", "read", raw_pane_id, "--source", "visible",
+                "--lines", str(chief_dashboard_feeds.PANE_SCREEN_READ_LINES)]
+        out = _pane_run_raw(args + (["--ansi"] if ansi else []), machine=machine)
+        if not out.strip():
+            raise RuntimeError(f"pane {raw_pane_id} read back empty — likely closed")
+        return out.splitlines()
+    return {
+        "read_plain": lambda: read(False),
+        "read_ansi": lambda: read(True),
+        "send_keys": lambda *keys: _send_keys(raw_pane_id, *keys, machine=machine),
+        "send_text": lambda text: _pane_run_raw(["pane", "send-text", raw_pane_id, text], machine=machine),
+        "sleep": time.sleep,
+    }
+
+
+def _handle_draft_action(body, row_id, actor):
+    body = body or {}
+    mode, seen = body.get("mode"), body.get("draft")
+    if mode not in ("submit", "replace"):
+        return _refused_before_typing("refused: mode must be submit or replace")
+    if not isinstance(seen, str) or not seen.strip():
+        return _refused_before_typing("refused: say which draft you saw (draft)")
+    state = get_full_state()
+    agents = state.get("computed", {}).get("agents") or []
+    agent = next((a for a in agents if resolve_agent_row_id(a) == row_id), None)
+    if agent is None:
+        return _refused_before_typing(f"row {row_id} is not live — no pane to send from")
+    blind = message_gate.blind_agent_refusal(agent)
+    if blind:
+        return _refused_before_typing(blind)
+    if message_gate.is_tui_row(agent) or not agent.get("paneId"):
+        return _refused_before_typing("refused: drafts are read from Claude Code panes only")
+    if (agent.get("label") or "") in session_actions.DEV_SERVER_LABELS:
+        return _refused_before_typing("refused: dev-server panes are out of scope here")
+    if agent.get("hookState") == "working":
+        return _refused_before_typing(
+            "refused: the agent is working — your draft stays in the box; send it when the turn ends")
+    try:
+        machine, raw_pane_id = herdr_transport.split_pane_key(agent["paneId"], MACHINES)
+    except herdr_transport.HerdrError as e:
+        return _refused_before_typing(f"could not resolve pane machine: {e}")
+    io = _draft_pane_io(raw_pane_id, machine)
+    text = seen if mode == "submit" else body.get("text")
+    try:
+        if mode == "submit":
+            result = draft_actions.submit(io, seen)
+        else:
+            result = draft_actions.replace_and_send(io, seen, text)
+    except Exception as e:
+        result = {"ok": False, "error": f"draft {mode} failed mid-sequence — {e}"}
+    sent = result.get("text") or text or seen
+    if result.get("ok"):
+        try:
+            STORE.log_session_action(row_id, "message", actor, sent[:80], text=sent, status="sent")
+        except Exception:
+            pass
+    elif result.get("typed") is not False:
+        _log_failed_attempt(row_id, "message", actor, result.get("error") or "draft send failed", sent)
+    return result
 
 
 def _compact_pane_refusal(pane_id):

@@ -101,6 +101,15 @@ struct AgentSnapshot: Identifiable, Equatable, Sendable {
     var waitReason: String? = nil
     /// The dashboard's place for the row inside its waiting section (0 = first); nil keeps the given order.
     var waitOrder: Int? = nil
+    /// A "typing" row (dashboard `answerMode: "draft"`): the unsent text in its input box, answered by Submit draft /
+    /// Replace & send (`DraftCard`). Nil for every other row.
+    var screenDraft: ScreenDraft? = nil
+    /// The agent's last message as the dashboard read it (needs-you `lastMessage`): the card's fallback when the
+    /// transcript gives none. Nil when not sent.
+    var dashboardLastMessage: String? = nil
+
+    /// The row shows the Typing chip and answers with its draft: the dashboard filed it waiting on the user with one.
+    var isTypingDraft: Bool { screenDraft != nil && section.asksTheUser }
 
     /// How long ago the agent itself last did something: `secondsInStatus` (hook / needs-you clock), else the
     /// screen-change clock a hook-less remote pane has. Nil = unknown (ranks oldest). Mirrors the dashboard's

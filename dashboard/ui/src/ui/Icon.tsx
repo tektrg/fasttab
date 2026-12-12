@@ -2,7 +2,7 @@ import { indieTokens } from "@tektrg/design-tokens";
 import "./Icon.css";
 import {
   ArrowUpRight, Ban, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleCheck,
-  CircleDashed, CircleX, Clock, CornerDownLeft, Ellipsis, Inbox, List, LoaderCircle, MessageCircleQuestionMark, MessageSquare,
+  CircleDashed, CircleX, Clock, CornerDownLeft, Ellipsis, Inbox, Keyboard, List, LoaderCircle, MessageCircleQuestionMark, MessageSquare,
   Mic, OctagonAlert, Paperclip, Pin, Plus, Search, SendHorizontal, Settings, TriangleAlert, X,
   type LucideIcon,
 } from "lucide-react";
@@ -39,6 +39,7 @@ export const ICONS = {
   inbox: Inbox,
   list: List,
   feedback: MessageSquare,
+  typing: Keyboard,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

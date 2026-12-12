@@ -31,22 +31,28 @@ struct MessageCardView: View {
                             .padding(.bottom, 4)
                     }
                 }
-                // One slot at the bottom: the question's buttons while it is open, else the message box.
-                switch card.pane {
-                case .choices:
-                    if let question = card.wrapUpQuestion {
-                        WrapUpQuestionSection(
-                            question: question,
-                            isEnabled: card.phase == .editing,
-                            onAction: { message.pressWrapUpAction($0) },
-                            onMessage: { message.showComposer() }
-                        )
+                // One slot at the bottom: a "typing" row's unsent draft, the question's buttons while it is open,
+                // else the message box.
+                if message.draft.card?.agentID == card.agentID {
+                    DraftSectionView(model: message.draft, onLeave: { message.handleEscape() }, fontSize: largeTextSize)
                         .frame(maxHeight: showsLastMessage ? nil : .infinity, alignment: .bottom)
+                } else {
+                    switch card.pane {
+                    case .choices:
+                        if let question = card.wrapUpQuestion {
+                            WrapUpQuestionSection(
+                                question: question,
+                                isEnabled: card.phase == .editing,
+                                onAction: { message.pressWrapUpAction($0) },
+                                onMessage: { message.showComposer() }
+                            )
+                            .frame(maxHeight: showsLastMessage ? nil : .infinity, alignment: .bottom)
+                        }
+                    case .composer:
+                        if card.canGoBackToChoices { backToChoices }
+                        composer(card)
+                            .frame(maxHeight: showsLastMessage ? nil : .infinity)
                     }
-                case .composer:
-                    if card.canGoBackToChoices { backToChoices }
-                    composer(card)
-                        .frame(maxHeight: showsLastMessage ? nil : .infinity)
                 }
                 bottomBar(card)
             }

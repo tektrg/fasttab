@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 /// Observable state behind the message card: opens it on a live agent, holds the draft, and
 /// sends it once per press. Rules for the draft and the card's phases live in the pure
@@ -20,6 +21,9 @@ final class MessageCardModel: ObservableObject {
     static let sentLabelSeconds: TimeInterval = 6
 
     @Published private(set) var card: MessageCard?
+    /// A "typing" row's unsent draft (Submit draft / Replace & send), shown in place of the message box.
+    let draft: DraftCardModel
+    private var draftChanges: AnyCancellable?
 
     /// Where messages go; set by the host, replaced with the dashboard address.
     var statusSource: (any AgentStatusSource)?
@@ -57,6 +61,9 @@ final class MessageCardModel: ObservableObject {
         self.sentLabelSeconds = sentLabelSeconds
         self.loadSessionContext = loadSessionContext
         self.makeCompactFollower = makeCompactFollower
+        self.draft = DraftCardModel()
+        draftChanges = draft.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
+        draft.onSent = { [weak self] agentID in self?.draftWasSent(agentID: agentID) }
     }
 
     var isOpen: Bool { card != nil }
@@ -76,6 +83,9 @@ final class MessageCardModel: ObservableObject {
         }
         close()
         card = MessageCard(agent: agent, route: route, rowId: rowId)
+        if let source = statusSource, agent.isTypingDraft {
+            draft.open(agent, send: { await source.sendDraft($0) })
+        }
         loadContext()
         followCompact(rowId: rowId, route: route)
         return true
@@ -89,6 +99,7 @@ final class MessageCardModel: ObservableObject {
         compactFollower = nil
         cardCompactPress = nil
         followUpPutBack = false
+        draft.close()
         card = nil
     }
 
@@ -100,6 +111,7 @@ final class MessageCardModel: ObservableObject {
         sentLabels = [:]
         directCompacts.values.forEach { $0.stop() }
         directCompacts = [:]
+        draft.reset()
     }
 
     // MARK: - Keys and clicks
@@ -127,7 +139,8 @@ final class MessageCardModel: ObservableObject {
 
     /// Esc: a failure notice goes first, then the card closes (not while its message is on its way).
     func handleEscape() {
-        guard let card, !consumeEscape(), card.phase == .editing, compactProgress != .starting else { return }
+        guard let card, !consumeEscape(), card.phase == .editing, compactProgress != .starting,
+              !draft.isSending(rowId: card.rowId) else { return }
         if card.canGoBackToChoices {
             showChoices()   // the box over an open question: Esc goes back to its buttons first
             return
@@ -466,7 +479,16 @@ final class MessageCardModel: ObservableObject {
            agent.blockedOnYou == nil || follower.progress.mayHavePickerOpen {
             return follower.progress.line ?? Self.compactStartingLabel
         }
+        if let rowId = agent.rowId, draft.isSending(rowId: rowId) { return DraftCardModel.sendingText }
         return inFlight.contains(agent.id) ? Self.sendingLabel : nil
+    }
+
+    /// A draft press came back sent: the row says so for a few seconds and the card closes.
+    private func draftWasSent(agentID: String) {
+        sentLabels[agentID] = (DraftCardModel.sentText, now().addingTimeInterval(sentLabelSeconds))
+        scheduleRefresh(after: sentLabelSeconds)
+        if card?.agentID == agentID { close() }
+        objectWillChange.send()
     }
 
     /// What the row says for a few seconds after its message went ("Message sent" / "Message queued")
@@ -486,6 +508,7 @@ final class MessageCardModel: ObservableObject {
             close()
             return
         }
+        draft.reconcile(with: agent)
         // While a send is out the question stays as the press saw it; the next update catches up.
         guard card.phase == .editing, card.wrapUpQuestion != agent.wrapUpQuestion else { return }
         card.updateQuestion(agent.wrapUpQuestion)

@@ -28,7 +28,7 @@ enum LiveAgentMapper {
         var bySessionId: [String: DashboardNeedsYou] = [:]
 
         init(_ entries: [DashboardNeedsYou]) {
-            for entry in entries where entry.kind == "question" || entry.kind == "blocked" {
+            for entry in entries where entry.kind == "question" || entry.kind == "blocked" || entry.kind == ScreenDraft.reason {
                 if let paneId = nonEmpty(entry.paneId) {
                     if byPaneId[paneId] == nil { byPaneId[paneId] = entry }
                 } else if let sessionId = nonEmpty(entry.agentSession), bySessionId[sessionId] == nil {
@@ -92,7 +92,11 @@ enum LiveAgentMapper {
             agent.screenQuestion?.question ?? askedQuestion, maxLength: promptExcerptMaxLength
         )
         let screenSignal = StatusTextCleaner.singleLine(agent.screenSignal, maxLength: statusTextMaxLength)
-        let snapshot = AgentSnapshot(
+        // A "typing" row: the dashboard says its answer is its unsent draft (`answerMode: "draft"`).
+        let answersWithDraft = (needsYouEntry?.answerMode ?? agent.answerMode) == ScreenDraft.answerMode
+        let screenDraft = answersWithDraft && host.isHerdr
+            ? ScreenDraft(needsYouEntry?.draft) ?? ScreenDraft(agent.screenDraft) : nil
+        var snapshot = AgentSnapshot(
             id: id,
             label: agent.label ?? "",
             projectName: ProjectNameResolver.projectName(fromCwd: agent.cwd),
@@ -136,6 +140,8 @@ enum LiveAgentMapper {
             waitReason: agent.reason,
             waitOrder: needsYouEntry?.order
         )
+        snapshot.screenDraft = screenDraft
+        snapshot.dashboardLastMessage = needsYouEntry?.lastMessage.flatMap { $0.isEmpty ? nil : $0 }
         return snapshot
     }
 

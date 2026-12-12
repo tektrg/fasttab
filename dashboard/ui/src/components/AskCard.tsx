@@ -4,6 +4,7 @@ import { Block } from "./Block";
 import { MarkdownInline } from "./Markdown";
 import { PanelessPrompt } from "./HookRequestCard";
 import { PreviewBox, QuestionBox } from "./NeedsYou";
+import { DraftCard } from "./DraftCard";
 
 /** Where the owner answers, per the server's `answerMode` (needs_you_sections). */
 export const ANSWER_PATH: Record<AnswerMode, string> = {
@@ -13,6 +14,7 @@ export const ANSWER_PATH: Record<AnswerMode, string> = {
   "open-in-claude": "Answer it in Claude on the Mac.",
   "open-app": "Answer it in Antigravity.",
   terminal: "Only its terminal can unstick it.",
+  draft: "Send it from here, or press Enter in its terminal pane.",
 };
 
 const KIND_LABEL: Record<NeedsYouAsk["kind"], string> = {
@@ -27,6 +29,7 @@ const KIND_LABEL: Record<NeedsYouAsk["kind"], string> = {
   "transcript-question": "ASKED",
   login: "LOGIN",
   waiting: "WAITING",
+  draft: "TYPING",
 };
 
 /** Older servers send no `ask`: build the same summary from the entry. */
@@ -57,6 +60,7 @@ export function AskCard({
   onToast: (msg: string, ok: boolean) => void;
   phone?: boolean;
 }) {
+  if (entry.answerMode === "draft" && entry.draft && entry.rowId) return <DraftCard entry={entry} onToast={onToast} phone={phone} />;
   if (!entry.paneId || entry.hookRequest?.tool) {
     if (entry.hookRequest || entry.wrapUpQuestion || entry.transcriptQuestion) {
       const card = <PanelessPrompt row={entry} onToast={onToast} phone={phone} />;

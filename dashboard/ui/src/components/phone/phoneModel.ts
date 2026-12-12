@@ -56,6 +56,7 @@ const REASON_WORD: Record<string, string> = {
   "turn-end-question": "Asks",
   login: "Log in",
   waiting: "Waiting",
+  typing: "Typing",
 };
 
 /** One word saying why an entry waits (the reason chip), or null. */
@@ -84,7 +85,7 @@ export function emptyInboxText(workingCount: number): string {
 
 export function needsYouUiStatus(kind: NeedsYouRow["kind"], reason?: NeedsYouRow["reason"]): UiStatus {
   if (reason === "question" || reason === "turn-end-question") return "ask";
-  if (reason === "permission" || reason === "login" || reason === "waiting") return "need";
+  if (reason === "permission" || reason === "login" || reason === "waiting" || reason === "typing") return "need";
   return kind === "blocked" ? "need" : kind === "question" ? "ask" : "warn";
 }
 

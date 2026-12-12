@@ -54,6 +54,9 @@ struct MessageCard: Equatable, Sendable {
     private(set) var wrapUpQuestion: WrapUpQuestion?
     /// The user pressed "Message" on the buttons pane: the text box shows while the question is still open.
     private(set) var prefersComposer = false
+    /// The agent's last message as the dashboard read it (`AgentSnapshot.dashboardLastMessage`): shown while the
+    /// transcript is read, and when it gives none.
+    var dashboardLastMessage: String? = nil
 
     /// What the bottom of the card shows: the question's buttons, or the message box.
     enum Pane: Equatable, Sendable {
@@ -73,6 +76,7 @@ struct MessageCard: Equatable, Sendable {
         self.acceptsImages = agent.acceptsImages
         self.sessionContext = agent.sessionId == nil ? .empty : nil
         self.wrapUpQuestion = agent.wrapUpQuestion
+        self.dashboardLastMessage = agent.dashboardLastMessage
     }
 
     // MARK: - Reading
@@ -156,8 +160,8 @@ struct MessageCard: Equatable, Sendable {
 
     /// The agent's latest message from its transcript; nothing when there is none.
     var message: AnswerCard.Message {
-        guard let sessionContext else { return .loading }
-        return sessionContext.latestMessage.map(AnswerCard.Message.text) ?? .none
+        guard let sessionContext else { return dashboardLastMessage.map(AnswerCard.Message.text) ?? .loading }
+        return (sessionContext.latestMessage ?? dashboardLastMessage).map(AnswerCard.Message.text) ?? .none
     }
 
     /// Buttons while a question is open (unless the user asked for the box), else the box.

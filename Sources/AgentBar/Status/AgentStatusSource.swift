@@ -106,6 +106,10 @@ protocol AgentStatusSource: ParkletChiefsSource {
 
     /// `GET /api/session/compact/<id>`: one job, polled while it runs.
     func compactJob(id: String) async -> CompactJobRead
+
+    /// `POST /api/session/draft`: submits or replaces a "typing" row's unsent draft (`DraftCard`). Never call twice
+    /// for one press: an `.uncertain` reply may have sent it.
+    func sendDraft(_ request: DraftActionRequest) async -> DraftActionOutcome
 }
 
 /// Why an image didn't upload, in words. Nothing was sent.
@@ -126,6 +130,10 @@ extension AgentStatusSource {
     func compactJob(rowId: String) async -> CompactJobRead { .none }
 
     func compactJob(id: String) async -> CompactJobRead { .none }
+
+    func sendDraft(_ request: DraftActionRequest) async -> DraftActionOutcome {
+        .refused(error: "This status source cannot send drafts.", code: nil)
+    }
 
     func sendWrapUpAnswer(rowId: String, text: String, confirmed: Bool) async -> MessageSendOutcome {
         await sendMessage(rowId: rowId, text: text, confirmed: confirmed)

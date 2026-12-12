@@ -1,0 +1,10 @@
+/* Typing chip (Needs you row, reason "typing") — compact control height. */
+.draft-typing-chip {
+  display: inline-flex; align-items: center; gap: var(--s1);
+  height: var(--indie-control-height-compact); padding-inline: var(--s2);
+  border-radius: var(--r-full);
+  background: var(--ask-bg); color: var(--ask);
+  font: 600 12px var(--sans); white-space: nowrap;
+}
+
+.draft-card .draft-text textarea { font-family: var(--mono); }

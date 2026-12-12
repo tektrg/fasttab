@@ -1453,6 +1453,185 @@ def parse_permission_or_plan_block(tail_lines):
     return parse_permission_block(tail_lines) or parse_plan_approval_block(tail_lines)
 
 
+# ── Unsent draft in Claude Code's input box ("Typing" in Needs you) ──────────
+#
+# The live input box is `rule / ❯ <text> / [2-space continuation rows] / rule`
+# with the status line, mode footer and (sometimes) a task list under it.
+# Measured 2026-12-12 on real panes (fixtures: tests/fixtures/draft-screens.json):
+#   * typed text is drawn PLAIN: `❯\xa0hello draft`.
+#   * everything Claude draws there by itself is DIM (SGR 2): the new-session
+#     hint `Try "…"`, the after-turn prompt suggestion ("fix the tests and
+#     push"), `Press up to edit queued messages`, autocomplete ghost text.
+#     Plain text cannot tell them apart (3 of 10 live idle panes showed a
+#     suggestion), so the draft is read from an `--ansi` screen and only
+#     non-dim characters count.
+#   * a queued message (typed + Enter mid-turn) is drawn ABOVE the box
+#     (`❯ msg` / `⎿ Queued`), never inside it, so it is never a draft.
+#   * an open AskUserQuestion picker replaces the box; text typed while it is
+#     open goes into the picker's "Type something" row (not a draft).
+
+_SGR_RE = re.compile(r'\x1b\[([0-9;]*)m')
+_ANY_ESC_RE = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
+_DRAFT_RULE_RE = re.compile(r'^\s*─{20,}\s*$')
+#: Lines the status line, mode footer and background-task list may take under
+#: the box's closing rule (w4:p1 drew 7 task rows there, 2026-12-12).
+_DRAFT_MAX_UNDER_BOX = 12
+#: A draft taller than this is not believed (a box this tall is not the input).
+_DRAFT_MAX_ROWS = 40
+DRAFT_MAX_CHARS = 4000
+_DRAFT_PLACEHOLDER_RE = re.compile(r'^Try "[^"\n]{1,200}"$')
+_DRAFT_COLLAPSED_RE = re.compile(r'\[(?:Pasted text #\d+[^\]]*|Image #\d+)\]')
+_PICKER_FOOTER_RE = re.compile(r'(Enter to select|enter to submit|Esc to cancel|esc to cancel)')
+
+
+def _plain(line):
+    return _ANY_ESC_RE.sub('', line or '').rstrip('\r').rstrip()
+
+
+def _non_dim(line):
+    """The characters of one ANSI line NOT drawn dim (SGR 2), escapes removed."""
+    out, dim, pos = [], False, 0
+    line = (line or '').rstrip('\r')
+    for m in _SGR_RE.finditer(line):
+        if not dim:
+            out.append(line[pos:m.start()])
+        params = [p for p in m.group(1).split(';')] if m.group(1) else ['0']
+        # 38/48 colour specs carry sub-params (2;r;g;b / 5;n): skip them so a
+        # colour value of 2 is never read as "dim on".
+        i = 0
+        while i < len(params):
+            p = params[i]
+            if p in ('38', '48', '58'):
+                i += 5 if i + 1 < len(params) and params[i + 1] == '2' else 3
+                continue
+            if p in ('', '0', '22'):
+                dim = False
+            elif p == '2':
+                dim = True
+            i += 1
+        pos = m.end()
+    if not dim:
+        out.append(line[pos:])
+    return _ANY_ESC_RE.sub('', ''.join(out))
+
+
+def _input_box_rows(lines):
+    """(body_indexes, width) of the live input box at the bottom, else None.
+    `lines` is the raw screen (ANSI or plain); indexes point into it."""
+    nonblank = [i for i, l in enumerate(lines) if _plain(l).strip()]
+    if not nonblank:
+        return None
+    tail = nonblank[-(_DRAFT_MAX_UNDER_BOX + 1):]
+    if any(_PICKER_FOOTER_RE.search(_plain(lines[i])) for i in tail):
+        return None
+    close = next((k for k in range(len(nonblank) - 1, max(-1, len(nonblank) - 2 - _DRAFT_MAX_UNDER_BOX), -1)
+                  if _DRAFT_RULE_RE.match(_plain(lines[nonblank[k]]))), None)
+    if close is None:
+        return None
+    top = next((k for k in range(close - 1, max(-1, close - 2 - _DRAFT_MAX_ROWS), -1)
+                if _DRAFT_RULE_RE.match(_plain(lines[nonblank[k]]))), None)
+    if top is None:
+        return None
+    body = nonblank[top + 1:close]
+    if not body or not _plain(lines[body[0]]).lstrip().startswith('❯'):
+        return None
+    if any(not _plain(lines[i]).startswith('  ') for i in body[1:]):
+        return None  # continuation rows are indented; anything else is not the box
+    return body, len(_plain(lines[nonblank[close]]).strip())
+
+
+def composer_box_text(lines):
+    """Plain text inside the live input box (dim hints INCLUDED, so this is
+    only a cheap "is anything drawn there" pre-check on a plain read), or None
+    when no box is drawn or it is empty."""
+    lines = [l.rstrip('\r') for l in (lines or [])]
+    box = _input_box_rows(lines)
+    if box is None:
+        return None
+    rows = [_plain(lines[i]).strip() for i in box[0]]
+    rows[0] = rows[0].lstrip('❯').strip(' \xa0')
+    text = '\n'.join(r for r in rows if r)
+    return text or None
+
+
+def _join_draft_rows(rows, width):
+    """Claude wraps long lines itself; a row break is a WRAP when the next
+    row's first word would not have fit on the row before it, else it is a
+    newline the owner typed (ctrl+j / shift+enter)."""
+    text = rows[0]
+    for prev, row in zip(rows, rows[1:]):
+        first_word = row.split(' ', 1)[0]
+        wrapped = width and (2 + len(prev) + 1 + len(first_word) > width - 4)
+        text += (' ' if wrapped else '\n') + row
+    return text
+
+
+def parse_composer_draft(lines):
+    """The unsent text the owner typed into Claude Code's input box, read from
+    an `--ansi` screen: {text, rows, collapsed, truncated} or None.
+
+    None when there is no live box at the bottom, the box is empty, or all it
+    holds is Claude's own dim text (placeholder, prompt suggestion, queued
+    hint). Callers decide what a draft MEANS (an open picker / working turn
+    outrank it — see chief_dashboard_views.build_needs_you)."""
+    if isinstance(lines, str):
+        lines = lines.split('\n')
+    lines = [l.rstrip('\r') for l in (lines or [])]
+    box = _input_box_rows(lines)
+    if box is None:
+        return None
+    body, width = box
+    rows = [_non_dim(lines[i]) for i in body]
+    rows[0] = rows[0].replace('❯', '', 1)
+    rows = [r.replace('\xa0', ' ').strip() for r in rows]
+    while rows and not rows[-1]:
+        rows.pop()
+    while rows and not rows[0]:
+        rows.pop(0)
+    if not rows:
+        return None
+    text = _join_draft_rows(rows, width).strip()
+    if not text or _DRAFT_PLACEHOLDER_RE.match(text):
+        return None
+    truncated = len(text) > DRAFT_MAX_CHARS
+    return {
+        "text": text[:DRAFT_MAX_CHARS],
+        "rows": len(rows),
+        # `[Pasted text #1 +20 lines]` / `[Image #1]`: the box shows a stand-in,
+        # the real content is only in Claude. Submit keeps it; Replace drops it.
+        "collapsed": bool(_DRAFT_COLLAPSED_RE.search(text)),
+        "truncated": truncated,
+    }
+
+
+#: The spinner line of a running turn: glyph, verb, ellipsis ("✻ Deliberating…",
+#: "· Osmosing… (5s · ↓ 526 tokens)"). Early in a turn it has no "(Ns" yet, which
+#: classify()'s LIVE_SPINNER_RE needs: a ctrl+c sent then interrupted a live
+#: turn on the throwaway pane (2026-12-12). A done line ("✻ Cooked for 2s ·
+#: done") has no ellipsis after the verb.
+_TURN_SPINNER_RE = re.compile(r'^\s*[^\w\s]\s+[A-Z][\w\-]*…')
+
+
+def screen_above_box(lines):
+    """Plain non-blank lines above the live input box (the whole screen when
+    no box is drawn): what a running turn redraws."""
+    plain = [_plain(l) for l in (lines or [])]
+    box = _input_box_rows(plain)
+    end = box[0][0] if box else len(plain)
+    return [l for l in plain[:end] if l.strip()][-30:]
+
+
+def spinner_above_box(lines):
+    """A running turn's spinner is drawn right above the input box."""
+    return any(_TURN_SPINNER_RE.match(l) for l in screen_above_box(lines)[-8:])
+
+
+def draft_key(text):
+    """Whitespace-insensitive identity of a draft: wrap points move with the
+    pane width, so "same draft" ignores them."""
+    return ' '.join((text or '').split())
+
+
 def _selftest_parse():
     """Fixed fixtures from the 2026-09-04 herdr spike (throwaway claude-side
     tab): one single-select, one multi-select with checks + typed Other text,

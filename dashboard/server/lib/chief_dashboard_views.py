@@ -107,6 +107,9 @@ def build_agents_view(feeds_snap):
             # The open plain yes/no permission box, if any (parsed block, or
             # None) — mutually exclusive with screenQuestion above.
             "screenPermission": screen.get("permission"),
+            # Unsent text typed into the input box (classify_pane.
+            # parse_composer_draft), or None. build_needs_you decides.
+            "screenDraft": screen.get("draft"),
             # Account rotation (account_rotation.py): the pane shows a usage
             # limit wall; which accounts.json row its session runs on.
             "limitWall": bool(screen.get("limitWall")),
@@ -178,6 +181,7 @@ def build_agents_view(feeds_snap):
                 "screenSignal": screen.get("signal"),
                 "screenQuestion": screen.get("question"),
                 "screenPermission": screen.get("permission"),
+                "screenDraft": screen.get("draft"),
                 "limitWall": bool(screen.get("limitWall")),
                 "account": None,  # the Air's config dirs are not read
                 "hookQuestion": None,
@@ -305,7 +309,14 @@ URGENCY = {
     "feed-broken": 0,
     "blocked": 1,
     "question": 1,
+    # Typed but never sent (owner walked away): real, but below any prompt.
+    "typing": 2,
 }
+
+#: Screen states where an unsent draft means "waiting on you": the turn is
+#: over (or never started). ACTIVE = still working (the draft will wait);
+#: NEEDS_HUMAN / NEEDS_LOGIN = a prompt outranks it; CRASHED = its own story.
+DRAFT_IDLE_STATES = ("WAITING", "WAITING_ON_BACKGROUND", "UNKNOWN")
 
 #: classify_pane states that positively establish a pane is NOT waiting on the
 #: human. Anything else (incl. UNKNOWN, or no reading at all) leaves a pushed
@@ -367,12 +378,16 @@ def build_needs_you(feeds_snap, agents):
     """The one list the dashboard exists for — narrowed to ONE question (PO
     ruling 2026-09-06): WHICH PANE IS STOPPED, WAITING FOR ME TO TYPE?
 
-    Exactly two things put a worker here, and both are a prompt drawn on its
-    screen right now with the cursor parked on it:
+    Two things put a worker here as a prompt drawn on its screen right now
+    with the cursor parked on it, plus one owner-typed draft:
 
       * `question` — an AskUserQuestion picker is open. Answerable inline.
       * `blocked`  — a permission request ("Claude needs your permission to
                      use Bash"). Terminal-only; the human must go and press.
+
+      * `typing`   — (2026-12-12) the owner typed into the input box and
+                     never pressed Enter; the agent is idle. Ranked below
+                     both, never a push. Submit / Replace & send.
 
     Plus `feed-broken`, which is not a worker at all: it is the list saying it
     cannot see. Without it an empty page would read "nothing needs you" while
@@ -568,6 +583,19 @@ def build_needs_you(feeds_snap, agents):
             row["permission"] = a.get("screenPermission")
             row["waitReason"] = _wait_reason(permission=row["permission"],
                                              hook_reason=a.get("hookReason"))
+            rows.append(row)
+        elif (a.get("screenDraft") and screen in DRAFT_IDLE_STATES
+              and a.get("hookState") != "working"
+              and not a["screenDraft"].get("turnRunning")):
+            # The owner typed into the input box and never pressed Enter:
+            # the agent is idle, waiting on text it cannot see yet. Never a
+            # push (waitReason None) — answered with Submit / Replace & send.
+            draft = a["screenDraft"]
+            first = (draft.get("text") or "").split("\n", 1)[0]
+            row = _row("typing", label, pane_id, f"unsent draft: {first[:160]}", age)
+            row["draft"] = draft
+            row["lastMessage"] = signal
+            row["waitReason"] = None
             rows.append(row)
 
     # Which machine each agent row lives on (the phone showed every Needs

@@ -49,6 +49,23 @@ struct MacDemoModeTests {
         #expect(Set((safari + chrome).map(\.id)).count == 8)
     }
 
+    @Test func closingADemoTabRemovesItFromTheList() {
+        let closed = DemoClosedTabs()
+        let safari = DemoBrowserBackend(browser: .safari, closed: closed)
+        let chrome = DemoBrowserBackend(browser: .chrome, closed: closed)
+        var times: [String: Date] = [:]
+        let tabs = safari.fetchLiveTabs(fetchStart: Date(), activeTimes: &times, currentFlowSourceAppBundleIdentifier: nil)
+        let target = tabs[1]
+        #expect(safari.closeTabWithResult(target, allowPositionalFallback: true) == .closed)
+        let after = safari.fetchLiveTabs(fetchStart: Date(), activeTimes: &times, currentFlowSourceAppBundleIdentifier: nil)
+        #expect(after.count == tabs.count - 1)
+        #expect(!after.contains { $0.url == target.url })
+        #expect(safari.closeTabWithResult(target, allowPositionalFallback: true) == .notFound)
+        // Another browser's tab is not this browser's to close.
+        #expect(chrome.closeTabWithResult(tabs[0], allowPositionalFallback: true) == .notFound)
+        #expect(chrome.fetchLiveTabs(fetchStart: Date(), activeTimes: &times, currentFlowSourceAppBundleIdentifier: nil).count == 4)
+    }
+
     @Test func bookmarksAndHistory() {
         let safari = DemoBrowserBackend(browser: .safari)
         let chrome = DemoBrowserBackend(browser: .chrome)

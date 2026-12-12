@@ -125,7 +125,7 @@ struct CommandProgress: Equatable {
 
     // MARK: - Per-kind wording
 
-    private static func successLabel(for kind: SyncCommandKind) -> String {
+    static func successLabel(for kind: SyncCommandKind) -> String {
         switch kind {
         case .openOnMac: return "Opened on your Mac"
         case .closeTab: return "Closed on your Mac"

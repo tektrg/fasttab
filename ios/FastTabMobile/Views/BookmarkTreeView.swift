@@ -397,6 +397,13 @@ public struct BookmarkTreeView: View {
     /// `TabListView.requestClose(of:)` — see that comment for why the command id
     /// has to be recovered by diffing `sentCommands` rather than returned directly.
     private func requestDelete(of node: BookmarkTreeNode) {
+        #if DEBUG
+        if AppStoreDemo.isEnabled, let bookmark = node.bookmarkItem {
+            withAnimation(.easeInOut(duration: 0.2)) { AppStoreDemo.deleteBookmarkOnDemoMac(id: bookmark.id) }
+            showToast(message: AppStoreDemo.macResult(.deleteBookmark))
+            return
+        }
+        #endif
         guard issueDeleteCommand(for: node) != nil else {
             showToast(message: "Couldn't queue that delete — the bookmark is still there")
             return

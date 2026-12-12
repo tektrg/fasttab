@@ -8,8 +8,14 @@ struct DemoBrowserBackend: BrowserBackend {
     let browser: MacDemoData.Browser
     let now: @Sendable () -> Date
 
-    init(browser: MacDemoData.Browser, now: @escaping @Sendable () -> Date = { Date() }) {
+    /// Tabs closed this run (shared by every demo browser and thread). In-memory only:
+    /// each launch starts with the full demo set.
+    let closed: DemoClosedTabs
+
+    init(browser: MacDemoData.Browser, closed: DemoClosedTabs = .shared,
+         now: @escaping @Sendable () -> Date = { Date() }) {
         self.browser = browser
+        self.closed = closed
         self.now = now
     }
 
@@ -22,7 +28,9 @@ struct DemoBrowserBackend: BrowserBackend {
         currentFlowSourceAppBundleIdentifier: String?
     ) -> [BrowserSearchResult] {
         let current = now()
-        return MacDemoData.tabs.enumerated().filter { $0.element.browser == browser }.enumerated().map { position, pair in
+        let gone = closed.urls
+        return MacDemoData.tabs.enumerated()
+            .filter { $0.element.browser == browser && !gone.contains($0.element.url) }.enumerated().map { position, pair in
             let (index, tab) = pair
             return BrowserSearchResult(
                 title: tab.title, url: tab.url, browserName: appName, type: .tab,
@@ -65,6 +73,12 @@ struct DemoBrowserBackend: BrowserBackend {
         MacDemoFavicon.png(forURL: pageURL)
     }
 
+    func closeTabWithResult(_ result: BrowserSearchResult, allowPositionalFallback: Bool) -> TabCloseResult {
+        guard MacDemoData.tabs.contains(where: { $0.browser == browser && $0.url == result.url }),
+              closed.insert(result.url) else { return .notFound }
+        return .closed
+    }
+
     func activateTab(_ result: BrowserSearchResult) {}
     func openURL(_ result: BrowserSearchResult) {}
     func deleteHistoryItem(_ result: BrowserSearchResult) {}
@@ -75,6 +89,18 @@ struct DemoBrowserBackend: BrowserBackend {
                                 timestamp: $0.visitedAt, profileName: browser == .chrome ? "Default" : nil)
         }
     }
+}
+
+/// Demo tab URLs closed this run. Thread-safe: backends run on detached tasks.
+final class DemoClosedTabs: @unchecked Sendable {
+    static let shared = DemoClosedTabs()
+    private let lock = NSLock()
+    private var closed: Set<String> = []
+
+    var urls: Set<String> { lock.withLock { closed } }
+
+    /// True when `url` was open (not yet closed).
+    func insert(_ url: String) -> Bool { lock.withLock { closed.insert(url).inserted } }
 }
 
 /// Made-up site icon: a coloured rounded square with a white SF Symbol, 64 px PNG.

@@ -76,7 +76,9 @@ final class HighlightFeedModelTests: XCTestCase {
     func testSearchMatchesTextTitleAndTagsIgnoringCaseAndAccents() {
         XCTAssertEqual(visibleIDs(search: "quyet dinh"), ["a"])   // highlight text, accents folded
         XCTAssertEqual(visibleIDs(search: "bai viet"), ["b"])     // article title
-        XCTAssertEqual(visibleIDs(search: "WORK"), ["a"])          // nested tag segment
+        // `a` via the nested segment of `work/work`, `b` via its own `work` tag. The original
+        // expectation (["a"]) ignored the fixture's `b` tag; the matcher never excluded it.
+        XCTAssertEqual(visibleIDs(search: "WORK"), ["a", "b"])
         XCTAssertEqual(visibleIDs(search: "ai agents"), ["b"])    // words across folder tag + text
         XCTAssertEqual(visibleIDs(search: "zzz"), [])
     }

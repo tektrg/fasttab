@@ -14,7 +14,7 @@ import { Icon } from "../ui/Icon";
 // sendable. The sweep's parsed picker replaces this within one interval.
 // BeautifulUI (04) Approval Card chrome: card header with step indicator,
 // options as non-interactive preview chips, collapse-only footer.
-function PreviewBox({ p }: { p: QuestionPreview }) {
+export function PreviewBox({ p }: { p: QuestionPreview }) {
   const [expanded, setExpanded] = useState(true);
   if (!expanded) {
     return (
@@ -70,7 +70,7 @@ function PreviewBox({ p }: { p: QuestionPreview }) {
   );
 }
 
-function QuestionBox({
+export function QuestionBox({
   paneId,
   q,
   onToast,

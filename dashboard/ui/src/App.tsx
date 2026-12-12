@@ -17,6 +17,7 @@ import { filterAgents, type SearchableAgent } from "./agentMatch";
 import type { NeedsYouRow } from "./types";
 import { Icon } from "./ui/Icon";
 import { PinsProvider } from "./PinsContext";
+import { NeedsYouProvider } from "./NeedsYouContext";
 import { PinnedSection } from "./components/PinnedSection";
 
 function needsYouSearchable(n: NeedsYouRow): SearchableAgent {
@@ -104,7 +105,9 @@ export default function App() {
       <div onClick={ensureNotiPerm}>
         <ToastProvider>
           <PinsProvider serverPins={state.pins}>
-            <PhoneShell state={state} />
+            <NeedsYouProvider entries={state.computed.needsYou}>
+              <PhoneShell state={state} />
+            </NeedsYouProvider>
           </PinsProvider>
         </ToastProvider>
       </div>
@@ -113,6 +116,7 @@ export default function App() {
 
   return (
     <PinsProvider serverPins={state.pins}>
+    <NeedsYouProvider entries={state.computed.needsYou}>
     <div onClick={ensureNotiPerm}>
       <header className="indie-edge-fade-top">
         <h1>CHIEF DASHBOARD</h1>
@@ -205,6 +209,7 @@ export default function App() {
         </Notification>
       )}
     </div>
+    </NeedsYouProvider>
     </PinsProvider>
   );
 }

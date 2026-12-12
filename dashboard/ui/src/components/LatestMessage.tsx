@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Text } from "@mantine/core";
 import type { PickerQuestion, SessionLatestResponse } from "../types";
 import { fetchSessionLatest } from "../api";
@@ -27,6 +27,7 @@ export function LatestMessage({
   phone,
   messageOnly,
   quietWhenUnavailable,
+  askFallback,
 }: {
   rowId: string;
   paneId: string | null;
@@ -38,6 +39,10 @@ export function LatestMessage({
   /** Render nothing (not the reason) when there is no transcript to read —
    *  for context above a prompt card, where a reason would only be noise. */
   quietWhenUnavailable?: boolean;
+  /** The row's needs-you question (`AskCard`): shown whenever the transcript
+   *  form is not (no pane to answer into, no form in the transcript, no
+   *  transcript at all), so a waiting row never shows only its last message. */
+  askFallback?: ReactNode;
 }) {
   const [latest, setLatest] = useState<SessionLatestResponse | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -53,18 +58,23 @@ export function LatestMessage({
     setExpanded(false);
   }, [rowId]);
 
-  if (latest === null) return null;
+  // Still loading: a pane row may yet get the transcript form, anything else never.
+  if (latest === null) return paneId && !messageOnly ? null : <>{askFallback}</>;
 
   if (!latest.ok) {
-    if (quietWhenUnavailable) return null;
+    if (quietWhenUnavailable) return <>{askFallback}</>;
     return (
-      <Block phone={phone} className="latest-message">
-        <Text size="xs" c="dimmed">
-          {latest.error || "no transcript to show"}
-        </Text>
-      </Block>
+      <>
+        <Block phone={phone} className="latest-message">
+          <Text size="xs" c="dimmed">
+            {latest.error || "no transcript to show"}
+          </Text>
+        </Block>
+        {askFallback}
+      </>
     );
   }
+  const showForm = !messageOnly && !!latest.pendingQuestion && !!paneId;
 
   return (
     <>
@@ -87,7 +97,8 @@ export function LatestMessage({
           )}
         </Block>
       )}
-      {!messageOnly && latest.pendingQuestion && paneId && (
+      {!showForm && askFallback}
+      {showForm && paneId && latest.pendingQuestion && (
         <FormCard
           paneId={paneId}
           form={latest.pendingQuestion}

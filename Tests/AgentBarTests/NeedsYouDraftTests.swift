@@ -98,7 +98,8 @@ struct NeedsYouDraftTests {
         let payload = try JSONDecoder().decode(DashboardPayload.self, from: Data(json.utf8))
         let agent = try #require(LiveAgentMapper.map(agents: payload.agents, needsYou: payload.needsYou, board: .empty).first)
         #expect(agent.screenDraft == nil)
-        #expect(!RowButtons.available(for: agent).contains(where: \.answersDraft))
+        let offersDraft = RowButtons.available(for: agent).contains { $0.answersDraft }
+        #expect(!offersDraft)
     }
 
     // MARK: - Requests
@@ -106,7 +107,8 @@ struct NeedsYouDraftTests {
     @Test func submitSendsTheExactBody() throws {
         let agent = try typingAgent()
         var card = DraftCard(agentID: agent.id, rowId: try #require(agent.rowId), draft: try #require(agent.screenDraft))
-        let request = try #require(card.begin(.submit))
+        let begun = card.begin(.submit)
+        let request = try #require(begun)
         #expect(try body(request) == expectedBody("submit"))
         #expect(card.phase == .sending(.submit))
     }
@@ -116,7 +118,8 @@ struct NeedsYouDraftTests {
         var card = DraftCard(agentID: agent.id, rowId: try #require(agent.rowId), draft: try #require(agent.screenDraft))
         #expect(card.editedText == Self.draftText)   // the box starts with the draft
         card.edit("edited text\nsecond line")
-        let request = try #require(card.begin(.replace))
+        let begun = card.begin(.replace)
+        let request = try #require(begun)
         #expect(try body(request) == expectedBody("replace"))
     }
 
@@ -127,7 +130,9 @@ struct NeedsYouDraftTests {
         #expect(request.httpMethod == "POST")
         #expect(request.url?.path == "/api/session/draft")
         #expect(request.value(forHTTPHeaderField: DashboardEndpoint.clientHeaderName) == DashboardEndpoint.clientHeaderValue)
-        let sent = try #require(try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: String])
+        let httpBody = try #require(request.httpBody)
+        let decoded = try JSONSerialization.jsonObject(with: httpBody) as? [String: String]
+        let sent = try #require(decoded)
         #expect(sent == (try expectedBody("submit")))
     }
 
@@ -135,7 +140,8 @@ struct NeedsYouDraftTests {
         var card = DraftCard(agentID: "a", rowId: "r", draft: ScreenDraft(text: "x"))
         card.edit("  \n ")
         #expect(!card.canReplace)
-        #expect(card.begin(.replace) == nil)
+        let press1 = card.begin(.replace)
+        #expect(press1 == nil)
         #expect(card.phase == .idle)
     }
 
@@ -143,9 +149,12 @@ struct NeedsYouDraftTests {
 
     @Test func secondPressWhileSendingIsIgnored() {
         var card = DraftCard(agentID: "a", rowId: "r", draft: ScreenDraft(text: "x"))
-        #expect(card.begin(.submit) != nil)
-        #expect(card.begin(.submit) == nil)
-        #expect(card.begin(.replace) == nil)
+        let press2 = card.begin(.submit)
+        #expect(press2 != nil)
+        let press3 = card.begin(.submit)
+        #expect(press3 == nil)
+        let press4 = card.begin(.replace)
+        #expect(press4 == nil)
         card.edit("changed")   // no edits while sending
         #expect(card.editedText == "x")
     }
@@ -166,7 +175,8 @@ struct NeedsYouDraftTests {
         _ = card.begin(.submit)
         card.finish(.sent(reason: "submitted"))
         #expect(card.phase == .sent)
-        #expect(card.begin(.submit) == nil)
+        let press5 = card.begin(.submit)
+        #expect(press5 == nil)
     }
 
     @Test func liveDraftIsFollowedOnlyWhileUntouched() {

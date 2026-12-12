@@ -230,6 +230,17 @@ public enum DS {
         public static let articleCard: CGFloat = IndieTokens.Radius.xl
     }
 
+    /// Shuffle deck. Shared look: each card has a header (site, source, action button), a bold title
+    /// and an inset picture, with the next cards peeking out above it (reference frames:
+    /// `.claude/screens/shuffle-ref`). 1.0.0: full-bleed picture cards stacked below.
+    public enum Shuffle {
+        public static let headerCards = IndieLook.isOn
+        /// Round action button in a card header.
+        public static let actionButton: CGFloat = 34
+        /// Site icon / avatar in a card header.
+        public static let avatar: CGFloat = 32
+    }
+
     // MARK: - Type
 
     /// Dynamic Type text styles only, so every string scales with the user's text size.
@@ -302,6 +313,10 @@ public enum DS {
         public static let toastDuration: Duration = .seconds(2.5)
         /// Toasts that ask the user to act elsewhere ("confirm on your Mac").
         public static let toastLongDuration: Duration = .seconds(3.5)
+        /// IndieMotion's settle beat (`MotionStyle.settleEase`, a bouncy spring) as a SwiftUI animation:
+        /// a card landing in the Shuffle stack. Reduce Motion: `settleReduced`.
+        public static let settle = Animation.bouncy(duration: 0.42, extraBounce: 0.08)
+        public static let settleReduced = Animation.easeOut(duration: 0.2)
     }
 }
 

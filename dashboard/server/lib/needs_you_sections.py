@@ -67,6 +67,70 @@ def entry_answer_mode(entry, reason):
     return "terminal"
 
 
+#: `ask.kind`: what the entry waits on, so a client can always render it.
+ASK_KINDS = ("feed-broken", "hook-question", "hook-permission", "picker", "preview",
+             "permission", "plan", "wrap-up", "transcript-question", "login", "waiting")
+
+
+def _opt(label, description=""):
+    return {"label": str(label or ""), "description": str(description or "")}
+
+
+def entry_ask(entry, answer_mode):
+    """The one renderable summary of what an entry waits on:
+    {kind, title, text, context, options:[{label, description}], multi, more, answerMode}.
+    `text` is never empty (falls back to the entry's detail line); `options` is
+    [] when the prompt has none a client can show; `more` = further questions
+    queued behind this one. Interactive cards still use the raw fields
+    (hookRequest / question / wrapUpQuestion); this is what every client shows
+    when it has no richer card, so a waiting row never opens on an empty detail."""
+    ask = {"kind": "waiting", "title": "", "text": "", "context": "", "options": [],
+           "multi": False, "more": 0, "answerMode": answer_mode}
+    hook = entry.get("hookRequest")
+    perm = entry.get("permission")
+    if entry.get("kind") == "feed-broken":
+        ask["kind"] = "feed-broken"
+    elif hook and hook.get("kind") == "question":
+        qs = hook.get("questions") or []
+        first = qs[0] if qs else {}
+        ask.update(kind="hook-question", title=first.get("header") or "", text=first.get("question") or "",
+                   options=[_opt(o.get("label"), o.get("description")) for o in first.get("options") or []],
+                   multi=bool(first.get("multiSelect")), more=max(0, len(qs) - 1))
+    elif hook:
+        p = hook.get("permission") or {}
+        ask.update(kind="hook-permission", title=p.get("title") or "", text=p.get("detail") or "",
+                   options=[_opt(o.get("label")) for o in p.get("suggestions") or []])
+    elif entry.get("wrapUpQuestion"):
+        w = entry["wrapUpQuestion"]
+        ask.update(kind="wrap-up", text=w.get("ask") or "", context=w.get("recap") or "",
+                   options=[_opt(a.get("label")) for a in w.get("actions") or []])
+    elif entry.get("question"):
+        q = entry["question"]
+        ask.update(kind="picker", title=q.get("title") or "", text=q.get("question") or "",
+                   context=q.get("context") or "", multi=bool(q.get("multi")),
+                   options=[_opt(o.get("label"), o.get("desc")) for o in q.get("options") or [] if not o.get("other")])
+    elif entry.get("questionPreview"):
+        q = entry["questionPreview"]
+        ask.update(kind="preview", title=q.get("title") or "", text=q.get("question") or "",
+                   multi=bool(q.get("multi")),
+                   options=[_opt(o.get("label"), o.get("description")) for o in q.get("options") or []])
+    elif entry.get("transcriptQuestion"):
+        t = entry["transcriptQuestion"]
+        ask.update(kind="transcript-question", title=t.get("header") or "", text=t.get("question") or "",
+                   more=max(0, int(t.get("questionCount") or 1) - 1))
+    elif perm:
+        ask.update(kind="plan" if perm.get("kind") == "plan" else "permission",
+                   title=perm.get("title") or "", text=perm.get("detail") or perm.get("title") or "",
+                   options=[_opt(o.get("label")) for o in perm.get("options") or []])
+    elif entry.get("waitReason") == "login":
+        ask["kind"] = "login"
+    elif entry.get("waitReason") == "approval":
+        ask["kind"] = "permission"
+    if not ask["text"].strip():
+        ask["text"] = entry.get("detail") or entry.get("label") or "waiting for you"
+    return ask
+
+
 def _is_working(agent):
     return agent.get("hookState") == "working" or agent.get("screenState") == "ACTIVE"
 
@@ -180,6 +244,7 @@ def annotate(agents, needs_you, sleeping, parked_keys, now, stale_machines=()):
         reason = entry_reason(e)
         e["reason"] = reason
         e["answerMode"] = entry_answer_mode(e, reason)
+        e["ask"] = entry_ask(e, e["answerMode"])
         e.setdefault("rowId", None)
         e.setdefault("pinKey", None)
         e.setdefault("asleep", False)

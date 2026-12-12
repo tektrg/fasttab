@@ -156,6 +156,9 @@ struct RandomLinksView: View {
     @State private var toast: String?
     @State private var expandingItemID: String?
     @State private var isExpanding = false
+    /// The top card's horizontal drag; the cards behind rise with it (header-card look).
+    @State private var topDragWidth: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let maxDeckSize = 40
     private static let visibleCardCount = 3
@@ -247,7 +250,53 @@ struct RandomLinksView: View {
         }
     }
 
+    @ViewBuilder
     private var deckStack: some View {
+        if DS.Shuffle.headerCards { headerCardStack } else { legacyDeckStack }
+    }
+
+    /// Shared look: the cards behind peek out above the top card and rise as it is dragged away.
+    private var headerCardStack: some View {
+        GeometryReader { geometry in
+            let peekRoom = ShuffleStackLayout.peekStep * CGFloat(Self.visibleCardCount - 1)
+            let cardSize = CGSize(width: geometry.size.width,
+                                  height: min(geometry.size.height - peekRoom, geometry.size.width * 1.7))
+            let progress = ShuffleSwipe.progress(dragWidth: topDragWidth)
+            ZStack(alignment: .top) {
+                ForEach(Array(deck.cards.prefix(Self.visibleCardCount).enumerated()).reversed(), id: \.element.id) { index, item in
+                    let isTarget = expandingItemID == item.id
+                    let isTop = index == 0
+                    let pose = ShuffleStackLayout.pose(depth: index, dragProgress: progress)
+                    card(item, isTop: isTop, cardSize: cardSize, isExpanding: isTarget && isExpanding, dim: pose.dim)
+                        .scaleEffect(pose.scale, anchor: .top)
+                        .offset(y: peekRoom + pose.yOffset)
+                        .opacity(isExpanding && !isTarget ? 0 : 1)
+                        .zIndex(isTarget ? 999 : Double(Self.visibleCardCount - index))
+                        .allowsHitTesting(isTop && !isExpanding)
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
+            .animation(reduceMotion ? DS.Motion.settleReduced : DS.Motion.settle, value: deck.cards.first?.id)
+        }
+    }
+
+    private func card(_ item: RandomCardItem, isTop: Bool, cardSize: CGSize, isExpanding: Bool, dim: Double = 0) -> some View {
+        RandomCardView(
+            item: item,
+            isReadAgain: savedStore.isReadAgain(item.url),
+            offersDontSurface: source.offersDontSurface,
+            isTop: isTop,
+            cardSize: cardSize,
+            isExpanding: isExpanding,
+            dim: dim,
+            onTap: { animateCardOpen(item) },
+            onDecision: { decision in handle(decision, for: item) },
+            onMenuAction: { action in handleMenuAction(action, for: item) },
+            onDrag: { width in if isTop { topDragWidth = width } }
+        )
+    }
+
+    private var legacyDeckStack: some View {
         GeometryReader { geometry in
             let cardSize = Self.cardSize(fitting: geometry.size)
             let deckWidth = geometry.size.width
@@ -264,23 +313,7 @@ struct RandomLinksView: View {
                         ? (isTarget ? 1.0 : 0.0)
                         : 1.0
 
-                    RandomCardView(
-                        item: item,
-                        isReadAgain: savedStore.isReadAgain(item.url),
-                        offersDontSurface: source.offersDontSurface,
-                        isTop: isTop,
-                        cardSize: cardSize,
-                        isExpanding: isTarget && isExpanding,
-                        onTap: {
-                            animateCardOpen(item)
-                        },
-                        onDecision: { decision in
-                            handle(decision, for: item)
-                        },
-                        onMenuAction: { action in
-                            handleMenuAction(action, for: item)
-                        }
-                    )
+                    card(item, isTop: isTop, cardSize: cardSize, isExpanding: isTarget && isExpanding)
                     .scaleEffect(scaleTarget)
                     .offset(y: yTarget)
                     .opacity(opacityTarget)
@@ -295,6 +328,11 @@ struct RandomLinksView: View {
     private func animateCardOpen(_ item: RandomCardItem) {
         guard !isExpanding else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        // Reduce Motion: no grow-into-the-reader morph, the reader just opens.
+        if reduceMotion {
+            readerItem = readerNavigationItem(for: item)
+            return
+        }
         expandingItemID = item.id
         withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) {
             isExpanding = true
@@ -378,6 +416,7 @@ struct RandomLinksView: View {
     }
 
     private func handle(_ decision: RandomCardDecision, for item: RandomCardItem) {
+        topDragWidth = 0
         // The tip is Home's; a Highlights swipe must not retire it unseen.
         if source.showsSwipeTip { shuffleSwipeTip.invalidate(reason: .actionPerformed) }
         switch decision {
@@ -619,17 +658,168 @@ private struct RandomCardView: View {
     let isTop: Bool
     let cardSize: CGSize
     let isExpanding: Bool
+    /// Header-card look: how far a card behind the top one fades into the canvas.
+    var dim: Double = 0
     let onTap: () -> Void
     let onDecision: (RandomCardDecision) -> Void
     let onMenuAction: (RandomCardMenuAction) -> Void
+    /// The top card's horizontal drag, so the cards behind can rise with it.
+    var onDrag: (CGFloat) -> Void = { _ in }
 
     @State private var dragOffset: CGSize = .zero
+    @State private var exitOpacity: Double = 1
     @State private var preview: LinkPreview?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let swipeThreshold: CGFloat = 120
     private static let stampFadeDistance: CGFloat = 80
 
     var body: some View {
+        face
+            .overlay {
+                if !isExpanding { stampOverlay }
+            }
+            .opacity(exitOpacity)
+            .rotationEffect(.degrees((isTop && !isExpanding) ? ShuffleSwipe.tiltDegrees(dragWidth: dragOffset.width, reduceMotion: reduceMotion) : 0))
+            .offset((isTop && !isExpanding) ? dragOffset : .zero)
+            .gesture((isTop && !isExpanding) ? dragGesture : nil)
+            .contextMenu {
+                if isTop && !isExpanding {
+                    menuContent
+                }
+            }
+            #if DEBUG
+            .onAppear {
+                // App Store screenshots: the `swipe` screen freezes the top card mid-swipe.
+                if isTop, AppStoreDemo.isEnabled, AppStoreDemo.screen == .swipe { dragOffset = AppStoreDemo.swipeOffset }
+            }
+            #endif
+            .task(id: item.id) {
+                guard !isHighlight else { return }
+                preview = await LinkPreviewLoader.shared.preview(for: item.url)
+            }
+    }
+
+    @ViewBuilder
+    private var face: some View {
+        if DS.Shuffle.headerCards { headerFace } else { legacyFace }
+    }
+
+    // MARK: Header-card look
+
+    private var cardShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: isExpanding ? 0 : DS.Radius.xl, style: .continuous)
+    }
+
+    /// Header (site, source, action button) · bold title · inset picture with a recap line.
+    private var headerFace: some View {
+        VStack(alignment: .leading, spacing: DS.Space.md) {
+            HStack(spacing: DS.Space.sm) {
+                headerAvatar
+                VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                    Text(headerName)
+                        .font(DS.Font.cardTitle)
+                        .foregroundStyle(DS.Style.primary)
+                        .lineLimit(1)
+                    Text(isReadAgain ? ReadAgainLabel.badge : item.source.badgeText)
+                        .font(DS.Font.meta)
+                        .foregroundStyle(DS.Style.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: DS.Space.sm)
+                actionButton
+            }
+            Text(item.title)
+                .font(DS.Font.sectionTitle)
+                .foregroundStyle(DS.Style.primary)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            insetPicture
+        }
+        .padding(DS.Space.md)
+        .frame(width: cardSize.width, height: cardSize.height, alignment: .topLeading)
+        .background(DS.Palette.surface, in: cardShape)
+        .overlay(cardShape.strokeBorder(DS.Palette.hairline))
+        .overlay(cardShape.fill(DS.Palette.canvasTop.opacity(dim)).allowsHitTesting(false))
+        .clipShape(cardShape)
+        .dsShadow(.floating)
+    }
+
+    private var headerName: String {
+        if let name = preview?.authorName, !name.isEmpty { return name }
+        return item.url.host ?? item.url.absoluteString
+    }
+
+    @ViewBuilder
+    private var headerAvatar: some View {
+        Group {
+            if isHighlight {
+                Image(systemName: "highlighter")
+                    .font(.system(size: DS.IconSize.row))
+                    .foregroundStyle(DS.Tint.action)
+            } else if let preview, preview.avatar != nil {
+                LinkCardAvatarView(preview: preview, diameter: DS.Shuffle.avatar)
+            } else {
+                FaviconView(url: item.url.absoluteString, fallbackSystemName: "link")
+            }
+        }
+        .frame(width: DS.Shuffle.avatar, height: DS.Shuffle.avatar)
+        .background(DS.Palette.surfaceMuted, in: Circle())
+        .clipShape(Circle())
+    }
+
+    /// The right-swipe action as a button: open (highlight, saved link), else move or save.
+    private var actionButton: some View {
+        let opens = item.source.opensOnSwipeRight
+        return Button {
+            animateOff(.moveTo)
+        } label: {
+            Image(systemName: opens ? "arrow.up.right" : "plus")
+                .font(DS.Font.control)
+                .foregroundStyle(DS.Palette.toastText)
+                .frame(width: DS.Shuffle.actionButton, height: DS.Shuffle.actionButton)
+                .background(DS.Palette.toastBackground, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(opens ? "Open" : (item.source.isWritableBookmark ? "Move to folder" : "Save to folder"))
+    }
+
+    private var recapText: String? {
+        if isHighlight { return nil }
+        if let snippet = preview?.snippetText, !snippet.isEmpty, preview?.image != nil { return snippet }
+        if let subtitle = preview?.siteSubtitle, !subtitle.isEmpty { return subtitle }
+        return nil
+    }
+
+    private var insetPicture: some View {
+        ZStack(alignment: .bottomLeading) {
+            if case .highlight(let highlight) = item.source {
+                DS.Palette.deckTop
+                highlightQuote(highlight)
+            } else {
+                LinkThumbnailContent(preview: preview, isLoading: preview == nil, domain: item.url.host ?? "")
+            }
+            if let recapText {
+                LinearGradient(colors: [.clear, DS.Palette.imageScrimStrong], startPoint: .center, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: DS.Space.xs) {
+                    Label(item.url.host ?? "", systemImage: "text.alignleft")
+                        .font(DS.Font.meta)
+                        .foregroundStyle(DS.Palette.onImage.opacity(0.8))
+                    Text(recapText)
+                        .font(DS.Font.articleSummary)
+                        .foregroundStyle(DS.Palette.onImage)
+                        .lineLimit(3)
+                }
+                .padding(DS.Space.lg)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+    }
+
+    // MARK: 1.0.0 look
+
+    private var legacyFace: some View {
         ZStack(alignment: .bottomLeading) {
             RoundedRectangle(cornerRadius: isExpanding ? 0 : DS.Radius.xl, style: .continuous)
                 .fill(
@@ -703,31 +893,9 @@ private struct RandomCardView: View {
             }
             .padding(DS.Space.xl)
             .opacity(isExpanding ? 0 : 1)
-
-            if !isExpanding {
-                stampOverlay
-            }
         }
         .frame(width: cardSize.width, height: cardSize.height)
         .clipShape(RoundedRectangle(cornerRadius: isExpanding ? 0 : DS.Radius.xl, style: .continuous))
-        .rotationEffect(.degrees((isTop && !isExpanding) ? Double(dragOffset.width / 20) : 0))
-        .offset((isTop && !isExpanding) ? dragOffset : .zero)
-        .gesture((isTop && !isExpanding) ? dragGesture : nil)
-        .contextMenu {
-            if isTop && !isExpanding {
-                menuContent
-            }
-        }
-        #if DEBUG
-        .onAppear {
-            // App Store screenshots: the `swipe` screen freezes the top card mid-swipe.
-            if isTop, AppStoreDemo.isEnabled, AppStoreDemo.screen == .swipe { dragOffset = AppStoreDemo.swipeOffset }
-        }
-        #endif
-        .task(id: item.id) {
-            guard !isHighlight else { return }
-            preview = await LinkPreviewLoader.shared.preview(for: item.url)
-        }
     }
 
     /// Delete/move for a writable bookmark, close for an open tab. Empty for
@@ -850,7 +1018,8 @@ private struct RandomCardView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(DS.Space.xl)
         .padding(.top, DS.Space.xl)
-        .frame(width: cardSize.width, height: cardSize.height, alignment: .topLeading)
+        .frame(maxWidth: DS.Shuffle.headerCards ? .infinity : cardSize.width,
+               maxHeight: DS.Shuffle.headerCards ? .infinity : cardSize.height, alignment: .topLeading)
     }
 
     private var dragGesture: some Gesture {
@@ -858,40 +1027,45 @@ private struct RandomCardView: View {
             .onChanged { value in
                 guard !isExpanding else { return }
                 dragOffset = value.translation
+                onDrag(value.translation.width)
             }
             .onEnded { value in
                 guard !isExpanding else { return }
-                let totalTranslation = hypot(value.translation.width, value.translation.height)
-                if totalTranslation < 10 {
+                switch ShuffleSwipe.outcome(translation: value.translation, predictedEnd: value.predictedEndTranslation) {
+                case .tap:
                     onTap()
-                    withAnimation(.spring()) {
-                        dragOffset = .zero
-                    }
-                    return
-                }
-
-                if value.translation.width > Self.swipeThreshold {
-                    animateOff(direction: 1, decision: .moveTo)
-                } else if value.translation.width < -Self.swipeThreshold {
-                    animateOff(direction: -1, decision: .skip)
-                } else {
-                    withAnimation(.spring()) {
-                        dragOffset = .zero
-                    }
+                    snapBack()
+                case .cancel:
+                    snapBack()
+                case .commit(let decision):
+                    animateOff(decision)
                 }
             }
     }
 
-    private func animateOff(direction: CGFloat, decision: RandomCardDecision) {
+    private func snapBack() {
+        onDrag(0)
+        withAnimation(reduceMotion ? DS.Motion.settleReduced : DS.Motion.settle) {
+            dragOffset = .zero
+        }
+    }
+
+    private func animateOff(_ decision: RandomCardDecision) {
+        let exit = ShuffleSwipe.exit(decision, from: dragOffset, reduceMotion: reduceMotion)
+        // The cards behind finish rising while this one leaves.
         withAnimation(.easeOut(duration: 0.25)) {
-            dragOffset = CGSize(width: direction * 600, height: dragOffset.height)
+            onDrag(ShuffleSwipe.threshold * (decision == .skip ? -1 : 1))
+            dragOffset = exit.offset
+            exitOpacity = exit.opacity
         }
         Task {
             try? await Task.sleep(for: .milliseconds(200))
             onDecision(decision)
             if case .moveTo = decision {
+                // Move/save opens a picker and open shows the reader: the card stays in the deck.
                 try? await Task.sleep(for: .milliseconds(200))
                 dragOffset = .zero
+                exitOpacity = 1
             }
         }
     }

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { NeedsYouRow } from "../../types";
-import { PanelessPrompt } from "../HookRequestCard";
+import { AskCard } from "../AskCard";
 import { LatestMessage } from "../LatestMessage";
 import { Screen } from "../../ui/Screen";
 import { StatusBadge } from "../../ui/StatusBadge";
@@ -41,11 +41,10 @@ export function PromptSheet({
       {transcriptRowId && (
         <LatestMessage rowId={transcriptRowId} paneId={null} onToast={onToast} phone messageOnly quietWhenUnavailable />
       )}
-      {/* Not while sliding out: an answered prompt must not stay tappable. */}
-      {current && <PanelessPrompt row={row} onToast={onToast} phone />}
-      {!row.hookRequest && !row.transcriptQuestion && !row.wrapUpQuestion && (
-        <div className="phone-sheet-gate-note">Answer this in Claude on the Mac.</div>
-      )}
+      {/* Not while sliding out: an answered prompt must not stay tappable.
+          The interactive card when there is one, else the server's ask and
+          where to answer it — never an empty sheet. */}
+      {current && <AskCard entry={row} onToast={onToast} phone />}
     </Screen>
   );
 }

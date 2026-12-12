@@ -920,6 +920,16 @@
    "needsYou": [
     {
      "answerMode": null,
+     "ask": {
+      "answerMode": null,
+      "context": "",
+      "kind": "feed-broken",
+      "more": 0,
+      "multi": false,
+      "options": [],
+      "text": "timeout",
+      "title": ""
+     },
      "asleep": false,
      "detail": "timeout",
      "identity": null,
@@ -937,6 +947,16 @@
     },
     {
      "answerMode": "pane",
+     "ask": {
+      "answerMode": "pane",
+      "context": "",
+      "kind": "permission",
+      "more": 0,
+      "multi": false,
+      "options": [],
+      "text": "perm-pane detail",
+      "title": ""
+     },
      "asleep": false,
      "detail": "perm-pane detail",
      "identity": null,
@@ -960,6 +980,16 @@
     },
     {
      "answerMode": "pane",
+     "ask": {
+      "answerMode": "pane",
+      "context": "",
+      "kind": "permission",
+      "more": 0,
+      "multi": false,
+      "options": [],
+      "text": "parked-question detail",
+      "title": ""
+     },
      "asleep": false,
      "detail": "parked-question detail",
      "identity": null,
@@ -979,6 +1009,21 @@
     },
     {
      "answerMode": "pane",
+     "ask": {
+      "answerMode": "pane",
+      "context": "",
+      "kind": "picker",
+      "more": 0,
+      "multi": false,
+      "options": [
+       {
+        "description": "",
+        "label": "Yes"
+       }
+      ],
+      "text": "Still?",
+      "title": "Old"
+     },
      "asleep": false,
      "detail": "old-pane-question detail",
      "identity": null,
@@ -1009,6 +1054,25 @@
     {
      "agentSession": "s-hookq",
      "answerMode": "hook-card",
+     "ask": {
+      "answerMode": "hook-card",
+      "context": "",
+      "kind": "hook-question",
+      "more": 0,
+      "multi": false,
+      "options": [
+       {
+        "description": "",
+        "label": "A"
+       },
+       {
+        "description": "",
+        "label": "B"
+       }
+      ],
+      "text": "Which one?",
+      "title": "Pick"
+     },
      "asleep": false,
      "detail": "hook-question detail",
      "hookRequest": {
@@ -1050,6 +1114,25 @@
     {
      "agentSession": "s-asleepold",
      "answerMode": "send-message",
+     "ask": {
+      "answerMode": "send-message",
+      "context": "",
+      "kind": "wrap-up",
+      "more": 0,
+      "multi": false,
+      "options": [
+       {
+        "description": "",
+        "label": "Yes"
+       },
+       {
+        "description": "",
+        "label": "No"
+       }
+      ],
+      "text": "Old plan ok?",
+      "title": ""
+     },
      "asleep": true,
      "detail": "Old plan ok?",
      "identity": "s-asleepold",
@@ -1086,6 +1169,25 @@
     {
      "agentSession": "s-asleepq",
      "answerMode": "send-message",
+     "ask": {
+      "answerMode": "send-message",
+      "context": "",
+      "kind": "wrap-up",
+      "more": 0,
+      "multi": false,
+      "options": [
+       {
+        "description": "",
+        "label": "Yes"
+       },
+       {
+        "description": "",
+        "label": "No"
+       }
+      ],
+      "text": "Merge now?",
+      "title": ""
+     },
      "asleep": true,
      "detail": "Merge now?",
      "identity": "s-asleepq",
@@ -1122,6 +1224,25 @@
     {
      "agentSession": "s-wrap",
      "answerMode": "send-message",
+     "ask": {
+      "answerMode": "send-message",
+      "context": "",
+      "kind": "wrap-up",
+      "more": 0,
+      "multi": false,
+      "options": [
+       {
+        "description": "",
+        "label": "Yes"
+       },
+       {
+        "description": "",
+        "label": "No"
+       }
+      ],
+      "text": "Ship it?",
+      "title": ""
+     },
      "asleep": false,
      "detail": "desktop-wrapup-live detail",
      "identity": "s-wrap",
@@ -1157,6 +1278,16 @@
     },
     {
      "answerMode": "terminal",
+     "ask": {
+      "answerMode": "terminal",
+      "context": "",
+      "kind": "login",
+      "more": 0,
+      "multi": false,
+      "options": [],
+      "text": "login-pane detail",
+      "title": ""
+     },
      "asleep": false,
      "detail": "login-pane detail",
      "identity": null,

@@ -1,0 +1,535 @@
+[
+ {
+  "name": "desktop hook-held AskUserQuestion, multi-select (live POG chief shape)",
+  "entry": {
+   "permission": null,
+   "source": "claude-desktop",
+   "openUrl": "claude://code/continue?session=local_demo",
+   "machine": "local",
+   "urgency": 1,
+   "identity": null,
+   "kind": "blocked",
+   "label": "Planning chief",
+   "paneId": null,
+   "detail": "Question",
+   "sinceSec": 104684.5,
+   "agentSession": "s-hook-q",
+   "waitReason": "question",
+   "transcriptQuestion": null,
+   "wrapUpQuestion": null,
+   "hookRequest": {
+    "requestId": "hp4-demo",
+    "kind": "question",
+    "toolName": "AskUserQuestion",
+    "createdAt": 1796979692.7,
+    "sinceSec": 104684.5,
+    "questions": [
+     {
+      "question": "The review found 5 serious problems. Which should become tickets now?",
+      "header": "Friction",
+      "multiSelect": true,
+      "options": [
+       {
+        "label": "Contract check misses breach",
+        "description": "The scorecard says met when it is not."
+       },
+       {
+        "label": "Locked board owner",
+        "description": "No tool shows who holds a board."
+       }
+      ]
+     },
+     {
+      "question": "Ship the fix this week?",
+      "header": "Timing",
+      "multiSelect": false,
+      "options": [
+       {
+        "label": "Yes",
+        "description": ""
+       },
+       {
+        "label": "No",
+        "description": ""
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "ask": {
+   "kind": "hook-question",
+   "title": "Friction",
+   "text": "The review found 5 serious problems. Which should become tickets now?",
+   "context": "",
+   "options": [
+    {
+     "label": "Contract check misses breach",
+     "description": "The scorecard says met when it is not."
+    },
+    {
+     "label": "Locked board owner",
+     "description": "No tool shows who holds a board."
+    }
+   ],
+   "multi": true,
+   "more": 1,
+   "answerMode": "hook-card"
+  }
+ },
+ {
+  "name": "terminal CLI hook-held permission",
+  "entry": {
+   "permission": null,
+   "source": "claude-cli",
+   "openUrl": null,
+   "machine": "local",
+   "urgency": 1,
+   "identity": null,
+   "kind": "blocked",
+   "label": "worker",
+   "paneId": null,
+   "detail": "Claude needs your permission to use Bash",
+   "sinceSec": 30.0,
+   "agentSession": "s-hook-p",
+   "waitReason": "approval",
+   "transcriptQuestion": null,
+   "wrapUpQuestion": null,
+   "hookRequest": {
+    "requestId": "hp9-demo",
+    "kind": "permission",
+    "toolName": "Bash",
+    "createdAt": 1.0,
+    "sinceSec": 30.0,
+    "permission": {
+     "title": "Run a shell command",
+     "detail": "git push origin main",
+     "suggestions": [
+      {
+       "index": 0,
+       "label": "Always allow git push"
+      }
+     ]
+    }
+   }
+  },
+  "ask": {
+   "kind": "hook-permission",
+   "title": "Run a shell command",
+   "text": "git push origin main",
+   "context": "",
+   "options": [
+    {
+     "label": "Always allow git push",
+     "description": ""
+    }
+   ],
+   "multi": false,
+   "more": 0,
+   "answerMode": "hook-card"
+  }
+ },
+ {
+  "name": "herdr pane picker, tabbed form (live ab-test-infra shape)",
+  "entry": {
+   "kind": "question",
+   "urgency": 1,
+   "label": "trial-reminders",
+   "paneId": "w1:pNB",
+   "detail": "Ask  Wording ✔   Ended text ✔   Tap target   Submit",
+   "sinceSec": 6627.2,
+   "identity": null,
+   "machine": "local",
+   "waitReason": "question",
+   "question": {
+    "title": "Wording Ended text Tap target",
+    "question": "Should tapping the reminder open the settings directly?",
+    "multi": false,
+    "options": [
+     {
+      "index": 1,
+      "label": "Open the settings (Recommended)",
+      "desc": "Matches the spec.",
+      "checked": false,
+      "other": false
+     },
+     {
+      "index": 2,
+      "label": "Keep: open app",
+      "desc": "One extra tap.",
+      "checked": false,
+      "other": false
+     },
+     {
+      "index": 3,
+      "label": "Type something else",
+      "desc": "",
+      "checked": false,
+      "other": true
+     }
+    ],
+    "cursorIndex": 1,
+    "otherIndex": 3,
+    "hasSubmit": false,
+    "context": "Ran 1 shell command"
+   }
+  },
+  "ask": {
+   "kind": "picker",
+   "title": "Wording Ended text Tap target",
+   "text": "Should tapping the reminder open the settings directly?",
+   "context": "Ran 1 shell command",
+   "options": [
+    {
+     "label": "Open the settings (Recommended)",
+     "description": "Matches the spec."
+    },
+    {
+     "label": "Keep: open app",
+     "description": "One extra tap."
+    }
+   ],
+   "multi": false,
+   "more": 0,
+   "answerMode": "pane"
+  }
+ },
+ {
+  "name": "herdr pane picker just opened (hook preview, not yet screen-parsed)",
+  "entry": {
+   "kind": "question",
+   "urgency": 1,
+   "label": "worker",
+   "paneId": "w2:p1",
+   "sinceSec": 2.0,
+   "identity": null,
+   "machine": "local",
+   "waitReason": "question",
+   "detail": "Release: Which branch? [1. main · 2. release] (options loading — answerable picker lands at next sweep)",
+   "questionPreview": {
+    "title": "Release",
+    "question": "Which branch?",
+    "multi": false,
+    "options": [
+     {
+      "index": 1,
+      "label": "main"
+     },
+     {
+      "index": 2,
+      "label": "release",
+      "description": "the RC"
+     }
+    ]
+   }
+  },
+  "ask": {
+   "kind": "preview",
+   "title": "Release",
+   "text": "Which branch?",
+   "context": "",
+   "options": [
+    {
+     "label": "main",
+     "description": ""
+    },
+    {
+     "label": "release",
+     "description": "the RC"
+    }
+   ],
+   "multi": false,
+   "more": 0,
+   "answerMode": "pane"
+  }
+ },
+ {
+  "name": "herdr pane permission box (parsed)",
+  "entry": {
+   "kind": "blocked",
+   "urgency": 1,
+   "label": "worker",
+   "paneId": "w3:p1",
+   "sinceSec": 12.0,
+   "identity": null,
+   "machine": "air-m1",
+   "waitReason": "approval",
+   "detail": "Do you want to proceed?",
+   "permission": {
+    "tool": "Bash",
+    "detail": "rm -r build",
+    "title": "Do you want to proceed?",
+    "options": [
+     {
+      "index": 1,
+      "label": "Yes"
+     },
+     {
+      "index": 2,
+      "label": "No, and tell Claude what to do differently"
+     }
+    ],
+    "cursorIndex": 1
+   }
+  },
+  "ask": {
+   "kind": "permission",
+   "title": "Do you want to proceed?",
+   "text": "rm -r build",
+   "context": "",
+   "options": [
+    {
+     "label": "Yes",
+     "description": ""
+    },
+    {
+     "label": "No, and tell Claude what to do differently",
+     "description": ""
+    }
+   ],
+   "multi": false,
+   "more": 0,
+   "answerMode": "pane"
+  }
+ },
+ {
+  "name": "herdr pane plan approval box",
+  "entry": {
+   "kind": "blocked",
+   "urgency": 1,
+   "label": "planner",
+   "paneId": "w3:p2",
+   "sinceSec": 40.0,
+   "identity": null,
+   "machine": "local",
+   "waitReason": "approval",
+   "detail": "Would you like to proceed?",
+   "permission": {
+    "tool": "ExitPlanMode",
+    "detail": null,
+    "title": "Would you like to proceed?",
+    "kind": "plan",
+    "planPath": "~/.claude/plans/demo.md",
+    "options": [
+     {
+      "index": 1,
+      "label": "Yes, and auto-accept edits"
+     },
+     {
+      "index": 2,
+      "label": "No, keep planning"
+     }
+    ],
+    "cursorIndex": 1
+   }
+  },
+  "ask": {
+   "kind": "plan",
+   "title": "Would you like to proceed?",
+   "text": "Would you like to proceed?",
+   "context": "",
+   "options": [
+    {
+     "label": "Yes, and auto-accept edits",
+     "description": ""
+    },
+    {
+     "label": "No, keep planning",
+     "description": ""
+    }
+   ],
+   "multi": false,
+   "more": 0,
+   "answerMode": "pane"
+  }
+ },
+ {
+  "name": "herdr pane blocked, screen could not be parsed (fail-open)",
+  "entry": {
+   "kind": "blocked",
+   "urgency": 1,
+   "label": "worker",
+   "paneId": "w4:p1",
+   "sinceSec": 9.0,
+   "identity": null,
+   "machine": "local",
+   "waitReason": "approval",
+   "permission": null,
+   "detail": "Claude needs your permission to use Bash (unconfirmed — its screen could not be read)"
+  },
+  "ask": {
+   "kind": "permission",
+   "title": "",
+   "text": "Claude needs your permission to use Bash (unconfirmed — its screen could not be read)",
+   "context": "",
+   "options": [],
+   "multi": false,
+   "more": 0,
+   "answerMode": "pane"
+  }
+ },
+ {
+  "name": "herdr pane logged out",
+  "entry": {
+   "kind": "blocked",
+   "urgency": 1,
+   "label": "worker",
+   "paneId": "w5:p1",
+   "sinceSec": 300.0,
+   "identity": null,
+   "machine": "local",
+   "waitReason": "login",
+   "permission": null,
+   "detail": "not logged in — run /login in this pane"
+  },
+  "ask": {
+   "kind": "login",
+   "title": "",
+   "text": "not logged in — run /login in this pane",
+   "context": "",
+   "options": [],
+   "multi": false,
+   "more": 0,
+   "answerMode": "terminal"
+  }
+ },
+ {
+  "name": "desktop question read from the transcript only (no hook held)",
+  "entry": {
+   "permission": null,
+   "source": "claude-desktop",
+   "openUrl": "claude://code/continue?session=local_demo",
+   "machine": "local",
+   "urgency": 1,
+   "identity": null,
+   "kind": "blocked",
+   "label": "Desk worker",
+   "paneId": null,
+   "detail": "Question",
+   "sinceSec": 50.0,
+   "agentSession": "s-tq",
+   "waitReason": "question",
+   "hookRequest": null,
+   "wrapUpQuestion": null,
+   "transcriptQuestion": {
+    "header": "Scope",
+    "question": "Include the iPad layout too?",
+    "questionCount": 3
+   }
+  },
+  "ask": {
+   "kind": "transcript-question",
+   "title": "Scope",
+   "text": "Include the iPad layout too?",
+   "context": "",
+   "options": [],
+   "multi": false,
+   "more": 2,
+   "answerMode": "open-in-claude"
+  }
+ },
+ {
+  "name": "desktop waiting, nothing readable (plain status)",
+  "entry": {
+   "permission": null,
+   "source": "claude-desktop",
+   "openUrl": "claude://code/continue?session=local_demo",
+   "machine": "local",
+   "urgency": 1,
+   "identity": null,
+   "kind": "blocked",
+   "label": "Desk worker 2",
+   "paneId": null,
+   "detail": "Claude is waiting for your input",
+   "sinceSec": 70.0,
+   "agentSession": "s-plain",
+   "waitReason": null,
+   "hookRequest": null,
+   "transcriptQuestion": null,
+   "wrapUpQuestion": null
+  },
+  "ask": {
+   "kind": "waiting",
+   "title": "",
+   "text": "Claude is waiting for your input",
+   "context": "",
+   "options": [],
+   "multi": false,
+   "more": 0,
+   "answerMode": "open-in-claude"
+  }
+ },
+ {
+  "name": "live desktop turn ended on a question (wrap-up box)",
+  "entry": {
+   "permission": null,
+   "source": "claude-desktop",
+   "openUrl": "claude://code/continue?session=local_demo",
+   "machine": "local",
+   "urgency": 1,
+   "identity": null,
+   "kind": "blocked",
+   "label": "Disk cleanup",
+   "paneId": null,
+   "detail": "Shut down the simulator to stop the swap growth?",
+   "sinceSec": 155529.5,
+   "agentSession": "s-wrap",
+   "waitReason": "question",
+   "wrapUpQuestion": {
+    "ask": "Shut down the simulator to stop the swap growth?",
+    "recap": "Swap is now 19 GB. Nothing is deleted or stopped yet.",
+    "actions": [
+     {
+      "label": "Yes, shut it down",
+      "message": "Yes, shut it down"
+     },
+     {
+      "label": "Leave it",
+      "message": "Leave it running"
+     }
+    ]
+   }
+  },
+  "ask": {
+   "kind": "wrap-up",
+   "title": "",
+   "text": "Shut down the simulator to stop the swap growth?",
+   "context": "Swap is now 19 GB. Nothing is deleted or stopped yet.",
+   "options": [
+    {
+     "label": "Yes, shut it down",
+     "description": ""
+    },
+    {
+     "label": "Leave it",
+     "description": ""
+    }
+   ],
+   "multi": false,
+   "more": 0,
+   "answerMode": "send-message"
+  }
+ },
+ {
+  "name": "feed broken",
+  "entry": {
+   "kind": "feed-broken",
+   "urgency": 0,
+   "label": "paneTick feed",
+   "paneId": null,
+   "detail": "no .pane-tick-cache.json yet",
+   "sinceSec": null,
+   "identity": null
+  },
+  "ask": {
+   "kind": "feed-broken",
+   "title": "",
+   "text": "no .pane-tick-cache.json yet",
+   "context": "",
+   "options": [],
+   "multi": false,
+   "more": 0,
+   "answerMode": null
+  }
+ }
+]

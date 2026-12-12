@@ -197,6 +197,26 @@ export interface NeedsYouRow {
   rowId?: string | null;
   pinKey?: string | null;
   asleep?: boolean;
+  /** What it waits on, always renderable (needs_you_sections.entry_ask).
+   *  Absent on older servers. */
+  ask?: NeedsYouAsk;
+}
+
+export type NeedsYouAskKind =
+  | "feed-broken" | "hook-question" | "hook-permission" | "picker" | "preview"
+  | "permission" | "plan" | "wrap-up" | "transcript-question" | "login" | "waiting";
+
+/** Server-built summary of a needs-you entry: `text` is never empty, `options`
+ *  is [] when the prompt has none to show, `more` = questions queued behind it. */
+export interface NeedsYouAsk {
+  kind: NeedsYouAskKind;
+  title: string;
+  text: string;
+  context: string;
+  options: { label: string; description: string }[];
+  multi: boolean;
+  more: number;
+  answerMode: AnswerMode | null;
 }
 
 // Mirrors server/lib/hook_permission_summary.py build_hook_request_view.

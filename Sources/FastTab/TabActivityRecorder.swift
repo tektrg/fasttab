@@ -44,11 +44,7 @@ final class TabActivityRecorder {
     nonisolated private static let pruneInterval: TimeInterval = 24 * 60 * 60
 
     nonisolated static var defaultLogURL: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        return appSupport
-            .appendingPathComponent(FastTabAppIdentity.bundleIdentifier, isDirectory: true)
-            .appendingPathComponent("metrics.jsonl")
+        MacDemoMode.supportDirectory.appendingPathComponent("metrics.jsonl")
     }
 
     let eventLog: FileMetricEventLog

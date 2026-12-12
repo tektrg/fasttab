@@ -165,9 +165,8 @@ final class SyncService: NSObject, ObservableObject {
         self.container = CKContainer(identifier: SyncConstants.containerIdentifier)
         self.database = container.privateCloudDatabase
 
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        let fastTabDir = appSupport.appendingPathComponent(FastTabAppIdentity.bundleIdentifier, isDirectory: true)
+        // Demo mode: the throwaway demo folder (`MacDemoMode`).
+        let fastTabDir = MacDemoMode.supportDirectory
         try? FileManager.default.createDirectory(at: fastTabDir, withIntermediateDirectories: true)
         self.fastTabSupportDirectory = fastTabDir
         self.stateFileURL = fastTabDir.appendingPathComponent("sync_state.dat")
@@ -186,7 +185,8 @@ final class SyncService: NSObject, ObservableObject {
     }
 
     func start() {
-        guard !isInitialized else { return }
+        // Demo mode never syncs: demo tabs must not reach the owner's iPhone or iCloud.
+        guard !isInitialized, !MacDemoMode.isEnabled else { return }
         isInitialized = true
 
         setupSyncEngine()

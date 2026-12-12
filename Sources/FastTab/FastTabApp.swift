@@ -612,6 +612,11 @@ struct FastTabApp: App {
     /// this mirror in sync with the persisted preference by hand.
     @State private var menuBarIconInserted: Bool = true
 
+    init() {
+        // Before any store loads: demo mode swaps in made-up data (`MacDemoMode`).
+        MacDemoMode.prepare()
+    }
+
     var body: some Scene {
         Settings {
             SettingsView()

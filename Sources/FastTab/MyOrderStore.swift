@@ -6,7 +6,8 @@ import IndieCommandBar
 
 @MainActor
 final class MyOrderStore: ObservableObject {
-    static let shared = MyOrderStore()
+    /// Demo mode: a throwaway settings domain, so real tab order never shows (`MacDemoMode`).
+    static let shared = MyOrderStore(defaults: MacDemoMode.browsingDefaults)
 
     static let slotsKey = "FastTab.myOrder.slots.v1"
     static let pendingClosesKey = "FastTab.myOrder.pendingCloses.v1"

@@ -23,8 +23,10 @@ struct MacReaderArticle: Codable, Equatable, Sendable {
 struct MacReaderArticleCache: Sendable {
     let disk: ArticleCache
 
-    static var defaultDirectory: URL {
-        FastTabAppIdentity.supportDirectory
+    static var defaultDirectory: URL { directory(in: MacDemoMode.supportDirectory) }
+
+    static func directory(in supportDirectory: URL) -> URL {
+        supportDirectory
             .appendingPathComponent("ReaderArticleCache", isDirectory: true)
     }
 

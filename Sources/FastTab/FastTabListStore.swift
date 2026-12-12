@@ -31,8 +31,11 @@ final class FastTabListStore: ObservableObject {
     }
 
     /// `~/Library/Application Support/<bundle id>/FastTabList/list.json`.
-    nonisolated static var defaultFileURL: URL {
-        FastTabAppIdentity.supportDirectory
+    /// In demo mode, the throwaway demo folder's list (`MacDemoMode`).
+    nonisolated static var defaultFileURL: URL { fileURL(in: MacDemoMode.supportDirectory) }
+
+    nonisolated static func fileURL(in supportDirectory: URL) -> URL {
+        supportDirectory
             .appendingPathComponent("FastTabList", isDirectory: true)
             .appendingPathComponent("list.json")
     }

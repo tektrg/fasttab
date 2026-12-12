@@ -131,21 +131,26 @@ class BrowserTabService: ObservableObject {
         let enabled = SourceSelectionStore.shared.enabled
         var backends: [any BrowserBackend] = []
 
-        for spec in ChromiumBrowserSpec.all where enabled.contains(spec.source) && Self.isInstalled(bundleIdentifier: spec.bundleIdentifier) {
-            let chromium = ChromiumBackend(
-                appName: spec.appName,
-                bundleIdentifier: spec.bundleIdentifier,
-                supportDirectory: spec.supportDirectory
-            )
-            // Enrichment decorator: serves tabs from the extension when the
-            // beta is on and connected; otherwise byte-identical to ChromiumBackend.
-            backends.append(ExtensionBackedBackend(inner: chromium, bridge: ExtensionBridge.shared))
-        }
-        if enabled.contains(.safari), Self.isSafariInstalled() {
-            backends.append(SafariBackend())
-        }
-        if enabled.contains(.finder) {
-            backends.append(FinderBackend())
+        // Demo mode: made-up Safari + Chrome only; no real browser or Finder is read.
+        if MacDemoMode.isEnabled {
+            backends = MacDemoData.Browser.allCases.map { DemoBrowserBackend(browser: $0) }
+        } else {
+            for spec in ChromiumBrowserSpec.all where enabled.contains(spec.source) && Self.isInstalled(bundleIdentifier: spec.bundleIdentifier) {
+                let chromium = ChromiumBackend(
+                    appName: spec.appName,
+                    bundleIdentifier: spec.bundleIdentifier,
+                    supportDirectory: spec.supportDirectory
+                )
+                // Enrichment decorator: serves tabs from the extension when the
+                // beta is on and connected; otherwise byte-identical to ChromiumBackend.
+                backends.append(ExtensionBackedBackend(inner: chromium, bridge: ExtensionBridge.shared))
+            }
+            if enabled.contains(.safari), Self.isSafariInstalled() {
+                backends.append(SafariBackend())
+            }
+            if enabled.contains(.finder) {
+                backends.append(FinderBackend())
+            }
         }
 
         self.backends = backends
@@ -405,7 +410,7 @@ class BrowserTabService: ObservableObject {
     // MARK: - Persistence
 
     private static func loadActiveTimes() -> [String: Date] {
-        guard let raw = UserDefaults.standard.dictionary(forKey: activeTimesDefaultsKey) as? [String: Double] else {
+        guard let raw = MacDemoMode.browsingDefaults.dictionary(forKey: activeTimesDefaultsKey) as? [String: Double] else {
             return [:]
         }
         return pruneActiveTimes(raw.mapValues { Date(timeIntervalSince1970: $0) })
@@ -439,7 +444,7 @@ class BrowserTabService: ObservableObject {
         let raw = lastActiveTimes.mapValues { $0.timeIntervalSince1970 }
         let key = Self.activeTimesDefaultsKey
         // Off main: the settings service call waits on cfprefsd (seconds under memory pressure).
-        MyOrderStore.writeQueue.async { UserDefaults.standard.set(raw, forKey: key) }
+        MyOrderStore.writeQueue.async { MacDemoMode.browsingDefaults.set(raw, forKey: key) }
     }
 
     /// Debounced persistence for fetch completions so opening the bar never
@@ -463,7 +468,7 @@ class BrowserTabService: ObservableObject {
         seedFromLegacy legacy: [String: Date],
         backendAppNames: [String]
     ) -> [String: FrecencyEntry] {
-        let defaults = UserDefaults.standard
+        let defaults = MacDemoMode.browsingDefaults
         let now = Date()
         var out: [String: FrecencyEntry] = [:]
 
@@ -508,7 +513,7 @@ class BrowserTabService: ObservableObject {
         let now = Date()
         frecency = frecency.filter { !Frecency.shouldEvict($0.value, now: now) }
         if let data = try? JSONEncoder().encode(frecency) {
-            UserDefaults.standard.set(data, forKey: Self.frecencyDefaultsKey)
+            MacDemoMode.browsingDefaults.set(data, forKey: Self.frecencyDefaultsKey)
         }
     }
 

@@ -17,9 +17,7 @@ final class SentLinkInbox: ObservableObject {
             self.fileURL = fileURL
             try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         } else {
-            let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-                ?? URL(fileURLWithPath: NSTemporaryDirectory())
-            let fastTabDir = appSupport.appendingPathComponent(FastTabAppIdentity.bundleIdentifier, isDirectory: true)
+            let fastTabDir = MacDemoMode.supportDirectory
             try? FileManager.default.createDirectory(at: fastTabDir, withIntermediateDirectories: true)
             self.fileURL = fastTabDir.appendingPathComponent("inbox.json")
         }

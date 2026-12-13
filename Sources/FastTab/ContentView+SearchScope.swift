@@ -334,6 +334,27 @@ extension ContentView {
         scopeDropdownSelectedIndex = 0
     }
 
+    /// Demo mode only (`MacDemoScreen`): puts the bar on the requested screen, or opens Settings.
+    func applyDemoScreen(_ screen: MacDemoScreen) {
+        if let tab = screen.settingsTab {
+            appState.hideCommandBar()
+            SettingsWindowTracker.shared.open(tab, using: openSettings)
+            return
+        }
+        switch screen {
+        case .search:
+            searchText = MacDemoScreen.searchQuery
+        case .bookmarks:
+            appendChip(.init(kind: .bookmarks))
+            triggerFetch()
+        case .history:
+            appendChip(.init(kind: .history(nil)))
+            triggerFetch()
+        case .commandbar, .highlights, .settings:
+            break
+        }
+    }
+
     func resetForCommandBarOpen() {
         searchDebounceTask?.cancel()
         suppressNextSearchChange = true

@@ -378,6 +378,10 @@ struct ContentView: View {
             }
             triggerFetch(deferTail: true)
             syncCustomViewPage()
+            if let demoScreen = appState.pendingDemoScreen {
+                appState.pendingDemoScreen = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { applyDemoScreen(demoScreen) }
+            }
             DispatchQueue.main.async {
                 isSearchFocused = true
                 listScrollToTop.request(animation: .spring(response: 0.3, dampingFraction: 0.88))

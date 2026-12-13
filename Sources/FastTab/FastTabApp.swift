@@ -69,6 +69,8 @@ class AppState: ObservableObject {
     @Published var isRecordingShortcut: Bool = false
     @Published var wasOpenedByHover: Bool = false
     @Published var pendingInitialView: CommandBarView? = nil
+    /// Demo mode only: the screen to show on the next command-bar open (`MacDemoScreen`).
+    @Published var pendingDemoScreen: MacDemoScreen? = nil
     @Published var globalShortcutRegistrationIssue: String?
     let browserService = BrowserTabService()
     /// Hold-modifier-and-tap cycling; the hotkey handler advances it, ContentView commits it.
@@ -441,7 +443,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Consumed on every launch (even when onboarding shows) so the one-shot
         // flag never lingers into a later launch.
         let openBarAfterRelaunch = consumeOpenCommandBarAfterRelaunchRequest()
-        if OnboardingWindowController.shared.isNeeded {
+        if let demoScreen = MacDemoScreen.atLaunch {
+            // Demo screenshots: skip onboarding, open the requested screen (ContentView applies it).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                AppState.shared.pendingDemoScreen = demoScreen
+                AppState.shared.showCommandBar(openedBy: .mouse)
+            }
+        } else if OnboardingWindowController.shared.isNeeded {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 OnboardingWindowController.shared.show()
             }

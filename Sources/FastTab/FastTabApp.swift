@@ -445,9 +445,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let openBarAfterRelaunch = consumeOpenCommandBarAfterRelaunchRequest()
         if let demoScreen = MacDemoScreen.atLaunch {
             // Demo screenshots: skip onboarding, open the requested screen (ContentView applies it).
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            // SwiftUI may open the Settings window at launch, which takes focus and closes the bar:
+            // close it for bar screens, and open the bar again if it did close.
+            func openDemoScreen() {
+                if demoScreen.settingsTab == nil {
+                    for window in NSApp.windows where window.identifier?.rawValue.contains("Settings") == true {
+                        window.close()
+                    }
+                }
                 AppState.shared.pendingDemoScreen = demoScreen
                 AppState.shared.showCommandBar(openedBy: .mouse)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { openDemoScreen() }
+            if demoScreen.settingsTab == nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                    if !AppState.shared.isVisible { openDemoScreen() }
+                }
             }
         } else if OnboardingWindowController.shared.isNeeded {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {

@@ -36,10 +36,12 @@ func area(_ w: [String: Any]) -> Double {
 if let best = mine.max(by: { area($0) < area($1) }), let id = best[kCGWindowNumber as String] as? Int { print(id) }
 SWIFT
 for s in $SCREENS; do
-  "$APP/Contents/MacOS/FastTab" -FastTabAppStoreDemo YES -FastTabDemoScreen "$s" >/dev/null 2>&1 &
-  pid=$!; sleep "${WAIT:-7}"
-  id="$(swift "$TMPD/winid.swift" "$pid" 2>/dev/null || true)"
+  # Through LaunchServices (`open -n`): a bare exec makes SwiftUI also open the Settings window.
+  open -n "$APP" --args -ApplePersistenceIgnoreState YES -FastTabAppStoreDemo YES -FastTabDemoScreen "$s"
+  sleep "${WAIT:-7}"
+  pid="$(pgrep -nf "$APP/Contents/MacOS/FastTab" || true)"
+  id="$([ -n "$pid" ] && swift "$TMPD/winid.swift" "$pid" 2>/dev/null || true)"
   if [ -n "$id" ] && screencapture -x -o -l "$id" "$OUT/fasttab-mac-$s.png"; then echo "shot $s"
   else echo "NO SHOT for $s (no window, or Screen Recording permission missing)" >&2; fi
-  kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
+  [ -n "$pid" ] && kill "$pid" 2>/dev/null; sleep 1
 done

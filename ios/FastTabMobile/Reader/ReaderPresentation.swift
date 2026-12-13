@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import IndieMotion
 
 // MARK: - Reader presentation (zoom out of the tapped card, back into it)
 //

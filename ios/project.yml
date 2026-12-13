@@ -2,7 +2,7 @@ name: FastTabMobile
 options:
   bundleIdPrefix: app.theindie
   deploymentTarget:
-    iOS: 17.0
+    iOS: 18.0
   xcodeVersion: "15.0"
   createIntermediateGroups: true
 
@@ -33,7 +33,7 @@ targets:
   FastTabMobile:
     type: application
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     sources:
       - path: FastTabMobile
         excludes:
@@ -209,7 +209,7 @@ targets:
   FastTabShare:
     type: app-extension
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     sources:
       - path: FastTabShare
       - path: Shared/AppMode
@@ -246,7 +246,7 @@ targets:
   FastTabWidgets:
     type: app-extension
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     sources:
       - path: FastTabWidgets
       - path: Shared/Widgets
@@ -288,7 +288,7 @@ targets:
   FocusMonitor:
     type: app-extension
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     sources:
       - path: FocusMonitor
       - path: Shared/Focus
@@ -325,7 +325,7 @@ targets:
   FocusShieldConfig:
     type: app-extension
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     sources:
       - path: FocusShieldConfig
       - path: Shared/Focus
@@ -367,7 +367,7 @@ targets:
   FocusShieldAction:
     type: app-extension
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     sources:
       - path: FocusShieldAction
       - path: Shared/Focus
@@ -403,7 +403,7 @@ targets:
   FastTabMobileTests:
     type: bundle.unit-test
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "18.0"
     sources:
       - path: FastTabMobileTests
       # Fake account server, in-memory keychain and share fixtures from IndieLibKit, compiled

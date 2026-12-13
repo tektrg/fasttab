@@ -854,7 +854,7 @@ extension View {
 }
 
 /// Liquid Glass pill on iOS 26+, regular-material capsule on earlier versions
-/// (deployment target is iOS 17).
+/// (deployment target is iOS 18).
 extension View {
     @ViewBuilder
     func readerBottomBarGlass() -> some View {

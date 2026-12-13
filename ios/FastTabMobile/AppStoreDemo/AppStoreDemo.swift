@@ -7,7 +7,7 @@ import TipKit
 import UIKit
 import WidgetKit
 
-/// Made-up reading library for App Store screenshots. Debug builds only.
+/// Demo reading library (real essays, opening paragraphs only) for App Store screenshots and video. Debug builds only.
 ///
 /// Launch with `-FastTabAppStoreDemo YES` (plus `-FastTabAppMode standalone`,
 /// `-FastTabStatsDemo YES`, `-onboarding.v1.completed YES`): the FastTab List, reader
@@ -52,111 +52,107 @@ enum AppStoreDemo {
     /// The article the `reader` screen opens.
     static var featured: DemoArticle { articles[0] }
 
+    /// Real timeless essays: only each one's opening paragraphs, never the full text.
     static let articles: [DemoArticle] = [
         DemoArticle(
-            url: "https://slowpage.blog/the-art-of-the-unhurried-read",
-            title: "The art of the unhurried read",
-            byline: "Mara Ellison",
-            siteName: "Slow Page",
-            excerpt: "Why the articles we save are worth finishing, and how to make room for them.",
+            url: "https://paulgraham.com/greatwork.html",
+            title: "How to Do Great Work",
+            byline: "Paul Graham",
+            siteName: "Paul Graham",
+            excerpt: "If you collected lists of techniques for doing great work in a lot of different fields, what would the intersection look like?",
             html: """
-            <p>Every week we save more than we read. A link from a friend, an essay someone quoted, a long piece we promise to get to on the weekend. The pile grows quietly until saving starts to feel like a substitute for reading.</p>
-            <p>The fix is not more discipline. It is a better place to read: one quiet column of text, no pop-ups, no sidebar, nothing asking for your attention except the words.</p>
-            <h2>Make the page disappear</h2>
-            <p>Good typography is invisible. The right line length, generous spacing and a calm background let you forget you are looking at a screen. When the page gets out of the way, ten minutes of reading feels like a small holiday.</p>
-            <p>Keep only what you came for. A highlight is a note to your future self: the one sentence that made the whole article worth it.</p>
-            <h2>Come back to it</h2>
-            <p>Most saved articles are not forgotten, just early. A good reading list brings the right piece back at the right moment, picks up where you stopped, and keeps the lines you marked in one place.</p>
+            <p>If you collected lists of techniques for doing great work in a lot of different fields, what would the intersection look like? I decided to find out by making it.</p>
+            <p>Partly my goal was to create a guide that could be used by someone working in any field. But I was also curious about the shape of the intersection. And one thing this exercise shows is that it does have a definite shape; it's not just a point labelled \"work hard.\"</p>
+            <p>The following recipe assumes you're very ambitious.</p>
             """,
             hoursAgo: 2, progress: 0,
             highlights: [
-                DemoHighlight(text: "It is a better place to read: one quiet column of text, no pop-ups, no sidebar, nothing asking for your attention except the words.", color: HighlightColor.yellow, tags: ["reading"]),
-                DemoHighlight(text: "A highlight is a note to your future self: the one sentence that made the whole article worth it.", color: HighlightColor.green, tags: ["reading", "ideas"])
+                DemoHighlight(text: "I decided to find out by making it.", color: HighlightColor.yellow, tags: ["work"]),
+                DemoHighlight(text: "And one thing this exercise shows is that it does have a definite shape", color: HighlightColor.green, tags: ["work", "ideas"])
             ]
         ),
         DemoArticle(
-            url: "https://fieldnotesdaily.com/how-to-take-a-real-break",
-            title: "How to take a real break",
-            byline: "Jonah Reyes",
-            siteName: "Field Notes Daily",
-            excerpt: "Rest is a skill. Here is what the research says about recharging well.",
+            url: "https://paulgraham.com/ds.html",
+            title: "Do Things that Don't Scale",
+            byline: "Paul Graham",
+            siteName: "Paul Graham",
+            excerpt: "One of the most common types of advice we give at Y Combinator is to do things that don't scale.",
             html: """
-            <p>A real break is not scrolling between tasks. It is a few minutes where your attention is allowed to wander somewhere that asks nothing back.</p>
-            <p>Short walks, a window, a chapter of something you chose: the best breaks are the ones you look forward to.</p>
-            <h2>Small and often</h2>
-            <p>Five quiet minutes every hour beat one long collapse at the end of the day.</p>
+            <p>One of the most common types of advice we give at Y Combinator is to do things that don't scale. A lot of would-be founders believe that startups either take off or don't. You build something, make it available, and if you've made a better mousetrap, people beat a path to your door as promised. Or they don't, in which case the market must not exist.</p>
+            <p>Actually startups take off because the founders make them take off. There may be a handful that just grew by themselves, but usually it takes some sort of push to get them going. A good metaphor would be the cranks that car engines had before they got electric starters. Once the engine was going, it would keep going, but there was a separate and laborious process to get it going.</p>
             """,
             hoursAgo: 20, progress: 0.4,
             highlights: [
-                DemoHighlight(text: "Five quiet minutes every hour beat one long collapse at the end of the day.", color: HighlightColor.blue, tags: ["health"])
+                DemoHighlight(text: "Actually startups take off because the founders make them take off.", color: HighlightColor.blue, tags: ["startups"])
             ]
         ),
         DemoArticle(
-            url: "https://studiomargin.com/a-field-guide-to-good-typography",
-            title: "A field guide to good typography",
-            byline: "Lena Fischer",
-            siteName: "Studio Margin",
-            excerpt: "Line length, rhythm and contrast: the small choices that make text easy to read.",
+            url: "https://paulgraham.com/makersschedule.html",
+            title: "Maker's Schedule, Manager's Schedule",
+            byline: "Paul Graham",
+            siteName: "Paul Graham",
+            excerpt: "One reason programmers dislike meetings so much is that they're on a different type of schedule from other people.",
             html: """
-            <p>Most reading comfort comes down to three things: how long a line is, how much space sits between lines, and how much the text stands out from the page.</p>
-            <p>Aim for 60 to 75 characters a line. Shorter feels choppy, longer makes the eye lose its place.</p>
+            <p>One reason programmers dislike meetings so much is that they're on a different type of schedule from other people. Meetings cost them more.</p>
+            <p>There are two types of schedule, which I'll call the manager's schedule and the maker's schedule. The manager's schedule is for bosses. It's embodied in the traditional appointment book, with each day cut into one hour intervals. You can block off several hours for a single task if you need to, but by default you change what you're doing every hour.</p>
             """,
             hoursAgo: 30, progress: 0,
             highlights: [
-                DemoHighlight(text: "Aim for 60 to 75 characters a line.", color: HighlightColor.pink, tags: ["design"])
+                DemoHighlight(text: "One reason programmers dislike meetings so much is that they're on a different type of schedule from other people.", color: HighlightColor.pink, tags: ["focus"])
             ]
         ),
         DemoArticle(
-            url: "https://quietkitchen.co/one-pot-weeknight-dinners",
-            title: "Ten one-pot dinners for busy weeknights",
-            byline: "Sofia Marin",
-            siteName: "Quiet Kitchen",
-            excerpt: "Fewer dishes, more flavour: recipes that come together in thirty minutes.",
+            url: "https://paulgraham.com/start.html",
+            title: "How to Start a Startup",
+            byline: "Paul Graham",
+            siteName: "Paul Graham",
+            excerpt: "You need three things to create a successful startup: good people, something customers actually want, and as little money spent as possible.",
             html: """
-            <p>A good weeknight dinner fits in one pot and thirty minutes. These ten recipes lean on pantry staples and finish with something fresh.</p>
-            <p>Start with the lemony white bean stew: it tastes better the next day.</p>
+            <p>You need three things to create a successful startup: to start with good people, to make something customers actually want, and to spend as little money as possible. Most startups that fail do it because they fail at one of these. A startup that does all three will probably succeed.</p>
+            <p>And that's kind of exciting, when you think about it, because all three are doable. Hard, but doable. And since a startup that succeeds ordinarily makes its founders rich, that implies getting rich is doable too. Hard, but doable.</p>
+            <p>If there is one message I'd like to get across about startups, that's it. There is no magically difficult step that requires brilliance to solve.</p>
             """,
             hoursAgo: 52, progress: 0,
             highlights: []
         ),
         DemoArticle(
-            url: "https://northwindtravel.com/walking-lisbon-in-a-day",
-            title: "Walking Lisbon in a day",
-            byline: "Tom Hartley",
-            siteName: "Northwind Travel",
-            excerpt: "Seven hills, one pair of shoes: a route through the city's best viewpoints.",
+            url: "https://blog.samaltman.com/how-to-be-successful",
+            title: "How To Be Successful",
+            byline: "Sam Altman",
+            siteName: "Sam Altman",
+            excerpt: "13 thoughts about how to achieve outlier success.",
             html: """
-            <p>Lisbon rewards anyone willing to climb. This route links six viewpoints, three cafés and one very steep tram line.</p>
-            <p>Start early at the castle, before the tour groups arrive, and end at sunset in Bairro Alto.</p>
+            <p>I've observed thousands of founders and thought a lot about what it takes to make a huge amount of money or to create something important. Usually, people start off wanting the former and end up wanting the latter.</p>
+            <p>Here are 13 thoughts about how to achieve such outlier success. Everything here is easier to do once you've already reached a baseline degree of success (through privilege or effort) and want to put in the work to turn that into outlier success. But much of it applies to anyone.</p>
+            <p>Compounding is magic. Look for it everywhere. Exponential curves are the key to wealth generation.</p>
             """,
             hoursAgo: 75, progress: 0,
             highlights: [
-                DemoHighlight(text: "Start early at the castle, before the tour groups arrive, and end at sunset in Bairro Alto.", color: HighlightColor.yellow, tags: ["travel"])
+                DemoHighlight(text: "Compounding is magic. Look for it everywhere.", color: HighlightColor.yellow, tags: ["ideas"])
             ]
         ),
         DemoArticle(
-            url: "https://thinkingtools.dev/notes-that-compound",
-            title: "Notes that compound: keeping ideas you can find again",
-            byline: "Priya Shah",
-            siteName: "Thinking Tools",
-            excerpt: "A simple system for saving what you read so it is still useful a year later.",
+            url: "https://www.cs.virginia.edu/~robins/YouAndYourResearch.html",
+            title: "You and Your Research",
+            byline: "Richard Hamming",
+            siteName: "University of Virginia",
+            excerpt: "Why do so few scientists make significant contributions and so many are forgotten in the long run?",
             html: """
-            <p>The value of a note is not in writing it but in finding it again at the moment you need it.</p>
-            <p>Tag lightly, link generously, and review what you saved once a week.</p>
+            <p>It's a pleasure to be here. I doubt if I can live up to the Introduction. The title of my talk is, \"You and Your Research.\" It is not about managing research, it is about how you individually do your research. I could give a talk on the other subject - but it's not, it's about you. I'm not talking about ordinary run-of-the-mill research; I'm talking about great research.</p>
             """,
             hoursAgo: 100, progress: 0,
             highlights: [
-                DemoHighlight(text: "The value of a note is not in writing it but in finding it again at the moment you need it.", color: HighlightColor.green, tags: ["ideas"])
+                DemoHighlight(text: "I'm not talking about ordinary run-of-the-mill research; I'm talking about great research.", color: HighlightColor.green, tags: ["work"])
             ]
         ),
         DemoArticle(
-            url: "https://deepsky.science/why-we-should-look-up-more",
-            title: "Why we should look up more often",
-            byline: "Ana Costa",
-            siteName: "Deep Sky",
-            excerpt: "A beginner's guide to the night sky, no telescope required.",
+            url: "https://www.joelonsoftware.com/2000/08/09/the-joel-test-12-steps-to-better-code/",
+            title: "The Joel Test: 12 Steps to Better Code",
+            byline: "Joel Spolsky",
+            siteName: "Joel on Software",
+            excerpt: "A highly irresponsible, sloppy test to rate the quality of a software team in about 3 minutes.",
             html: """
-            <p>On a clear night you can see a few thousand stars with your own eyes. Learning five of them is enough to never feel lost under the sky again.</p>
+            <p>Have you ever heard of SEMA? It's a fairly esoteric system for measuring how good a software team is. No, wait! Don't follow that link! It will take you about six years just to understand that stuff. So I've come up with my own, highly irresponsible, sloppy test to rate the quality of a software team. The great part about it is that it takes about 3 minutes. With all the time you save, you can go to medical school.</p>
             """,
             hoursAgo: 140, progress: 0,
             highlights: []
@@ -218,8 +214,8 @@ enum AppStoreDemo {
 
     /// The Read tab's Emerging lane: older demo bookmarks, as the real ranking would surface them.
     static func emergingItems() -> [EmergingItem] {
-        [(5, "Reading", "Saved 6 weeks ago · matches ideas"), (4, "Travel", "Saved 2 months ago · matches travel"),
-         (6, "Science", "Saved 3 months ago")].compactMap { index, folder, reason in
+        [(5, "Research", "Saved 6 weeks ago · matches work"), (4, "Ideas", "Saved 2 months ago · matches ideas"),
+         (6, "Software", "Saved 3 months ago")].compactMap { index, folder, reason in
             let article = articles[index]
             guard let url = URL(string: article.url) else { return nil }
             return EmergingItem(id: "appstore-demo-emerging-\(index)", title: article.title, url: url,
@@ -289,16 +285,8 @@ enum AppStoreDemo {
         let mac = SyncedDevice(id: "appstore-demo-mac", name: "MacBook Pro", modelName: "MacBook Pro",
                                lastSeenAt: now, appVersion: "1.6.0", kind: .mac)
         LocalCache.shared.updateDevice(mac)
-        let tabs: [(String, String, String)] = [
-            ("Safari", "The art of the unhurried read", articles[0].url),
-            ("Safari", "A field guide to good typography", articles[2].url),
-            ("Safari", "Walking Lisbon in a day", articles[4].url),
-            ("Chrome", "Notes that compound: keeping ideas you can find again", articles[5].url),
-            ("Chrome", "Q4 planning board", "https://boards.example.com/q4-planning"),
-            ("Chrome", "Ten one-pot dinners for busy weeknights", articles[3].url),
-            ("Chrome", "Why we should look up more often", articles[6].url),
-            ("Safari", "How to take a real break", articles[1].url)
-        ]
+        let browsers = ["Safari", "Safari", "Chrome", "Safari", "Chrome", "Chrome", "Safari"]
+        let tabs: [(String, String, String)] = articles.enumerated().map { (browsers[$0.offset], $0.element.title, $0.element.url) }
         for (index, tab) in tabs.enumerated() {
             LocalCache.shared.updateTab(SyncedTab(
                 id: "appstore-demo-tab-\(index)", deviceID: mac.id, browserName: tab.0, title: tab.1, url: tab.2,
@@ -307,15 +295,8 @@ enum AppStoreDemo {
             ))
         }
         FaviconModel.shared.apply(SyncedFavicons(deviceID: mac.id, icons: demoFavicons(forURLs: tabs.map(\.2))))
-        let bookmarks: [(String, String, String)] = [
-            ("", "The art of the unhurried read", articles[0].url),
-            ("", "Notes that compound: keeping ideas you can find again", articles[5].url),
-            ("", "A field guide to good typography", articles[2].url),
-            ("Travel", "Walking Lisbon in a day", articles[4].url),
-            ("Cooking", "Ten one-pot dinners for busy weeknights", articles[3].url),
-            ("Health", "How to take a real break", articles[1].url),
-            ("Science", "Why we should look up more often", articles[6].url)
-        ]
+        let folders = ["", "Startups", "", "Startups", "", "Research", "Software"]  // "" = Safari's bar, rest Chrome
+        let bookmarks: [(String, String, String)] = articles.enumerated().map { (folders[$0.offset], $0.element.title, $0.element.url) }
         for browser in ["Safari", "Chrome"] {
             let items = bookmarks.enumerated().map { index, bookmark in
                 SyncedBookmarkItem(id: "appstore-demo-\(browser)-\(index)", title: bookmark.1, url: bookmark.2,
@@ -340,27 +321,26 @@ enum AppStoreDemo {
 
     @MainActor static func deleteBookmarkOnDemoMac(id: String) { LocalCache.shared.removeBookmark(id: id) }
 
-    /// Made-up site icons for the demo tabs (the made-up sites have no real favicons): a coloured
-    /// rounded square with a symbol, 48 px like the Mac's synced icons (`SyncedFavicons.iconEdgePixels`).
+    /// Site icons for the demo tabs: the real favicons, bundled as `demo-thumb-icon-<host>.png`
+    /// (48 px like the Mac's synced icons, `SyncedFavicons.iconEdgePixels`; Debug only via the
+    /// `demo-thumb-*` exclusion in project.yml). A host without one gets a plain letter tile.
     static func demoFavicons(forURLs urls: [String]) -> [String: Data] {
-        let looks: [(String, UIColor)] = [
-            ("book.closed.fill", .systemOrange), ("textformat", .black), ("map.fill", .systemTeal),
-            ("lightbulb.fill", .systemPurple), ("square.grid.2x2.fill", .systemBlue), ("fork.knife", .systemRed),
-            ("sparkles", .systemIndigo), ("leaf.fill", .systemGreen)
-        ]
         let edge = CGFloat(SyncedFavicons.iconEdgePixels)
         let format = UIGraphicsImageRendererFormat(); format.scale = 1
         var out: [(host: String, png: Data)] = []
-        for (index, url) in urls.enumerated() {
+        for url in urls {
             guard let host = SyncedFavicons.host(fromURL: url), !out.contains(where: { $0.host == host }) else { continue }
-            let look = looks[index % looks.count]
+            if let png = UIImage(named: "demo-thumb-icon-\(host)")?.pngData() {
+                out.append((host, png)); continue
+            }
+            let letter = String(host.split(separator: ".").first { $0 != "www" }?.prefix(1).uppercased() ?? "?")
             let png = UIGraphicsImageRenderer(size: CGSize(width: edge, height: edge), format: format).pngData { _ in
-                look.1.setFill()
+                UIColor.systemGray.setFill()
                 UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: edge, height: edge), cornerRadius: edge * 0.22).fill()
-                let config = UIImage.SymbolConfiguration(pointSize: edge * 0.5, weight: .semibold)
-                if let symbol = UIImage(systemName: look.0, withConfiguration: config)?.withTintColor(.white, renderingMode: .alwaysOriginal) {
-                    symbol.draw(at: CGPoint(x: (edge - symbol.size.width) / 2, y: (edge - symbol.size.height) / 2))
-                }
+                let attrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: edge * 0.55, weight: .semibold),
+                                                            .foregroundColor: UIColor.white]
+                let size = (letter as NSString).size(withAttributes: attrs)
+                (letter as NSString).draw(at: CGPoint(x: (edge - size.width) / 2, y: (edge - size.height) / 2), withAttributes: attrs)
             }
             out.append((host, png))
         }

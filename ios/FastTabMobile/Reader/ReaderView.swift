@@ -4,7 +4,7 @@ import SafariServices
 import WebKit
 import FastTabSync
 
-/// Simple `Identifiable` carrier for presenting `ReaderView` with `.readerPresentation(item:)`.
+/// Simple `Identifiable` carrier for presenting `ReaderView` with `.readerPresentation(item:zoom:)`.
 public struct ReaderNavigationItem: Identifiable, Hashable {
     public let id = UUID()
     public let url: URL
@@ -41,8 +41,6 @@ public struct ReaderView: View {
     private let savedStore = SavedOnIPhoneStore.shared
     @State private var isReadAgain = false
     @Environment(\.dismiss) private var dismiss
-    /// Set when presented with `.readerPresentation`: closing slides the reader out to the right.
-    @Environment(\.readerSlide) private var slide
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
 
@@ -81,17 +79,14 @@ public struct ReaderView: View {
     private func handleBack() {
         guard !isDismissing else { return }
         isDismissing = true
-        if let slide { slide.dismiss() } else { dismiss() }
+        dismiss()
     }
 
-    /// Left-edge swipe (page or chrome): the reader follows the finger when it slides;
-    /// otherwise a far or fast enough swipe goes back.
+    /// Left-edge swipe (page or chrome): a far or fast enough swipe goes back (the zoom
+    /// shrinks the reader into its card).
     private func handleEdgeSwipe(_ swipe: ReaderEdgeSwipe) {
         guard !isDismissing else { return }
-        if let slide {
-            slide.handle(swipe)
-            if slide.isLeaving { isDismissing = true }
-        } else if case .ended(let translation, let velocity) = swipe, translation > 40 || velocity > 250 {
+        if case .ended(let translation, let velocity) = swipe, translation > 40 || velocity > 250 {
             handleBack()
         }
     }
@@ -155,7 +150,7 @@ public struct ReaderView: View {
             .overlay {
                 ReadAloudTapFeedbackView(feedback: readAloud.tapFeedback)
             }
-            // VoiceOver two-finger "Z" scrub = Back (slides out like the chevron).
+            // VoiceOver two-finger "Z" scrub = Back (closes like the chevron).
             .accessibilityAction(.escape) { handleBack() }
             .overlay(alignment: .bottom) {
                 VStack(spacing: DS.Space.sm) {

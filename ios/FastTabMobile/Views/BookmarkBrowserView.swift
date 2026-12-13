@@ -130,6 +130,7 @@ public struct BookmarkBrowserView: View {
                             }
                             Spacer()
                         }
+                        .readerZoomSource(url: URL(string: entry.item.url))
                         .contentShape(Rectangle())
                         .onTapGesture {
                             if let url = URL(string: entry.item.url) {
@@ -197,6 +198,7 @@ public struct BookmarkBrowserView: View {
         .searchable(text: $searchText, prompt: "Search bookmarks")
         .fullScreenCover(item: $selectedURLForReader) { url in
             InAppBrowserView(url: url)
+                .readerZoomDestination(url: url)
                 .ignoresSafeArea()
         }
         .readerPresentation(item: $readerItem) { item in

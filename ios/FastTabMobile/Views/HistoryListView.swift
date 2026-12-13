@@ -92,6 +92,7 @@ public struct HistoryListView: View {
                             }
                             Spacer()
                         }
+                        .readerZoomSource(url: URL(string: item.entry.url))
                         .contentShape(Rectangle())
                         .onTapGesture {
                             if let url = URL(string: item.entry.url) {
@@ -158,6 +159,7 @@ public struct HistoryListView: View {
         .searchable(text: $searchText, prompt: "Search history")
         .fullScreenCover(item: $selectedURLForReader) { url in
             InAppBrowserView(url: url)
+                .readerZoomDestination(url: url)
                 .ignoresSafeArea()
         }
         .readerPresentation(item: $readerItem) { item in

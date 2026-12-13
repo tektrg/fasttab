@@ -267,6 +267,7 @@ public struct TabListView: View {
         }
         .fullScreenCover(item: $selectedBrowserURL) { url in
             InAppBrowserView(url: url)
+                .readerZoomDestination(url: url)
                 .ignoresSafeArea()
         }
         .readerPresentation(item: $readerItem) { item in
@@ -449,6 +450,7 @@ public struct TabListView: View {
                                 }
                                 Spacer()
                             }
+                            .readerZoomSource(url: URL(string: entry.item.url))
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 if let url = URL(string: entry.item.url) {
@@ -516,6 +518,7 @@ public struct TabListView: View {
                                 }
                                 Spacer()
                             }
+                            .readerZoomSource(url: URL(string: item.entry.url))
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 if let url = URL(string: item.entry.url) {
@@ -613,6 +616,7 @@ public struct TabListView: View {
         .task(id: isOrganizeMode) {
             if isOrganizeMode { folderRecommender.requestIfNeeded(for: tab, state: localCache.state) }
         }
+        .readerZoomSource(url: URL(string: tab.url))
         .contentShape(Rectangle())
         .onTapGesture {
             if let url = URL(string: tab.url) {

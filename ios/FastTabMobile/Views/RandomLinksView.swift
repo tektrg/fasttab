@@ -325,25 +325,10 @@ struct RandomLinksView: View {
         }
     }
 
+    /// Opens the top card: the reader zooms out of it (`.readerZoomSource` on the card).
     private func animateCardOpen(_ item: RandomCardItem) {
-        guard !isExpanding else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        // Reduce Motion: no grow-into-the-reader morph, the reader just opens.
-        if reduceMotion {
-            readerItem = readerNavigationItem(for: item)
-            return
-        }
-        expandingItemID = item.id
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) {
-            isExpanding = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) {
-            readerItem = readerNavigationItem(for: item)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                isExpanding = false
-                expandingItemID = nil
-            }
-        }
+        readerItem = readerNavigationItem(for: item)
     }
 
     /// Largest 3:4 rectangle that fits inside the space the tab has to offer.
@@ -675,6 +660,7 @@ private struct RandomCardView: View {
 
     var body: some View {
         face
+            .readerZoomSource(url: item.url, highlightID: zoomHighlightID)
             .overlay {
                 if !isExpanding { stampOverlay }
             }
@@ -996,6 +982,12 @@ private struct RandomCardView: View {
                 Label("Close Tab on Mac", systemImage: "xmark.circle")
             }
         }
+    }
+
+    /// Matches the reader's zoom id, which carries the highlight for highlight cards.
+    private var zoomHighlightID: String? {
+        if case .highlight(let highlight) = item.source { return highlight.id }
+        return nil
     }
 
     private var isHighlight: Bool {

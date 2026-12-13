@@ -236,6 +236,7 @@ public struct ReadingFeedCardView: View {
                 }
             }
         }
+        .readerZoomSource(url: url)
         .task(id: url) {
             isLoadingPreview = true
             preview = await LinkPreviewLoader.shared.preview(for: url)

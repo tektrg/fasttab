@@ -111,6 +111,7 @@ public struct HighlightsListView: View {
 
     private func galleryCard(_ entry: HighlightFeedEntry) -> some View {
         HighlightGalleryCard(entry: entry, filter: $filter) { commentingEntry = entry }
+            .readerZoomSource(url: entry.highlight.articleURL, highlightID: entry.highlight.id)
             .onTapGesture { open(entry.highlight) }
             .accessibilityAddTraits(.isButton)
             .accessibilityValue(entry.comments.last.map { "Latest comment: \($0)" } ?? "")

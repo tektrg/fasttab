@@ -194,6 +194,7 @@ public struct SearchView: View {
                             }
                             Spacer()
                         }
+                        .readerZoomSource(url: URL(string: item.url))
                         .contentShape(Rectangle())
                         .onTapGesture {
                             if let url = URL(string: item.url) {
@@ -242,6 +243,7 @@ public struct SearchView: View {
         .searchable(text: $query, prompt: "Search tabs, bookmarks & history")
         .fullScreenCover(item: $selectedURLForReader) { url in
             InAppBrowserView(url: url)
+                .readerZoomDestination(url: url)
                 .ignoresSafeArea()
         }
         .readerPresentation(item: $readerItem) { item in

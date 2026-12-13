@@ -343,6 +343,7 @@ public struct BookmarkTreeView: View {
         }
         .fullScreenCover(item: $selectedURLForReader) { url in
             InAppBrowserView(url: url)
+                .readerZoomDestination(url: url)
                 .ignoresSafeArea()
         }
         .readerPresentation(item: $readerItem) { item in

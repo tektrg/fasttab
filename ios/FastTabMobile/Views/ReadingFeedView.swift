@@ -569,6 +569,7 @@ public struct ReadingFeedView: View {
                     ) {
                         openHighlight(highlight)
                     }
+                    .readerZoomSource(url: highlight.articleURL, highlightID: highlight.id)
                 }
             }
         }

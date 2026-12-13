@@ -226,6 +226,12 @@ public struct ReaderWebView: UIViewRepresentable {
             if !changed.isEmpty { findController?.pageTextChanged() }
         }
 
+        // Section titles from the model: push all on a new revision (a few short strings).
+        if let titler = viewModel.chapterTitler, titler.revision != context.coordinator.pushedChapterRevision {
+            context.coordinator.pushedChapterRevision = titler.revision
+            context.coordinator.pushChapterTitles(titler.shownTitles)
+        }
+
         // If viewModel requests a new highlight, apply it safely via JSON payload
         if let h = viewModel.pendingHighlightToApply {
             let payload: [String: String] = [
@@ -303,6 +309,8 @@ public struct ReaderWebView: UIViewRepresentable {
         let youtubeVideoID: String?
         /// Transcript paragraphs shown in their clean version at load (TranscriptCleanupSession).
         let transcriptTexts: [TranscriptCleanupSession.ParagraphText]
+        /// Model titles for numbered transcript sections known at load (TranscriptChapterTitler).
+        let chapterTitles: [TranscriptChapterTitler.Title]
         let videoVisible: Bool
         let videoLarge: Bool
         let deleteLabel: String
@@ -422,6 +430,7 @@ public struct ReaderWebView: UIViewRepresentable {
             focusHighlightID: focusHighlightID,
             youtubeVideoID: article.youtubeVideoID,
             transcriptTexts: viewModel.transcriptCleanup?.shownTexts.filter { $0.v == "clean" } ?? [],
+            chapterTitles: viewModel.chapterTitler?.shownTitles ?? [],
             videoVisible: viewModel.isVideoVisible,
             videoLarge: viewModel.isVideoLarge,
             deleteLabel: deleteLabel,
@@ -488,6 +497,7 @@ public final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDe
     var pushedTranscript: [Int: TranscriptCleanupSession.ParagraphText] = [:]
 
     var pushedTranscriptRevision: Int?
+    var pushedChapterRevision: Int?
     /// Highlights last sent to the page as having open comments (💬).
     var pushedCommentedIDs: Set<String> = []
     @MainActor lazy var readAloudSync = ReadAloudPageSync()
@@ -521,6 +531,13 @@ public final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDe
         guard let webView, let data = try? JSONEncoder().encode(payload),
               let json = String(data: data, encoding: .utf8) else { return }
         webView.evaluateJavaScript("window.ftUpdateEndActions && ftUpdateEndActions(\(json));",
+                                   completionHandler: nil)
+    }
+
+    @MainActor func pushChapterTitles(_ titles: [TranscriptChapterTitler.Title]) {
+        guard let webView, !titles.isEmpty, let data = try? JSONEncoder().encode(titles),
+              let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.ftSetChapterTitles && ftSetChapterTitles(\(json));",
                                    completionHandler: nil)
     }
 
@@ -750,6 +767,10 @@ public final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDe
                 if let cleanup = self.viewModel.transcriptCleanup {
                     self.pushedTranscriptRevision = cleanup.revision
                     self.pushTranscript(cleanup.shownTexts.filter { self.loadedTranscript[$0.i] != $0 })
+                }
+                if let titler = self.viewModel.chapterTitler {
+                    self.pushedChapterRevision = titler.revision
+                    self.pushChapterTitles(titler.shownTitles)
                 }
             }
         }

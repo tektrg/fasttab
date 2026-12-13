@@ -1,5 +1,6 @@
 import Foundation
 import IndieTextCleanup
+import IndieTranscripts
 import OSLog
 import UIKit
 
@@ -166,11 +167,13 @@ final class TranscriptCleanupSession: ObservableObject {
     }
 
     private func resumeIfNeeded() {
-        guard isEnabled, isOpen, canClean, runTask == nil, !isComplete,
-              isAppActive() else { return }
+        guard isEnabled, isOpen, runTask == nil, !isComplete else { return }
+        settleByRules()
+        guard canClean, !isComplete, isAppActive() else { return }
         let pending = cleaned.indices.filter { cleaned[$0] == nil }
         log("run: \(pending.count) paragraphs")
-        let run = ChunkedTextCleanup(items: pending.map { originals[$0] },
+        // The model gets text already tidied by rules: fewer tokens in and out.
+        let run = ChunkedTextCleanup(items: pending.map { TranscriptFillerRules.apply(originals[$0]) },
                                      instruction: TranscriptCleanup.instruction,
                                      cleaner: cleaner,
                                      maxConcurrentChunks: TranscriptCleanup.maxConcurrentChunks,
@@ -183,6 +186,24 @@ final class TranscriptCleanupSession: ObservableObject {
             _ = try? await run.run { [weak self] items in await self?.settle(items, from: run) }
             self?.runFinished(run)
         }
+    }
+
+    /// Deterministic first: paragraphs that already read as sentences (manual captions, YouTube's
+    /// punctuated auto captions) are tidied by rules at once and never sent to the model, which
+    /// would only rewrite them slowly. Works without the model too.
+    private func settleByRules() {
+        var changed = false
+        for index in cleaned.indices where cleaned[index] == nil && TranscriptFillerRules.isPunctuated(originals[index]) {
+            cleaned[index] = TranscriptCleanup.polish(TranscriptFillerRules.apply(originals[index]))
+            changed = true
+        }
+        guard changed else { return }
+        log("rules settled \(cleaned.filter { $0 != nil }.count)/\(originals.count)")
+        revision += 1
+        store.save(TranscriptCleanupRecord(sourceDigest: TranscriptCleanupStore.digest(originals), texts: cleaned,
+                                           instructionVersion: TranscriptCleanup.instructionVersion),
+                   videoID: videoID)
+        objectWillChange.send()
     }
 
     private func prioritizeVisible() {

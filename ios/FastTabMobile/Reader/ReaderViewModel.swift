@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import IndieTranscripts
 import FastTabSync
 import os
 
@@ -83,6 +84,10 @@ public final class ReaderViewModel: ObservableObject {
     private var transcriptCleanupCancellable: AnyCancellable?
     /// Builds the clean-up session for tests (fake model, temp store).
     private let makeTranscriptCleanup: (_ videoID: String, _ originals: [String]) -> TranscriptCleanupSession
+    /// Titles a transcript's numbered sections in the background; nil for articles.
+    private(set) var chapterTitler: TranscriptChapterTitler?
+    private var chapterTitlerCancellable: AnyCancellable?
+    private let makeChapterTitler: (_ videoID: String, _ originals: [String], _ headings: [TranscriptHeading]) -> TranscriptChapterTitler
     /// Current reading scroll progress [0.0 – 1.0]. Not @Published to prevent redundant
     /// SwiftUI view-graph invalidations and main-thread re-renders during active scrolling.
     public var scrollProgress: Double = 0.0
@@ -150,8 +155,10 @@ public final class ReaderViewModel: ObservableObject {
     init(url: URL, title: String, focusHighlightID: String? = nil,
          statsRecorder: ReadingStatsRecorder?, fitsOnScreenDwell: Duration = .seconds(4),
          transcriptLoader: YouTubeTranscriptLoader? = nil,
-         makeTranscriptCleanup: ((String, [String]) -> TranscriptCleanupSession)? = nil) {
+         makeTranscriptCleanup: ((String, [String]) -> TranscriptCleanupSession)? = nil,
+         makeChapterTitler: ((String, [String], [TranscriptHeading]) -> TranscriptChapterTitler)? = nil) {
         self.makeTranscriptCleanup = makeTranscriptCleanup ?? { TranscriptCleanupSession(videoID: $0, originals: $1) }
+        self.makeChapterTitler = makeChapterTitler ?? { TranscriptChapterTitler(videoID: $0, paragraphs: $1, headings: $2) }
         self.route = ReaderContentRoute.route(for: url)
         self.transcriptLoader = transcriptLoader ?? .live
         self.url = url
@@ -267,6 +274,7 @@ public final class ReaderViewModel: ObservableObject {
         guard let videoID = article.youtubeVideoID else { return }
         let originals = TranscriptArticleBuilder.paragraphTexts(fromHTML: article.content)
         if let current = transcriptCleanup, current.videoID == videoID, current.originals == originals { return }
+        setUpChapterTitler(videoID: videoID, originals: originals, html: article.content)
         transcriptCleanup?.close()
         let session = makeTranscriptCleanup(videoID, originals)
         transcriptCleanup = session
@@ -275,17 +283,34 @@ public final class ReaderViewModel: ObservableObject {
         if isReaderOpen { session.open() }
     }
 
+    private func setUpChapterTitler(videoID: String, originals: [String], html: String) {
+        chapterTitler?.close()
+        let headings = TranscriptArticleBuilder.headings(fromHTML: html)
+        guard headings.contains(where: { $0.source == .numbered }) else {
+            chapterTitler = nil
+            chapterTitlerCancellable = nil
+            return
+        }
+        let titler = makeChapterTitler(videoID, originals, headings)
+        chapterTitler = titler
+        chapterTitlerCancellable = titler.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+        if isReaderOpen { titler.open() }
+    }
+
     private var isReaderOpen = false
 
     /// The reader is on screen: clean-up runs (and resumes when the app comes back to front).
     func readerDidOpen() {
         isReaderOpen = true
         transcriptCleanup?.open()
+        chapterTitler?.open()
     }
 
     func readerDidClose() {
         isReaderOpen = false
         transcriptCleanup?.close()
+        chapterTitler?.close()
     }
 
     func transcriptParagraphsVisible(first: Int, last: Int) {

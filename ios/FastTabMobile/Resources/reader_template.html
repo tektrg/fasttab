@@ -295,6 +295,26 @@
     transition: background-color 0.3s ease;
   }
   .ft-transcript-paragraph.ft-current { background: var(--code-bg); }
+  /* Section headings (TranscriptArticleBuilder): an attribute drawn by CSS, so they are not page
+     text and saved highlight offsets don't move. */
+  .ft-transcript-paragraph[data-chapter]::before {
+    content: attr(data-chapter);
+    display: block;
+    font: 700 1.15em/1.3 var(--reader-font-title, -apple-system), -apple-system, sans-serif;
+    color: var(--fg);
+    margin: 1.4em 0 0.4em;
+  }
+  .ft-transcript-paragraph[data-chapter]:first-child::before { margin-top: 0.2em; }
+  .ft-chapters { margin: 0 0 1.4em; padding: 10px 12px; border: 1px solid var(--divider); border-radius: 10px; }
+  .ft-chapters summary { font: 600 0.85em -apple-system, sans-serif; color: var(--fg-muted); cursor: pointer; }
+  .ft-chapters ol { list-style: none; margin: 8px 0 0; padding: 0; }
+  .ft-chapters li { margin: 0; }
+  .ft-chapter-link {
+    display: flex; gap: 10px; width: 100%; min-height: 44px; align-items: center;
+    background: none; border: 0; padding: 0; text-align: left;
+    font: 400 0.95em -apple-system, sans-serif; color: var(--link);
+  }
+  .ft-chapter-link .ft-chapter-time { color: var(--fg-muted); font-variant-numeric: tabular-nums; min-width: 4.2em; }
   /* Cleaned text may break a paragraph where the speaker moves on (TranscriptCleanup). */
   .ft-transcript-paragraph .ft-text { white-space: pre-line; }
   .ft-ts {
@@ -746,6 +766,61 @@ if (ftParagraphs.length) {
   });
 }
 ftSetTexts(article.transcriptTexts);
+
+// ── Transcript chapters: list to jump around + model titles swapped in ─────
+// Headings live in data-chapter on paragraphs (TranscriptArticleBuilder). The list sits before
+// #reader-body, so its text is outside the highlight offsets too.
+function ftChapterTime(ms) {
+  var t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  var ss = (s < 10 ? '0' : '') + s;
+  return h > 0 ? h + ':' + (m < 10 ? '0' : '') + m + ':' + ss : m + ':' + ss;
+}
+function ftRenderChapters() {
+  var old = document.getElementById('ft-chapters');
+  var heads = ftParagraphs.filter(function(p) { return p.dataset.chapter; });
+  if (heads.length < 2) { if (old) old.remove(); return; }
+  var nav = old || document.createElement('details');
+  var wasOpen = old ? old.open : false;
+  nav.id = 'ft-chapters'; nav.className = 'ft-chapters'; nav.open = wasOpen;
+  nav.innerHTML = '';
+  var summary = document.createElement('summary');
+  summary.textContent = 'Chapters (' + heads.length + ')';
+  nav.appendChild(summary);
+  var ol = document.createElement('ol');
+  heads.forEach(function(p) {
+    var li = document.createElement('li');
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'ft-chapter-link';
+    b.dataset.paragraph = String(ftParagraphs.indexOf(p));
+    var time = document.createElement('span'); time.className = 'ft-chapter-time';
+    time.textContent = ftChapterTime(parseInt(p.dataset.startMs, 10) || 0);
+    var title = document.createElement('span'); title.textContent = p.dataset.chapter;
+    b.appendChild(time); b.appendChild(title); li.appendChild(b); ol.appendChild(li);
+  });
+  nav.appendChild(ol);
+  if (!old) {
+    var body = document.getElementById('reader-body');
+    if (body && body.parentNode) body.parentNode.insertBefore(nav, body);
+  }
+}
+function ftSetChapterTitles(list) {
+  (list || []).forEach(function(item) {
+    var p = ftParagraphs[item.p];
+    if (p && p.dataset.chapter !== undefined && p.dataset.chapterSource !== 'youtube') {
+      p.dataset.chapter = item.t; p.dataset.chapterSource = 'model';
+    }
+  });
+  ftRenderChapters();
+}
+window.ftSetChapterTitles = ftSetChapterTitles;
+document.addEventListener('click', function(e) {
+  var link = e.target.closest && e.target.closest('.ft-chapter-link');
+  if (!link) return;
+  e.preventDefault();
+  var p = ftParagraphs[parseInt(link.dataset.paragraph, 10)];
+  if (p) p.scrollIntoView({ block: 'start', behavior: 'smooth' });
+});
+ftSetChapterTitles(article.chapterTitles);
 
 // Appearance from ViewModel (ReaderReadingSettings): explicit values win over
 // the prefers-color-scheme fallback in <style>, so custom backgrounds apply.
@@ -1617,7 +1692,7 @@ function ftAnchorAt(start, len, bounds) {
   // iOS sends no click after a scroll or long-press, so those never get here.
   // offset is -1 when the tap is not on text (margins, between paragraphs).
   window.ftReadAloudTapEnabled = false;
-  var tapIgnored = 'a, button, mark, .ft-ts, pre, code, img, picture, figure, video, iframe, svg, #ft-player';
+  var tapIgnored = 'a, button, mark, .ft-ts, pre, code, img, picture, figure, video, iframe, svg, #ft-player, .ft-chapters';
   document.addEventListener('click', function(e) {
     if (!window.ftReadAloudTapEnabled || e.defaultPrevented) return;
     if (!e.target.closest || e.target.closest(tapIgnored)) return;

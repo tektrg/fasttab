@@ -12,5 +12,7 @@ if [ "${rc}" -ne 0 ] && [ -f /tmp/ios-test-pro.log ]; then
   echo "--- failing assertions ---"
   grep -E ": error: " /tmp/ios-test-pro.log | cut -c1-600 | head -40
 fi
+# Before/after numbers some tests print (e.g. TranscriptPipelineCostTests).
+[ -f /tmp/ios-test-pro.log ] && grep -h "\[measure\]" /tmp/ios-test-pro.log | sed 's/^.*\[measure\]/[measure]/' | sort -u | head -40
 rm -rf "${IOS_TEST_DD}"
 exit "${rc}"

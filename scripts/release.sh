@@ -113,6 +113,7 @@ fi
 
 if [[ "${SKIP_TESTS}" == "false" ]]; then
   run bash scripts/lint-main-thread.sh
+  run bash scripts/tests/fasttab-sign-test.sh   # Mac app never quietly dev-signed (iCloud Development)
   run swift test
 else
   echo "Skipping tests by request."

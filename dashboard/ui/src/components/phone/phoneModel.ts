@@ -21,7 +21,7 @@ export function sortNeedsYou(rows: NeedsYouRow[]): NeedsYouRow[] {
 }
 
 /** Section of an entry; an older payload (no `section`) = Needs you. */
-export function entrySection(n: NeedsYouRow): "needsYou" | "olderQuestions" | "parked" {
+export function entrySection(n: NeedsYouRow): "needsYou" | "olderQuestions" | "parked" | "suggested" {
   return n.section ?? "needsYou";
 }
 
@@ -32,6 +32,9 @@ export interface InboxGroups {
   older: NeedsYouRow[];
   /** Feed outage notices: shown, but not an agent waiting on you. */
   feed: NeedsYouRow[];
+  /** Claude's suggested next messages on idle panes: an offer, its own group
+   *  below the real asks, never in the badge. */
+  suggested: NeedsYouRow[];
 }
 
 /** Parked entries are left out (they live in Agents › Parked). */
@@ -42,6 +45,7 @@ export function groupInbox(rows: NeedsYouRow[]): InboxGroups {
     needsYou: agentRows.filter((n) => entrySection(n) === "needsYou"),
     older: agentRows.filter((n) => entrySection(n) === "olderQuestions"),
     feed: sorted.filter((n) => n.kind === "feed-broken"),
+    suggested: agentRows.filter((n) => entrySection(n) === "suggested"),
   };
 }
 
@@ -57,6 +61,7 @@ const REASON_WORD: Record<string, string> = {
   login: "Log in",
   waiting: "Waiting",
   typing: "Typing",
+  suggested: "Suggested",
 };
 
 /** One word saying why an entry waits (the reason chip), or null. */
@@ -86,6 +91,7 @@ export function emptyInboxText(workingCount: number): string {
 export function needsYouUiStatus(kind: NeedsYouRow["kind"], reason?: NeedsYouRow["reason"]): UiStatus {
   if (reason === "question" || reason === "turn-end-question") return "ask";
   if (reason === "permission" || reason === "login" || reason === "waiting" || reason === "typing") return "need";
+  if (reason === "suggested") return "done";
   return kind === "blocked" ? "need" : kind === "question" ? "ask" : "warn";
 }
 
@@ -119,7 +125,7 @@ export interface PhoneAgent extends FolderGroupable {
 
 const BUCKET_UI: Record<Bucket, UiStatus> = { working: "run", finished: "done", parked: "park", ended: "end", sleeping: "sleep" };
 
-const IN_INBOX = new Set<string | undefined>(["needsYou", "olderQuestions"]);
+const IN_INBOX = new Set<string | undefined>(["needsYou", "olderQuestions", "suggested"]);
 
 /** A live row's bucket, as the server filed it (`section`). An older payload
  *  (no section) keeps the old rule: archived = parked, else working. */
@@ -127,6 +133,8 @@ function liveBucket(r: BoardRow): Bucket {
   switch (r.section) {
     case "parked": return "parked";
     case "finished": return "finished";
+    // An idle pane showing Claude's suggestion: its turn is done.
+    case "suggested": return "finished";
     case "working": return "working";
     default: return r.archived ? "parked" : "working";
   }
@@ -149,7 +157,7 @@ export function agentSearchable(a: PhoneAgent): SearchableAgent {
 }
 
 export interface BuildAgentsOptions {
-  /** Leave out rows the Inbox shows (server section needsYou / olderQuestions),
+  /** Leave out rows the Inbox shows (server section needsYou / olderQuestions / suggested),
    *  so no row is listed twice. Off for the pinned rows, which carry their prompt. */
   excludeInbox: boolean;
 }

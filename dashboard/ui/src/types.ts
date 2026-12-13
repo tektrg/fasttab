@@ -131,12 +131,14 @@ export interface SessionPlanResponse {
 /** A pane STOPPED, waiting for a keystroke — nothing else reaches this list.
  *  `blocked` = permission prompt · `question` = AskUserQuestion picker ·
  *  `feed-broken` = the list cannot see and says so. */
-export type NeedsYouKind = "blocked" | "question" | "feed-broken" | "typing";
+export type NeedsYouKind = "blocked" | "question" | "feed-broken" | "typing" | "suggested";
 
 /** The one needs-you rule's verdict (server needs_you_sections.py, contract
  *  .claude/needs-you-contract.md). Clients render it, never re-decide. */
-export type ServerSection = "needsYou" | "olderQuestions" | "working" | "parked" | "finished" | "sleeping";
-export type WaitReasonWord = "feed-broken" | "permission" | "question" | "turn-end-question" | "login" | "waiting" | "typing";
+/** `suggested` (2026-12-13): Claude's suggested next message on an idle pane —
+ *  an offer, its own group under Needs you, never in the needs-you count. */
+export type ServerSection = "needsYou" | "olderQuestions" | "working" | "parked" | "finished" | "sleeping" | "suggested";
+export type WaitReasonWord = "feed-broken" | "permission" | "question" | "turn-end-question" | "login" | "waiting" | "typing" | "suggested";
 export type AnswerMode = "hook-card" | "pane" | "send-message" | "open-in-claude" | "open-app" | "terminal" | "draft";
 
 /** Typed but unsent text in a Claude Code pane's input box (server screen read).
@@ -148,6 +150,9 @@ export interface ScreenDraft {
   collapsed: boolean;
   truncated: boolean;
   turnRunning?: boolean;
+  /** Claude's suggested next message (reason "suggested"), not the owner's
+   *  typed text: sent with Send suggestion / Edit & send. */
+  suggested?: boolean;
 }
 
 /** Server-decided fields carried on agents, sleeping sessions and live board rows. Absent on older payloads. */
@@ -201,7 +206,7 @@ export interface NeedsYouRow {
   /** Server needs-you rule (needs_you_sections.py): where this entry is shown
    *  (`parked` = not in the Inbox), why it waits, how it is answered, and its
    *  place (0 = first). `asleep` = a sleeping Desktop session (answer wakes it). */
-  section?: "needsYou" | "olderQuestions" | "parked";
+  section?: "needsYou" | "olderQuestions" | "parked" | "suggested";
   reason?: WaitReasonWord;
   answerMode?: AnswerMode | null;
   order?: number;
@@ -211,15 +216,18 @@ export interface NeedsYouRow {
   /** What it waits on, always renderable (needs_you_sections.entry_ask).
    *  Absent on older servers. */
   ask?: NeedsYouAsk;
-  /** reason "typing": the unsent draft in the pane's input box. */
+  /** reason "typing": the unsent draft in the pane's input box; reason
+   *  "suggested": Claude's suggestion (`draft.suggested` true). */
   draft?: ScreenDraft | null;
+  /** reason "suggested": the suggestion text. */
+  suggestion?: string | null;
   /** The pane's last visible message (context for a draft). */
   lastMessage?: string | null;
 }
 
 export type NeedsYouAskKind =
   | "feed-broken" | "hook-question" | "hook-permission" | "picker" | "preview"
-  | "permission" | "plan" | "wrap-up" | "transcript-question" | "login" | "waiting" | "draft";
+  | "permission" | "plan" | "wrap-up" | "transcript-question" | "login" | "waiting" | "draft" | "suggestion";
 
 /** Server-built summary of a needs-you entry: `text` is never empty, `options`
  *  is [] when the prompt has none to show, `more` = questions queued behind it. */
@@ -304,6 +312,8 @@ export interface AgentRow extends SectionFields {
   screenQuestion?: PickerQuestion | null;
   /** Typed but unsent text in the pane's input box (reason "typing"). */
   screenDraft?: ScreenDraft | null;
+  /** Claude's dim suggested next message in the empty input box (reason "suggested"). */
+  screenSuggestion?: { text: string; turnRunning?: boolean } | null;
   // The open plain yes/no permission box OR ExitPlanMode plan-approval box,
   // if any (parsed block, or null) — mutually exclusive with screenQuestion.
   screenPermission?: PermissionPrompt | null;

@@ -30,6 +30,7 @@ const KIND_LABEL: Record<NeedsYouAsk["kind"], string> = {
   login: "LOGIN",
   waiting: "WAITING",
   draft: "TYPING",
+  suggestion: "SUGGESTED",
 };
 
 /** Older servers send no `ask`: build the same summary from the entry. */

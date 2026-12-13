@@ -57,6 +57,8 @@ export function InboxTab({
   const sections: [string, string, NeedsYouRow[]][] = [
     ["needsYou", "Needs you", g.needsYou],
     ["older", "Older questions", g.older],
+    // Claude's suggested next messages: below every real ask (owner 2026-12-13).
+    ["suggested", "Suggested", g.suggested],
     ["feed", "Feed problems", g.feed],
   ];
 
@@ -99,7 +101,7 @@ export function InboxTab({
     );
   };
 
-  const empty = g.needsYou.length + g.older.length + g.feed.length === 0;
+  const empty = g.needsYou.length + g.older.length + g.suggested.length + g.feed.length === 0;
   return (
     <div className="phone-list">
       {pinned.length > 0 && (

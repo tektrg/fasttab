@@ -95,6 +95,7 @@ export default function App() {
   const inboxGroups = groupInbox(c.needsYou);
   const inboxNow = shownNeeds(sortNeedsYou([...inboxGroups.feed, ...inboxGroups.needsYou]));
   const inboxOlder = shownNeeds(inboxGroups.older);
+  const inboxSuggested = shownNeeds(inboxGroups.suggested);
 
   // Phone layout: a completely separate tree, not CSS-hidden desktop chrome
   // — the table/kanban/bulk-bar/column-menus/view-switcher are simply never
@@ -174,6 +175,12 @@ export default function App() {
           <details data-section="older">
             <summary className="small">Older questions ({inboxOlder.length}) — waited over 3 days</summary>
             <NeedsYou rows={inboxOlder} onFocus={onFocus} onToast={onToast} />
+          </details>
+        )}
+        {inboxSuggested.length > 0 && (
+          <details data-section="suggested" open>
+            <summary className="small">Suggested ({inboxSuggested.length}) — Claude's next-message ideas on idle panes</summary>
+            <NeedsYou rows={inboxSuggested} onFocus={onFocus} onToast={onToast} />
           </details>
         )}
       </section>

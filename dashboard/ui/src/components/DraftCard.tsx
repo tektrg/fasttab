@@ -16,6 +16,16 @@ export function TypingChip() {
   );
 }
 
+/** Chip on a Needs you row showing Claude's suggested next message. */
+export function SuggestedChip() {
+  return (
+    <span className="draft-suggested-chip" aria-label="Suggested by Claude">
+      <Icon name="suggested" size="xs" />
+      Suggested
+    </span>
+  );
+}
+
 export type DraftMode = "submit" | "replace";
 
 export interface DraftReply {
@@ -33,12 +43,21 @@ export async function postSessionDraft(body: {
   mode: DraftMode;
   draft: string;
   text?: string;
+  /** Claude's suggestion, not the owner's typed text (Send suggestion / Edit & send). */
+  suggested?: boolean;
 }): Promise<DraftReply> {
   try {
     const r = await fetch("/api/session/draft", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rowId: body.rowId, actor: "po", mode: body.mode, draft: body.draft, ...(body.mode === "replace" ? { text: body.text } : {}) }),
+      body: JSON.stringify({
+        rowId: body.rowId,
+        actor: "po",
+        mode: body.mode,
+        draft: body.draft,
+        ...(body.mode === "replace" ? { text: body.text } : {}),
+        ...(body.suggested ? { suggested: true } : {}),
+      }),
     });
     if (r.status === 401) return { ok: false, error: LOGGED_OUT_ERROR };
     const parsed = (await r.json()) as DraftReply;
@@ -50,9 +69,31 @@ export async function postSessionDraft(body: {
 
 const CHANGED_CODES = new Set(["draft-changed", "no-draft"]);
 
+/** Wording per kind: the owner's typed draft, or Claude's suggestion. */
+const WORDS = {
+  typed: {
+    caption: "Unsent draft in the terminal",
+    submit: "Submit draft",
+    replace: "Replace & send",
+    submitted: "draft sent",
+    replaced: "replaced and sent",
+    changed: "the draft changed in the terminal",
+  },
+  suggested: {
+    caption: "Suggested by Claude",
+    submit: "Send suggestion",
+    replace: "Edit & send",
+    submitted: "suggestion sent",
+    replaced: "edited and sent",
+    changed: "the suggestion changed in the terminal",
+  },
+};
+
 /** Row detail for reason "typing": the unsent draft, editable, with
  *  Submit draft (send what is in the pane) or Replace & send (clear the
- *  pane's box, type this text, send). One request at a time; never retried. */
+ *  pane's box, type this text, send). Reason "suggested" (`draft.suggested`):
+ *  Claude's suggestion, with Send suggestion / Edit & send. One request at a
+ *  time; never retried. */
 export function DraftCard({
   entry,
   onToast,
@@ -63,6 +104,8 @@ export function DraftCard({
   phone?: boolean;
 }) {
   const draft = entry.draft!;
+  const suggested = !!draft.suggested;
+  const words = suggested ? WORDS.suggested : WORDS.typed;
   const [text, setText] = useState(draft.text);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -73,18 +116,17 @@ export function DraftCard({
     inFlight.current = true;
     setBusy(true);
     setResult(null);
-    const res = await postSessionDraft({ rowId: entry.rowId, mode, draft: draft.text, text });
+    const res = await postSessionDraft({ rowId: entry.rowId, mode, draft: draft.text, text, suggested });
     inFlight.current = false;
     setBusy(false);
     if (res.ok) {
       setResult({ ok: true, msg: "Sent." });
-      onToast(mode === "replace" ? "replaced and sent" : "draft sent", true);
+      onToast(mode === "replace" ? words.replaced : words.submitted, true);
       return;
     }
     const err = res.error || res.code || "not sent";
-    const msg = res.code && CHANGED_CODES.has(res.code)
-      ? `${err} — the draft changed in the terminal; this card updates on the next refresh.`
-      : err;
+    const changed = res.code && (CHANGED_CODES.has(res.code) || res.code === "suggestion-changed");
+    const msg = changed ? `${err} — ${words.changed}; this card updates on the next refresh.` : err;
     setResult({ ok: false, msg });
     onToast("not sent: " + err, false);
   }
@@ -92,14 +134,14 @@ export function DraftCard({
   return (
     <Block phone={phone} className="draft-card appr-card">
       <Group gap="xs" mb={4}>
-        <TypingChip />
+        {suggested ? <SuggestedChip /> : <TypingChip />}
         <Text size="xs" c="dimmed">
-          Unsent draft in the terminal
+          {words.caption}
         </Text>
       </Group>
       <Textarea
         className="draft-text"
-        aria-label="Draft"
+        aria-label={suggested ? "Suggestion" : "Draft"}
         value={text}
         onChange={(e) => setText(e.currentTarget.value)}
         autosize
@@ -119,10 +161,10 @@ export function DraftCard({
       )}
       <Group gap="sm" mt="sm" className="ui-control-row">
         <Button disabled={busy} loading={busy} onClick={() => void send("submit")}>
-          Submit draft
+          {words.submit}
         </Button>
         <Button variant="light" disabled={busy || !text.trim()} onClick={() => void send("replace")}>
-          Replace &amp; send
+          {words.replace}
         </Button>
       </Group>
       {result && (

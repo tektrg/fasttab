@@ -60,6 +60,10 @@ describe("needs-you contract (shared fixture)", () => {
     expect(inbox.older.map((n) => n.label)).toEqual(want.olderQuestions);
   });
 
+  test("Suggested: its own group, in the server's order", () => {
+    expect(inbox.suggested.map((n) => n.label)).toEqual(want.suggested);
+  });
+
   test("parked entries never reach the Inbox", () => {
     const shown = [...inbox.feed, ...inbox.needsYou, ...inbox.older].map((n) => n.label);
     for (const label of want.parked) expect(shown).not.toContain(label);
@@ -73,7 +77,7 @@ describe("needs-you contract (shared fixture)", () => {
   });
 
   test("no row is listed twice across Inbox and Agents", () => {
-    const all = [...inbox.feed, ...inbox.needsYou, ...inbox.older].map((n) => n.label).concat(agents.map((a) => a.name));
+    const all = [...inbox.feed, ...inbox.needsYou, ...inbox.older, ...inbox.suggested].map((n) => n.label).concat(agents.map((a) => a.name));
     expect(new Set(all).size).toBe(all.length);
   });
 

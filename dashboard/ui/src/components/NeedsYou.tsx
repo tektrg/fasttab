@@ -4,7 +4,7 @@ import type { NeedsYouRow, PickerQuestion, QuestionPreview } from "../types";
 import { answerQuestion, fmtAge } from "../api";
 import { ensureNotiPerm } from "../alerts";
 import { KindBadge } from "./Severity";
-import { TypingChip } from "./DraftCard";
+import { SuggestedChip, TypingChip } from "./DraftCard";
 import { MarkdownInline } from "./Markdown";
 import { PanelessPrompt } from "./HookRequestCard";
 import { Icon } from "../ui/Icon";
@@ -320,7 +320,7 @@ export function NeedsYou({
                     }
                   >
                     <td>
-                      {i.reason === "typing" ? <TypingChip /> : <KindBadge kind={i.kind}>{i.kind.toUpperCase()}</KindBadge>}
+                      {i.reason === "typing" ? <TypingChip /> : i.reason === "suggested" ? <SuggestedChip /> : <KindBadge kind={i.kind}>{i.kind.toUpperCase()}</KindBadge>}
                     </td>
                     <td className="small">{fmtAge(i.sinceSec)}</td>
                     <td>{i.label}</td>

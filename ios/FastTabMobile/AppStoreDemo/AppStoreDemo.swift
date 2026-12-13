@@ -323,25 +323,12 @@ enum AppStoreDemo {
 
     /// Site icons for the demo tabs: the real favicons, bundled as `demo-thumb-icon-<host>.png`
     /// (48 px like the Mac's synced icons, `SyncedFavicons.iconEdgePixels`; Debug only via the
-    /// `demo-thumb-*` exclusion in project.yml). A host without one gets a plain letter tile.
+    /// `demo-thumb-*` exclusion in project.yml). A site without a favicon gets none, as on the Mac.
     static func demoFavicons(forURLs urls: [String]) -> [String: Data] {
-        let edge = CGFloat(SyncedFavicons.iconEdgePixels)
-        let format = UIGraphicsImageRendererFormat(); format.scale = 1
         var out: [(host: String, png: Data)] = []
         for url in urls {
-            guard let host = SyncedFavicons.host(fromURL: url), !out.contains(where: { $0.host == host }) else { continue }
-            if let png = UIImage(named: "demo-thumb-icon-\(host)")?.pngData() {
-                out.append((host, png)); continue
-            }
-            let letter = String(host.split(separator: ".").first { $0 != "www" }?.prefix(1).uppercased() ?? "?")
-            let png = UIGraphicsImageRenderer(size: CGSize(width: edge, height: edge), format: format).pngData { _ in
-                UIColor.systemGray.setFill()
-                UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: edge, height: edge), cornerRadius: edge * 0.22).fill()
-                let attrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: edge * 0.55, weight: .semibold),
-                                                            .foregroundColor: UIColor.white]
-                let size = (letter as NSString).size(withAttributes: attrs)
-                (letter as NSString).draw(at: CGPoint(x: (edge - size.width) / 2, y: (edge - size.height) / 2), withAttributes: attrs)
-            }
+            guard let host = SyncedFavicons.host(fromURL: url), !out.contains(where: { $0.host == host }),
+                  let png = UIImage(named: "demo-thumb-icon-\(host)")?.pngData() else { continue }
             out.append((host, png))
         }
         return SyncedFavicons.select(out)

@@ -15,8 +15,13 @@ if [ ! -d "$ROOT/dist/FastTab.app" ]; then
   [ -n "${TEMPLATE_APP:-}" ] && [ -d "$TEMPLATE_APP" ] || { echo "no dist/FastTab.app; set TEMPLATE_APP" >&2; exit 1; }
   mkdir -p "$ROOT/dist"; cp -R "$TEMPLATE_APP" "$ROOT/dist/FastTab.app"
 fi
-(cd "$ROOT" && scripts/fasttab-build-mac-app.sh --no-open)
+# SKIP_BUILD=1 reuses the bundle already in dist/ (re-shooting only).
+[ -n "${SKIP_BUILD:-}" ] || (cd "$ROOT" && scripts/fasttab-build-mac-app.sh --no-open)
 APP="$ROOT/dist/FastTab.app"
+# The bundle's provisioning profile lists only the Pro, so on the Air macOS kills the app at launch
+# ("No matching profile found"). Demo mode never uses iCloud: re-sign locally, without entitlements.
+rm -f "$APP/Contents/embedded.provisionprofile"
+codesign --force --deep -s - "$APP"
 TMPD="$(mktemp -d)"
 trap 'rm -rf "$TMPD"' EXIT
 cat > "$TMPD/winid.swift" <<'SWIFT'

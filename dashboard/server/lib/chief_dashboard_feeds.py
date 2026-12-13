@@ -553,47 +553,55 @@ def _recompute_permission_unwrapped(pane_id, wrapped_perm,
         return wrapped_perm
 
 
-#: (pane screen key) -> (plain box text, draft verdict). The ANSI re-read that
-#: tells a typed draft from Claude's dim suggestion runs only when the plain
-#: box text CHANGED since the last sweep, so an idle pane showing the same
-#: suggestion for hours costs one extra read, not one per sweep.
+#: (pane screen key) -> (plain box text, draft, suggestion, read at). The
+#: ANSI re-read that tells a typed draft from Claude's dim suggestion runs only
+#: when the plain box text CHANGED since the last sweep, or the verdict is
+#: older than _DRAFT_CACHE_TTL_SEC: Tab turns the suggestion "run the test"
+#: into the typed draft "run the test" (and ctrl+c turns it back) with the
+#: plain text unchanged, so a verdict is re-checked about once a minute.
 _DRAFT_CACHE = {}
 _DRAFT_CACHE_MAX = 500
+_DRAFT_CACHE_TTL_SEC = 60.0
 
 
-def _read_draft(pane_id, key, plain_lines, state, machine):
-    """The unsent draft in the pane's input box (classify_pane.parse_composer_draft)
-    or None. Skipped while a prompt is open (typed text goes into the picker,
-    not the box). Never raises: a failed ANSI read is "no draft"."""
+def _read_composer(pane_id, key, plain_lines, state, machine):
+    """(draft, suggestion) in the pane's input box: the owner's unsent text
+    (classify_pane.parse_composer_draft) and Claude's dim suggested next
+    message (parse_composer_suggestion), each None. Never both. Skipped while a
+    prompt is open (typed text goes into the picker, not the box). Never
+    raises: a failed ANSI read is "neither"."""
     if state in ("NEEDS_HUMAN", "NEEDS_LOGIN"):
         _DRAFT_CACHE.pop(key, None)
-        return None
+        return None, None
     box_text = classify_pane.composer_box_text(plain_lines)
     if not box_text:
         _DRAFT_CACHE.pop(key, None)
-        return None
+        return None, None
     cached = _DRAFT_CACHE.get(key)
-    if cached is not None and cached[0] == box_text:
-        return _with_turn(cached[1], plain_lines, state)
+    now = time.time()
+    if cached is not None and cached[0] == box_text and now - cached[3] < _DRAFT_CACHE_TTL_SEC:
+        return _with_turn(cached[1], plain_lines, state), _with_turn(cached[2], plain_lines, state)
     try:
         out = herdr_transport.herdr_cmd_text(
             machine,
             ["pane", "read", pane_id, "--source", "visible",
              "--lines", str(PANE_SCREEN_READ_LINES), "--ansi"],
             repo_root=REPO_ROOT, machines=MACHINES, timeout=15)
-        draft = classify_pane.parse_composer_draft(out.splitlines())
+        ansi = out.splitlines()
+        draft = classify_pane.parse_composer_draft(ansi)
+        suggestion = None if draft else classify_pane.parse_composer_suggestion(ansi)
     except Exception:
-        return None  # not cached: the next sweep retries
+        return None, None  # not cached: the next sweep retries
     if len(_DRAFT_CACHE) >= _DRAFT_CACHE_MAX:
         _DRAFT_CACHE.clear()
-    _DRAFT_CACHE[key] = (box_text, draft)
-    return _with_turn(draft, plain_lines, state)
+    _DRAFT_CACHE[key] = (box_text, draft, suggestion, now)
+    return _with_turn(draft, plain_lines, state), _with_turn(suggestion, plain_lines, state)
 
 
 def _with_turn(draft, plain_lines, state):
     """`turnRunning`: a turn is drawing right now (also its first seconds,
-    before classify() can call it ACTIVE) — the draft is then a quiet hint,
-    not a needs-you row. Fresh every sweep, never cached."""
+    before classify() can call it ACTIVE) — the draft (or suggestion) is then a
+    quiet hint, not a needs-you row. Fresh every sweep, never cached."""
     if draft is None:
         return None
     return dict(draft, turnRunning=bool(
@@ -641,6 +649,7 @@ def read_one_pane_screen(pane_id, machine=herdr_transport.LOCAL_MACHINE,
         if state == "NEEDS_HUMAN":
             permission = _recompute_permission_unwrapped(pane_id, permission,
                                                           machine=machine)
+        composer = _read_composer(pane_id, key, tail, state, machine)
         return (key, {
             "state": state, "signal": signal,
             # CRASHED because the ACCOUNT is out of quota (account_rotation.py
@@ -677,7 +686,10 @@ def read_one_pane_screen(pane_id, machine=herdr_transport.LOCAL_MACHINE,
             "permission": permission,
             # Unsent text the owner typed into the input box (needs-you
             # "typing"), or None. Dim suggestions/hints never count.
-            "draft": _read_draft(pane_id, key, tail, state, machine),
+            "draft": composer[0],
+            # Claude's dim after-turn suggested next message in an otherwise
+            # empty box (needs-you "suggested"), or None. Never with a draft.
+            "suggestion": composer[1],
             # Phase 8: the context-window reading off the status line
             # (free — already inside this tail). THE one permitted
             # addition to this module: the parser lives in

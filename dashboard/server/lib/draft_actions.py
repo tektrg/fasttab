@@ -60,7 +60,7 @@ def turn_running(io, plain):
 
 
 def _fresh(io):
-    """(state, draft, plain_lines) from fresh reads, or a refusal dict."""
+    """(state, draft, plain_lines, ansi_lines) from fresh reads, or a refusal dict."""
     plain = io["read_plain"]()
     if classify_pane.parse_question_block(plain[-100:]) is not None:
         return refused("refused: a question picker is open on that pane — answer it first", "prompt-open")
@@ -72,8 +72,8 @@ def _fresh(io):
     if state == "ACTIVE" or turn_running(io, plain):
         return refused("refused: the agent is working — your draft stays in the box; "
                        "send it when the turn ends", "working")
-    draft = classify_pane.parse_composer_draft(io["read_ansi"]())
-    return state, draft, plain
+    ansi = io["read_ansi"]()
+    return state, classify_pane.parse_composer_draft(ansi), plain, ansi
 
 
 def _check_seen(draft, seen):
@@ -115,7 +115,7 @@ def submit(io, seen):
     got = _fresh(io)
     if isinstance(got, dict):
         return got
-    _state, draft, _plain = got
+    _state, draft, _plain, _ansi = got
     bad = _check_seen(draft, seen)
     if bad:
         return bad
@@ -152,7 +152,7 @@ def replace_and_send(io, seen, text):
     got = _fresh(io)
     if isinstance(got, dict):
         return got
-    _state, draft, _plain = got
+    _state, draft, _plain, _ansi = got
     bad = _check_seen(draft, seen)
     if bad:
         return bad
@@ -183,4 +183,91 @@ def replace_and_send(io, seen, text):
     if not gone:
         return {"ok": False, "code": "stuck", "error": "NOT SUBMITTED — the text is stuck in the input box"}
     return {"ok": True, "state": "sent", "reason": "verified — replaced the draft and the box drained",
+            "text": cleaned}
+
+
+# ── Claude's suggested next message (Needs you "Suggested") ─────────────────
+#
+# Keys verified 2026-12-13 on a throwaway Claude Code pane: Enter on the empty
+# box does NOT send the dim suggestion (nothing happens); Tab (or →) fills it
+# in as plain text, then Enter sends it. Typing replaces the suggestion, so
+# Edit & send needs no clearing — and never a ctrl+c (a 2nd one quits Claude).
+
+
+def _check_suggestion(ansi, seen):
+    """None when the box still shows exactly the suggestion the owner saw and
+    nothing typed (typed text would be sent or joined), else a refusal."""
+    if classify_pane.parse_composer_draft(ansi) is not None:
+        return refused("suggestion changed — there is typed text in the input box now; "
+                       "reopen it to see the current state", "suggestion-changed")
+    shown = classify_pane.parse_composer_suggestion(ansi)
+    if shown is None:
+        return refused("suggestion changed — Claude no longer shows a suggestion in that pane",
+                       "suggestion-changed")
+    if classify_pane.draft_key(shown["text"]) != classify_pane.draft_key(seen):
+        return refused("suggestion changed — Claude shows a different one now; reopen it to see it",
+                       "suggestion-changed")
+    return None
+
+
+def submit_suggestion(io, seen):
+    """Send suggestion: Tab fills it in as typed text, Enter sends it."""
+    got = _fresh(io)
+    if isinstance(got, dict):
+        return got
+    _state, _draft, _plain, ansi = got
+    bad = _check_suggestion(ansi, seen)
+    if bad:
+        return bad
+    want = classify_pane.draft_key(seen)
+    io["send_keys"]("tab")
+
+    def filled(lines):
+        d = classify_pane.parse_composer_draft(lines)
+        return d is not None and classify_pane.draft_key(d["text"]) == want
+    _lines, ok_filled = _wait_until(io, filled)
+    if not ok_filled:
+        return {"ok": False, "code": "not-landed",
+                "error": "NOT SUBMITTED — Tab did not fill the suggestion into the input box; check the pane"}
+    io["send_keys"]("enter")
+    _lines, gone = _wait_until(io, lambda l: _draft_gone(l, want))
+    if not gone:
+        return {"ok": False, "code": "stuck", "error": "NOT SUBMITTED — the suggestion is stuck in the input box"}
+    return {"ok": True, "state": "sent", "reason": "verified — the suggestion was sent and the box drained",
+            "text": seen}
+
+
+def edit_and_send(io, seen, text):
+    """Edit & send: type the owner's text over the suggestion (typing replaces
+    it), Enter. Only while the box still shows the suggestion they saw."""
+    ok, cleaned = validate_replacement(text)
+    if not ok:
+        return refused(cleaned, "bad-text")
+    got = _fresh(io)
+    if isinstance(got, dict):
+        return got
+    _state, _draft, _plain, ansi = got
+    bad = _check_suggestion(ansi, seen)
+    if bad:
+        return bad
+    rows = cleaned.split("\n")
+    for i, row in enumerate(rows):
+        if row:
+            io["send_text"](row)
+        if i < len(rows) - 1:
+            io["send_keys"]("ctrl+j")
+    want = classify_pane.draft_key(cleaned)
+
+    def landed(lines):
+        d = classify_pane.parse_composer_draft(lines)
+        return d is not None and (classify_pane.draft_key(d["text"]) == want or d["collapsed"])
+    _lines, ok_typed = _wait_until(io, landed)
+    if not ok_typed:
+        return {"ok": False, "code": "not-landed",
+                "error": "NOT SUBMITTED — the text did not land in the input box as typed; check the pane"}
+    io["send_keys"]("enter")
+    _lines, gone = _wait_until(io, lambda l: _draft_gone(l, want))
+    if not gone:
+        return {"ok": False, "code": "stuck", "error": "NOT SUBMITTED — the text is stuck in the input box"}
+    return {"ok": True, "state": "sent", "reason": "verified — typed over the suggestion and the box drained",
             "text": cleaned}

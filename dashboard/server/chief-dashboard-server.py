@@ -2359,12 +2359,18 @@ def _draft_pane_io(raw_pane_id, machine):
 
 
 def _handle_draft_action(body, row_id, actor):
+    """`suggested: true` = a Needs you "Suggested" row: `draft` is Claude's
+    suggestion the owner saw; submit = Send suggestion (Tab, Enter), replace =
+    Edit & send (type over it, Enter). Without it: the owner's typed draft."""
     body = body or {}
     mode, seen = body.get("mode"), body.get("draft")
+    suggested = body.get("suggested") is True
     if mode not in ("submit", "replace"):
         return _refused_before_typing("refused: mode must be submit or replace")
     if not isinstance(seen, str) or not seen.strip():
-        return _refused_before_typing("refused: say which draft you saw (draft)")
+        return _refused_before_typing(
+            "refused: say which suggestion you saw (draft)" if suggested
+            else "refused: say which draft you saw (draft)")
     state = get_full_state()
     agents = state.get("computed", {}).get("agents") or []
     agent = next((a for a in agents if resolve_agent_row_id(a) == row_id), None)
@@ -2387,7 +2393,10 @@ def _handle_draft_action(body, row_id, actor):
     io = _draft_pane_io(raw_pane_id, machine)
     text = seen if mode == "submit" else body.get("text")
     try:
-        if mode == "submit":
+        if suggested:
+            result = (draft_actions.submit_suggestion(io, seen) if mode == "submit"
+                      else draft_actions.edit_and_send(io, seen, text))
+        elif mode == "submit":
             result = draft_actions.submit(io, seen)
         else:
             result = draft_actions.replace_and_send(io, seen, text)

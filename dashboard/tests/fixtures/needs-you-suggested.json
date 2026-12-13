@@ -1,0 +1,105 @@
+{
+ "action": {
+  "path": "/api/session/draft",
+  "refusalCodes": [
+   "suggestion-changed",
+   "working",
+   "prompt-open",
+   "login",
+   "not-landed",
+   "stuck",
+   "bad-text"
+  ],
+  "replace": {
+   "actor": "po",
+   "draft": "run the test",
+   "mode": "replace",
+   "rowId": "0f0e0d0c-suggest-probe",
+   "suggested": true,
+   "text": "run the test with -v"
+  },
+  "submit": {
+   "actor": "po",
+   "draft": "run the test",
+   "mode": "submit",
+   "rowId": "0f0e0d0c-suggest-probe",
+   "suggested": true
+  }
+ },
+ "agents": [
+  {
+   "agentSession": "0f0e0d0c-suggest-probe",
+   "answerMode": "draft",
+   "cwd": "/tmp/suggest-probe",
+   "feedStale": false,
+   "hookQuestion": null,
+   "hookSinceSec": 120,
+   "hookState": "idle",
+   "label": "suggest-probe",
+   "machine": "oracle",
+   "paneId": "oracle:w2:pN",
+   "pinKey": "oracle|suggest-probe|suggest-probe",
+   "reason": "suggested",
+   "rowId": "0f0e0d0c-suggest-probe",
+   "screenDraft": null,
+   "screenPermission": null,
+   "screenQuestion": null,
+   "screenSignal": "Created both files. Nothing was run.",
+   "screenState": "WAITING",
+   "screenSuggestion": {
+    "text": "run the test",
+    "turnRunning": false
+   },
+   "section": "suggested",
+   "source": "herdr"
+  }
+ ],
+ "needsYou": [
+  {
+   "answerMode": "draft",
+   "ask": {
+    "answerMode": "draft",
+    "context": "Created both files. Nothing was run.",
+    "kind": "suggestion",
+    "more": 0,
+    "multi": false,
+    "options": [],
+    "text": "run the test",
+    "title": "Suggested by Claude"
+   },
+   "asleep": false,
+   "detail": "suggested: run the test",
+   "draft": {
+    "collapsed": false,
+    "rows": 1,
+    "suggested": true,
+    "text": "run the test",
+    "truncated": false
+   },
+   "identity": null,
+   "kind": "suggested",
+   "label": "suggest-probe",
+   "lastMessage": "Created both files. Nothing was run.",
+   "machine": "oracle",
+   "order": 0,
+   "paneId": "oracle:w2:pN",
+   "pinKey": "oracle|suggest-probe|suggest-probe",
+   "reason": "suggested",
+   "rowId": "0f0e0d0c-suggest-probe",
+   "section": "suggested",
+   "sinceSec": 120,
+   "suggestion": "run the test",
+   "urgency": 3,
+   "waitReason": null
+  }
+ ],
+ "sectionCounts": {
+  "finished": 0,
+  "needsYou": 0,
+  "olderQuestions": 0,
+  "parked": 0,
+  "sleeping": 0,
+  "suggested": 1,
+  "working": 0
+ }
+}

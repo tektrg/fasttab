@@ -307,11 +307,13 @@ check("parked 30 min: not expired", parked_row(1800)["backgroundWaitExpired"], F
 check("parked 2h05m: expired (the UI stops painting it green)",
       parked_row(7500)["backgroundWaitExpired"], True)
 
-print("\nTHE ROWS CARRY ONLY THE FOUR KINDS:")
+print("\nTHE ROWS CARRY ONLY THE FIVE KINDS:")
 # `typing` (2026-12-12, owner): the pane is stopped on text the owner typed and
 # never sent — still "a pane waiting for me", ranked below every prompt.
+# `suggested` (2026-12-13, owner): Claude's suggested next message on an idle
+# pane — an offer, ranked last and filed in its own section.
 check("URGENCY has no rank left for anything else",
-      sorted(views.URGENCY), ["blocked", "feed-broken", "question", "typing"])
+      sorted(views.URGENCY), ["blocked", "feed-broken", "question", "suggested", "typing"])
 
 # P0 dashboard move: the "CHIEF_PASS (v5 Phase 2)" section (build_chief_pass —
 # feed health + tick pacing + toolbox map merged read) is dropped here.

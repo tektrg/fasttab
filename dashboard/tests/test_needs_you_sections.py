@@ -78,7 +78,8 @@ payload, out = run_rule(fx)
 check("fixture: sections", sections_of(payload), fx["sections"])
 check("fixture: working parked row is unparked", out["unpark"], fx["unpark"])
 check("fixture: counts", payload["computed"]["sectionCounts"],
-      {"needsYou": 5, "olderQuestions": 2, "working": 3, "parked": 2, "finished": 2, "sleeping": 1})
+      {"needsYou": 5, "olderQuestions": 2, "working": 3, "parked": 2, "finished": 2, "sleeping": 1,
+       "suggested": 1})
 if os.environ.get("UPDATE_FIXTURE") == "1":
     fx["statePayload"] = payload
     text = json.dumps(fx, indent=1, sort_keys=True) + "\n"

@@ -1632,6 +1632,51 @@ def draft_key(text):
     return ' '.join((text or '').split())
 
 
+# ── Claude's after-turn suggested next message ("Suggested" in Needs you) ───
+#
+# Measured 2026-12-13 on a throwaway Claude Code pane and 12 live idle panes
+# (fixtures: draft-screens.json `suggestion-*`, `typed-over-suggestion`):
+#   * after a turn Claude may draw a suggested next message in the EMPTY box,
+#     all dim (SGR 2), no prefix: `❯\xa0\x1b[0m\x1b[2mrun the test\x1b[0m`.
+#   * the same dim style is used for the new-session hint `Try "…"` and, mid-
+#     turn, `Press up to edit queued messages`: told apart by their text.
+#   * typing replaces it (first key wins, typed text is plain); a ghost
+#     completion is dim text AFTER typed text, so the box is then a draft.
+#   * keys: Tab (or →) fills it into the box as plain text; Enter on the empty
+#     box does NOT send it (nothing happens). So accept = Tab, then Enter.
+_SUGGESTION_HINT_RES = (
+    _DRAFT_PLACEHOLDER_RE,
+    re.compile(r'^Press up to edit queued messages?$'),
+)
+
+
+def parse_composer_suggestion(lines):
+    """Claude's suggested next message, drawn dim in an otherwise EMPTY input
+    box, read from an `--ansi` screen: {text} or None.
+
+    None when there is no live box, when anything in the box is plain (the
+    owner typed: a draft wins), or when the dim text is one of Claude's fixed
+    hints (`Try "…"`, the queued-message hint). Callers decide whether the
+    pane is idle (see chief_dashboard_views.build_needs_you)."""
+    if isinstance(lines, str):
+        lines = lines.split('\n')
+    lines = [l.rstrip('\r') for l in (lines or [])]
+    box = _input_box_rows(lines)
+    if box is None:
+        return None
+    body, _width = box
+    typed = [_non_dim(lines[i]) for i in body]
+    typed[0] = typed[0].replace('❯', '', 1)
+    if any(r.replace('\xa0', ' ').strip() for r in typed):
+        return None
+    shown = [_plain(lines[i]).replace('\xa0', ' ').strip() for i in body]
+    shown[0] = shown[0].lstrip('❯').strip()
+    text = ' '.join(r for r in shown if r).strip()
+    if not text or any(rx.match(text) for rx in _SUGGESTION_HINT_RES):
+        return None
+    return {"text": text[:DRAFT_MAX_CHARS]}
+
+
 def _selftest_parse():
     """Fixed fixtures from the 2026-09-04 herdr spike (throwaway claude-side
     tab): one single-select, one multi-select with checks + typed Other text,

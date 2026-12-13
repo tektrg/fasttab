@@ -155,6 +155,31 @@
    },
    {
     "agentKind": "claude",
+    "agentSession": "s-suggested",
+    "cwd": "/home/u/01_Project/demo",
+    "disagree": false,
+    "focused": false,
+    "hasHookData": true,
+    "herdrStatus": null,
+    "hookSinceSec": 60.0,
+    "hookState": "idle",
+    "label": "suggested-pane",
+    "machine": "local",
+    "messageVia": "pane",
+    "paneId": "p-sugg",
+    "residue": false,
+    "screenSignal": "Created both files. Nothing was run.",
+    "screenState": "WAITING",
+    "screenSuggestion": {
+     "text": "run the test",
+     "turnRunning": false
+    },
+    "source": "herdr",
+    "tabId": "t",
+    "workspaceId": "w"
+   },
+   {
+    "agentKind": "claude",
     "agentSession": "s-pidle",
     "cwd": "/home/u/01_Project/demo",
     "disagree": false,
@@ -415,6 +440,26 @@
     "paneId": null,
     "sinceSec": null,
     "urgency": 0
+   },
+   {
+    "detail": "suggested: run the test",
+    "draft": {
+     "collapsed": false,
+     "rows": 1,
+     "suggested": true,
+     "text": "run the test",
+     "truncated": false
+    },
+    "identity": null,
+    "kind": "suggested",
+    "label": "suggested-pane",
+    "lastMessage": "Created both files. Nothing was run.",
+    "machine": "local",
+    "paneId": "p-sugg",
+    "sinceSec": 60.0,
+    "suggestion": "run the test",
+    "urgency": 3,
+    "waitReason": null
    }
   ],
   "parkedKeys": [
@@ -557,6 +602,9 @@
   ],
   "sleeping": [
    "asleep-plain"
+  ],
+  "suggested": [
+   "suggested-pane"
   ],
   "working": [
    "worker-busy",
@@ -750,6 +798,37 @@
      "screenSignal": "idle-done last line",
      "screenState": "WAITING",
      "section": "finished",
+     "source": "herdr",
+     "tabId": "t",
+     "workspaceId": "w"
+    },
+    {
+     "agentKind": "claude",
+     "agentSession": "s-suggested",
+     "answerMode": "draft",
+     "cwd": "/home/u/01_Project/demo",
+     "disagree": false,
+     "feedStale": false,
+     "focused": false,
+     "hasHookData": true,
+     "herdrStatus": null,
+     "hookSinceSec": 60.0,
+     "hookState": "idle",
+     "label": "suggested-pane",
+     "machine": "local",
+     "messageVia": "pane",
+     "paneId": "p-sugg",
+     "pinKey": "local|demo|suggested-pane",
+     "reason": "suggested",
+     "residue": false,
+     "rowId": "s-suggested",
+     "screenSignal": "Created both files. Nothing was run.",
+     "screenState": "WAITING",
+     "screenSuggestion": {
+      "text": "run the test",
+      "turnRunning": false
+     },
+     "section": "suggested",
      "source": "herdr",
      "tabId": "t",
      "workspaceId": "w"
@@ -1304,6 +1383,43 @@
      "sinceSec": 60.0,
      "urgency": 1,
      "waitReason": "login"
+    },
+    {
+     "answerMode": "draft",
+     "ask": {
+      "answerMode": "draft",
+      "context": "Created both files. Nothing was run.",
+      "kind": "suggestion",
+      "more": 0,
+      "multi": false,
+      "options": [],
+      "text": "run the test",
+      "title": "Suggested by Claude"
+     },
+     "asleep": false,
+     "detail": "suggested: run the test",
+     "draft": {
+      "collapsed": false,
+      "rows": 1,
+      "suggested": true,
+      "text": "run the test",
+      "truncated": false
+     },
+     "identity": null,
+     "kind": "suggested",
+     "label": "suggested-pane",
+     "lastMessage": "Created both files. Nothing was run.",
+     "machine": "local",
+     "order": 9,
+     "paneId": "p-sugg",
+     "pinKey": "local|demo|suggested-pane",
+     "reason": "suggested",
+     "rowId": "s-suggested",
+     "section": "suggested",
+     "sinceSec": 60.0,
+     "suggestion": "run the test",
+     "urgency": 3,
+     "waitReason": null
     }
    ],
    "olderAfterSec": 259200,
@@ -1313,6 +1429,7 @@
     "olderQuestions": 2,
     "parked": 2,
     "sleeping": 1,
+    "suggested": 1,
     "working": 3
    },
    "sleepingSessions": [

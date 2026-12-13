@@ -46,7 +46,8 @@
   ],
   "expected": {
    "state": "WAITING",
-   "draft": null
+   "draft": null,
+   "suggestion": null
   }
  },
  {
@@ -96,7 +97,8 @@
   ],
   "expected": {
    "state": "WAITING",
-   "draft": null
+   "draft": null,
+   "suggestion": null
   }
  },
  {
@@ -146,7 +148,8 @@
   ],
   "expected": {
    "state": "WAITING",
-   "draft": null
+   "draft": null,
+   "suggestion": "fix the tests and push"
   }
  },
  {
@@ -201,7 +204,8 @@
     "rows": 1,
     "collapsed": false,
     "truncated": false
-   }
+   },
+   "suggestion": null
   }
  },
  {
@@ -256,7 +260,8 @@
     "rows": 1,
     "collapsed": false,
     "truncated": false
-   }
+   },
+   "suggestion": null
   }
  },
  {
@@ -311,7 +316,8 @@
     "rows": 4,
     "collapsed": false,
     "truncated": false
-   }
+   },
+   "suggestion": null
   }
  },
  {
@@ -366,7 +372,8 @@
     "rows": 1,
     "collapsed": false,
     "truncated": false
-   }
+   },
+   "suggestion": null
   }
  },
  {
@@ -421,7 +428,8 @@
     "rows": 1,
     "collapsed": false,
     "truncated": false
-   }
+   },
+   "suggestion": null
   }
  },
  {
@@ -471,7 +479,8 @@
   ],
   "expected": {
    "state": "ACTIVE",
-   "draft": null
+   "draft": null,
+   "suggestion": null
   }
  },
  {
@@ -521,7 +530,198 @@
   ],
   "expected": {
    "state": "NEEDS_HUMAN",
-   "draft": null
+   "draft": null,
+   "suggestion": null
+  }
+ },
+ {
+  "name": "suggestion-after-turn",
+  "source": "live throwaway pane 2026-12-13: after-turn prompt suggestion, dim, box otherwise empty",
+  "ansi": [
+   "",
+   "\u001b[0m\u001b[38;2;215;119;87m ▐\u001b[0m\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m▛███▛█   \u001b[0m\u001b[1mClaude Code \u001b[0m\u001b[38;2;153;153;153mv2.1.346\u001b[0m",
+   "\u001b[0m\u001b[38;2;215;119;87m▝▜\u001b[0m\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m█████\u001b[0m\u001b[38;2;215;119;87m█▀  \u001b[0m\u001b[38;2;153;153;153mHaiku 5.5 with high effort · API Usage Billing\u001b[0m",
+   "\u001b[0m\u001b[38;2;215;119;87m ▝▝   ▝▝   \u001b[0m\u001b[38;2;153;153;153m/tmp/sugg-throwaway\u001b[0m",
+   "",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m\u001b[48;2;55;55;55m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;55;55;55mSay hi in one short sentence, then ask nothing. No tools.\u001b[0m\u001b[48;2;55;55;55m                                                                       \u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;255;255;255m● \u001b[0mHi, ready when you are.",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m✻ Cooked for 2s · done 5:23 PM\u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m\u001b[48;2;55;55;55m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;55;55;55mWrite hello.py that prints hello, and a test_hello.py with one failing test. Do not run anything. Then stop.\u001b[0m\u001b[48;2;55;55;55m                    \u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;78;186;101m● \u001b[0m\u001b[1mWrite\u001b[0m(hello.py)",
+   "\u001b[0m\u001b[38;2;153;153;153m  ⎿  \u001b[0mWrote \u001b[0m\u001b[1m6 \u001b[0mlines to \u001b[0m\u001b[1mhello.py\u001b[0m",
+   "     \u001b[0m\u001b[2m 1 \u001b[0m\u001b[38;2;102;217;239mdef \u001b[0m\u001b[38;2;166;226;46mmain\u001b[0m():",
+   "     \u001b[0m\u001b[2m 2     \u001b[0m\u001b[38;2;166;226;46mprint\u001b[0m(\u001b[0m\u001b[38;2;230;219;116m\"hello\"\u001b[0m)",
+   "     \u001b[0m\u001b[2m 3 \u001b[0m",
+   "     \u001b[0m\u001b[2m 4 \u001b[0m",
+   "     \u001b[0m\u001b[2m 5 \u001b[0m\u001b[38;2;249;38;114mif \u001b[0m__name__ == \u001b[0m\u001b[38;2;230;219;116m\"__main__\"\u001b[0m:",
+   "     \u001b[0m\u001b[2m 6     \u001b[0mmain()",
+   "",
+   "\u001b[0m\u001b[38;2;78;186;101m● \u001b[0m\u001b[1mWrite\u001b[0m(test_hello.py)",
+   "\u001b[0m\u001b[38;2;153;153;153m  ⎿  \u001b[0mWrote \u001b[0m\u001b[1m7 \u001b[0mlines to \u001b[0m\u001b[1mtest_hello.py\u001b[0m",
+   "     \u001b[0m\u001b[2m 1 \u001b[0m\u001b[38;2;249;38;114mimport \u001b[0mhello",
+   "     \u001b[0m\u001b[2m 2 \u001b[0m",
+   "     \u001b[0m\u001b[2m 3 \u001b[0m",
+   "     \u001b[0m\u001b[2m 4 \u001b[0m\u001b[38;2;102;217;239mdef \u001b[0m\u001b[38;2;166;226;46mtest_prints_hello_with_capital_and_bang\u001b[0m(\u001b[0m\u001b[38;2;253;151;31mcapsys\u001b[0m):",
+   "     \u001b[0m\u001b[2m 5     \u001b[0m\u001b[38;2;117;113;94m# Intentionally failing: hello.main() prints \"hello\\n\", not \"Hello!\\n\".\u001b[0m",
+   "     \u001b[0m\u001b[2m 6     \u001b[0mhello.main()",
+   "     \u001b[0m\u001b[2m 7     \u001b[0m\u001b[38;2;249;38;114massert \u001b[0mcapsys.readouterr().out == \u001b[0m\u001b[38;2;230;219;116m\"Hello!\\n\"\u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;255;255;255m● \u001b[0mCreated both files in \u001b[0m\u001b[38;2;177;185;249m/tmp/sugg-throwaway/\u001b[0m. Nothing was run.",
+   "",
+   "  - \u001b[0m\u001b[4m\u001b[38;2;177;185;249mhello.py\u001b[0m: \u001b[0m\u001b[38;2;177;185;249mmain() \u001b[0mprints \u001b[0m\u001b[38;2;177;185;249mhello\u001b[0m.",
+   "  - \u001b[0m\u001b[4m\u001b[38;2;177;185;249mtest_hello.py\u001b[0m: one test that expects \u001b[0m\u001b[38;2;177;185;249mHello!\\n\u001b[0m, so it fails by design. The mismatch is marked with a comment in the file.",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m✻ Churned for 6s · done 5:24 PM\u001b[0m",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "\u001b[0m\u001b[38;2;136;136;136m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m",
+   "❯ \u001b[0m\u001b[2mrun the test\u001b[0m",
+   "\u001b[0m\u001b[38;2;136;136;136m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m",
+   "    \u001b[0m\u001b[38;2;153;153;153m[Haiku 5.5] 14% context | effort:high | pane:w2:pN | git:main\u001b[0m",
+   "  \u001b[0m\u001b[38;2;255;107;128m⏵⏵ bypass permissions on\u001b[0m\u001b[38;2;153;153;153m (shift+tab to cycle)\u001b[0m"
+  ],
+  "expected": {
+   "state": "WAITING",
+   "draft": null,
+   "suggestion": "run the test"
+  }
+ },
+ {
+  "name": "suggestion-filled-by-tab",
+  "source": "same pane after Tab: the suggestion is now plain text in the box (a draft, no suggestion)",
+  "ansi": [
+   "",
+   "\u001b[0m\u001b[38;2;215;119;87m ▐\u001b[0m\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m▛███▛█   \u001b[0m\u001b[1mClaude Code \u001b[0m\u001b[38;2;153;153;153mv2.1.346\u001b[0m",
+   "\u001b[0m\u001b[38;2;215;119;87m▝▜\u001b[0m\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m█████\u001b[0m\u001b[38;2;215;119;87m█▀  \u001b[0m\u001b[38;2;153;153;153mHaiku 5.5 with high effort · API Usage Billing\u001b[0m",
+   "\u001b[0m\u001b[38;2;215;119;87m ▝▝   ▝▝   \u001b[0m\u001b[38;2;153;153;153m/tmp/sugg-throwaway\u001b[0m",
+   "",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m\u001b[48;2;55;55;55m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;55;55;55mSay hi in one short sentence, then ask nothing. No tools.\u001b[0m\u001b[48;2;55;55;55m                                                                       \u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;255;255;255m● \u001b[0mHi, ready when you are.",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m✻ Cooked for 2s · done 5:23 PM\u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m\u001b[48;2;55;55;55m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;55;55;55mWrite hello.py that prints hello, and a test_hello.py with one failing test. Do not run anything. Then stop.\u001b[0m\u001b[48;2;55;55;55m                    \u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;78;186;101m● \u001b[0m\u001b[1mWrite\u001b[0m(hello.py)",
+   "\u001b[0m\u001b[38;2;153;153;153m  ⎿  \u001b[0mWrote \u001b[0m\u001b[1m6 \u001b[0mlines to \u001b[0m\u001b[1mhello.py\u001b[0m",
+   "     \u001b[0m\u001b[2m 1 \u001b[0m\u001b[38;2;102;217;239mdef \u001b[0m\u001b[38;2;166;226;46mmain\u001b[0m():",
+   "     \u001b[0m\u001b[2m 2     \u001b[0m\u001b[38;2;166;226;46mprint\u001b[0m(\u001b[0m\u001b[38;2;230;219;116m\"hello\"\u001b[0m)",
+   "     \u001b[0m\u001b[2m 3 \u001b[0m",
+   "     \u001b[0m\u001b[2m 4 \u001b[0m",
+   "     \u001b[0m\u001b[2m 5 \u001b[0m\u001b[38;2;249;38;114mif \u001b[0m__name__ == \u001b[0m\u001b[38;2;230;219;116m\"__main__\"\u001b[0m:",
+   "     \u001b[0m\u001b[2m 6     \u001b[0mmain()",
+   "",
+   "\u001b[0m\u001b[38;2;78;186;101m● \u001b[0m\u001b[1mWrite\u001b[0m(test_hello.py)",
+   "\u001b[0m\u001b[38;2;153;153;153m  ⎿  \u001b[0mWrote \u001b[0m\u001b[1m7 \u001b[0mlines to \u001b[0m\u001b[1mtest_hello.py\u001b[0m",
+   "     \u001b[0m\u001b[2m 1 \u001b[0m\u001b[38;2;249;38;114mimport \u001b[0mhello",
+   "     \u001b[0m\u001b[2m 2 \u001b[0m",
+   "     \u001b[0m\u001b[2m 3 \u001b[0m",
+   "     \u001b[0m\u001b[2m 4 \u001b[0m\u001b[38;2;102;217;239mdef \u001b[0m\u001b[38;2;166;226;46mtest_prints_hello_with_capital_and_bang\u001b[0m(\u001b[0m\u001b[38;2;253;151;31mcapsys\u001b[0m):",
+   "     \u001b[0m\u001b[2m 5     \u001b[0m\u001b[38;2;117;113;94m# Intentionally failing: hello.main() prints \"hello\\n\", not \"Hello!\\n\".\u001b[0m",
+   "     \u001b[0m\u001b[2m 6     \u001b[0mhello.main()",
+   "     \u001b[0m\u001b[2m 7     \u001b[0m\u001b[38;2;249;38;114massert \u001b[0mcapsys.readouterr().out == \u001b[0m\u001b[38;2;230;219;116m\"Hello!\\n\"\u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;255;255;255m● \u001b[0mCreated both files in \u001b[0m\u001b[38;2;177;185;249m/tmp/sugg-throwaway/\u001b[0m. Nothing was run.",
+   "",
+   "  - \u001b[0m\u001b[4m\u001b[38;2;177;185;249mhello.py\u001b[0m: \u001b[0m\u001b[38;2;177;185;249mmain() \u001b[0mprints \u001b[0m\u001b[38;2;177;185;249mhello\u001b[0m.",
+   "  - \u001b[0m\u001b[4m\u001b[38;2;177;185;249mtest_hello.py\u001b[0m: one test that expects \u001b[0m\u001b[38;2;177;185;249mHello!\\n\u001b[0m, so it fails by design. The mismatch is marked with a comment in the file.",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m✻ Churned for 6s · done 5:24 PM\u001b[0m",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "\u001b[0m\u001b[38;2;136;136;136m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m",
+   "❯ run the test",
+   "\u001b[0m\u001b[38;2;136;136;136m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m",
+   "    \u001b[0m\u001b[38;2;153;153;153m[Haiku 5.5] 14% context | effort:high | pane:w2:pN | git:main\u001b[0m",
+   "  \u001b[0m\u001b[38;2;255;107;128m⏵⏵ bypass permissions on\u001b[0m\u001b[38;2;153;153;153m (shift+tab to cycle)\u001b[0m"
+  ],
+  "expected": {
+   "state": "WAITING",
+   "draft": {
+    "text": "run the test",
+    "rows": 1,
+    "collapsed": false,
+    "truncated": false
+   },
+   "suggestion": null
+  }
+ },
+ {
+  "name": "typed-over-suggestion",
+  "source": "same pane, one key typed: typing replaces the suggestion (typed text wins)",
+  "ansi": [
+   "",
+   "\u001b[0m\u001b[38;2;215;119;87m ▐\u001b[0m\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m▛███▛█   \u001b[0m\u001b[1mClaude Code \u001b[0m\u001b[38;2;153;153;153mv2.1.346\u001b[0m",
+   "\u001b[0m\u001b[38;2;215;119;87m▝▜\u001b[0m\u001b[38;2;215;119;87m\u001b[48;2;0;0;0m█████\u001b[0m\u001b[38;2;215;119;87m█▀  \u001b[0m\u001b[38;2;153;153;153mHaiku 5.5 with high effort · API Usage Billing\u001b[0m",
+   "\u001b[0m\u001b[38;2;215;119;87m ▝▝   ▝▝   \u001b[0m\u001b[38;2;153;153;153m/tmp/sugg-throwaway\u001b[0m",
+   "",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m\u001b[48;2;55;55;55m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;55;55;55mSay hi in one short sentence, then ask nothing. No tools.\u001b[0m\u001b[48;2;55;55;55m                                                                       \u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;255;255;255m● \u001b[0mHi, ready when you are.",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m✻ Cooked for 2s · done 5:23 PM\u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m\u001b[48;2;55;55;55m❯ \u001b[0m\u001b[38;2;255;255;255m\u001b[48;2;55;55;55mWrite hello.py that prints hello, and a test_hello.py with one failing test. Do not run anything. Then stop.\u001b[0m\u001b[48;2;55;55;55m                    \u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;78;186;101m● \u001b[0m\u001b[1mWrite\u001b[0m(hello.py)",
+   "\u001b[0m\u001b[38;2;153;153;153m  ⎿  \u001b[0mWrote \u001b[0m\u001b[1m6 \u001b[0mlines to \u001b[0m\u001b[1mhello.py\u001b[0m",
+   "     \u001b[0m\u001b[2m 1 \u001b[0m\u001b[38;2;102;217;239mdef \u001b[0m\u001b[38;2;166;226;46mmain\u001b[0m():",
+   "     \u001b[0m\u001b[2m 2     \u001b[0m\u001b[38;2;166;226;46mprint\u001b[0m(\u001b[0m\u001b[38;2;230;219;116m\"hello\"\u001b[0m)",
+   "     \u001b[0m\u001b[2m 3 \u001b[0m",
+   "     \u001b[0m\u001b[2m 4 \u001b[0m",
+   "     \u001b[0m\u001b[2m 5 \u001b[0m\u001b[38;2;249;38;114mif \u001b[0m__name__ == \u001b[0m\u001b[38;2;230;219;116m\"__main__\"\u001b[0m:",
+   "     \u001b[0m\u001b[2m 6     \u001b[0mmain()",
+   "",
+   "\u001b[0m\u001b[38;2;78;186;101m● \u001b[0m\u001b[1mWrite\u001b[0m(test_hello.py)",
+   "\u001b[0m\u001b[38;2;153;153;153m  ⎿  \u001b[0mWrote \u001b[0m\u001b[1m7 \u001b[0mlines to \u001b[0m\u001b[1mtest_hello.py\u001b[0m",
+   "     \u001b[0m\u001b[2m 1 \u001b[0m\u001b[38;2;249;38;114mimport \u001b[0mhello",
+   "     \u001b[0m\u001b[2m 2 \u001b[0m",
+   "     \u001b[0m\u001b[2m 3 \u001b[0m",
+   "     \u001b[0m\u001b[2m 4 \u001b[0m\u001b[38;2;102;217;239mdef \u001b[0m\u001b[38;2;166;226;46mtest_prints_hello_with_capital_and_bang\u001b[0m(\u001b[0m\u001b[38;2;253;151;31mcapsys\u001b[0m):",
+   "     \u001b[0m\u001b[2m 5     \u001b[0m\u001b[38;2;117;113;94m# Intentionally failing: hello.main() prints \"hello\\n\", not \"Hello!\\n\".\u001b[0m",
+   "     \u001b[0m\u001b[2m 6     \u001b[0mhello.main()",
+   "     \u001b[0m\u001b[2m 7     \u001b[0m\u001b[38;2;249;38;114massert \u001b[0mcapsys.readouterr().out == \u001b[0m\u001b[38;2;230;219;116m\"Hello!\\n\"\u001b[0m",
+   "",
+   "\u001b[0m\u001b[38;2;255;255;255m● \u001b[0mCreated both files in \u001b[0m\u001b[38;2;177;185;249m/tmp/sugg-throwaway/\u001b[0m. Nothing was run.",
+   "",
+   "  - \u001b[0m\u001b[4m\u001b[38;2;177;185;249mhello.py\u001b[0m: \u001b[0m\u001b[38;2;177;185;249mmain() \u001b[0mprints \u001b[0m\u001b[38;2;177;185;249mhello\u001b[0m.",
+   "  - \u001b[0m\u001b[4m\u001b[38;2;177;185;249mtest_hello.py\u001b[0m: one test that expects \u001b[0m\u001b[38;2;177;185;249mHello!\\n\u001b[0m, so it fails by design. The mismatch is marked with a comment in the file.",
+   "",
+   "\u001b[0m\u001b[38;2;153;153;153m✻ Churned for 6s · done 5:24 PM\u001b[0m",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "\u001b[0m\u001b[38;2;136;136;136m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m",
+   "❯ x",
+   "\u001b[0m\u001b[38;2;136;136;136m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\u001b[0m",
+   "    \u001b[0m\u001b[38;2;153;153;153m[Haiku 5.5] 14% context | effort:high | pane:w2:pN | git:main\u001b[0m",
+   "  \u001b[0m\u001b[38;2;255;107;128m⏵⏵ bypass permissions on\u001b[0m\u001b[38;2;153;153;153m (shift+tab to cycle)\u001b[0m"
+  ],
+  "expected": {
+   "state": "WAITING",
+   "draft": {
+    "text": "x",
+    "rows": 1,
+    "collapsed": false,
+    "truncated": false
+   },
+   "suggestion": null
   }
  }
 ]

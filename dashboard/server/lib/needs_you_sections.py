@@ -17,6 +17,10 @@ Sections:
                   over working: a parked row seen working is unparked
   finished        live, nothing asked, not working: idle / turn done
   sleeping        an asleep Desktop session with no question
+  suggested       (2026-12-13) idle pane where Claude drew a suggested next
+                  message in the empty box: an offer, not an ask. Its own
+                  group under Needs you, so it never pushes a real question
+                  off-screen or inflates the needs-you count. Parked wins.
 """
 import claude_sessions
 import session_pins
@@ -24,13 +28,14 @@ from chief_dashboard_store import resolve_agent_row_id
 
 OLDER_AFTER_SEC = 3 * 24 * 3600
 
-NEEDS_YOU, OLDER, WORKING, PARKED, FINISHED, SLEEPING = (
-    "needsYou", "olderQuestions", "working", "parked", "finished", "sleeping")
-SECTIONS = (NEEDS_YOU, OLDER, WORKING, PARKED, FINISHED, SLEEPING)
+NEEDS_YOU, OLDER, WORKING, PARKED, FINISHED, SLEEPING, SUGGESTED = (
+    "needsYou", "olderQuestions", "working", "parked", "finished", "sleeping", "suggested")
+SECTIONS = (NEEDS_YOU, OLDER, WORKING, PARKED, FINISHED, SLEEPING, SUGGESTED)
 
 #: Lower = shown first inside Needs you.
 REASON_RANK = {"feed-broken": 0, "permission": 1, "question": 2,
-               "turn-end-question": 3, "login": 4, "waiting": 5, "typing": 6}
+               "turn-end-question": 3, "login": 4, "waiting": 5, "typing": 6,
+               "suggested": 7}
 
 _WAIT_TO_REASON = {"question": "question", "approval": "permission", "login": "login"}
 
@@ -41,6 +46,8 @@ def entry_reason(entry):
         return "feed-broken"
     if entry.get("kind") == "typing":
         return "typing"
+    if entry.get("kind") == "suggested":
+        return "suggested"
     hook = entry.get("hookRequest")
     if hook:
         return "question" if hook.get("kind") == "question" else "permission"
@@ -55,7 +62,9 @@ def entry_answer_mode(entry, reason):
     """Where the owner answers it."""
     if reason == "feed-broken":
         return None
-    if reason == "typing":
+    if reason in ("typing", "suggested"):
+        # The draft card: Submit / Replace & send, or for a suggestion
+        # Send suggestion / Edit & send (POST /api/session/draft, suggested).
         return "draft"  # Submit draft / Replace & send (POST /api/session/draft)
     if entry.get("hookRequest"):
         return "hook-card"
@@ -73,7 +82,8 @@ def entry_answer_mode(entry, reason):
 
 #: `ask.kind`: what the entry waits on, so a client can always render it.
 ASK_KINDS = ("feed-broken", "hook-question", "hook-permission", "picker", "preview",
-             "permission", "plan", "wrap-up", "transcript-question", "login", "waiting", "draft")
+             "permission", "plan", "wrap-up", "transcript-question", "login", "waiting", "draft",
+             "suggestion")
 
 
 def _opt(label, description=""):
@@ -97,6 +107,9 @@ def entry_ask(entry, answer_mode):
     elif entry.get("kind") == "typing":
         d = entry.get("draft") or {}
         ask.update(kind="draft", title="Unsent draft", text=d.get("text") or "",
+                   context=entry.get("lastMessage") or "")
+    elif entry.get("kind") == "suggested":
+        ask.update(kind="suggestion", title="Suggested by Claude", text=entry.get("suggestion") or "",
                    context=entry.get("lastMessage") or "")
     elif hook and hook.get("kind") == "question":
         qs = hook.get("questions") or []
@@ -181,9 +194,11 @@ def _entry_index(needs_you):
     return by_pane, by_session
 
 
-def _waiting_section(since_sec, parked):
+def _waiting_section(since_sec, parked, reason=None):
     if parked:
         return PARKED
+    if reason == "suggested":
+        return SUGGESTED  # an offer never ages into Older questions
     return OLDER if (since_sec or 0) > OLDER_AFTER_SEC else NEEDS_YOU
 
 
@@ -217,7 +232,7 @@ def annotate(agents, needs_you, sleeping, parked_keys, now, stale_machines=()):
         is_parked = key in parked_keys
         if entry is not None:
             reason = entry_reason(entry)
-            section = _waiting_section(entry.get("sinceSec"), is_parked)
+            section = _waiting_section(entry.get("sinceSec"), is_parked, reason)
             entry["rowId"], entry["pinKey"] = a["rowId"], key
             a["reason"], a["answerMode"] = reason, entry_answer_mode(entry, reason)
         elif _is_working(a):
@@ -246,7 +261,7 @@ def annotate(agents, needs_you, sleeping, parked_keys, now, stale_machines=()):
 
     section_by_entry = {}
     for a in list(agents) + list(sleeping):
-        if a.get("section") in (NEEDS_YOU, OLDER, PARKED) and a.get("reason"):
+        if a.get("section") in (NEEDS_YOU, OLDER, PARKED, SUGGESTED) and a.get("reason"):
             section_by_entry[a["rowId"]] = a["section"]
     for e in needs_you:
         reason = entry_reason(e)
@@ -260,7 +275,7 @@ def annotate(agents, needs_you, sleeping, parked_keys, now, stale_machines=()):
             e["section"] = NEEDS_YOU
         else:
             e["section"] = section_by_entry.get(e["rowId"]) or _waiting_section(
-                e.get("sinceSec"), e.get("pinKey") in parked_keys)
+                e.get("sinceSec"), e.get("pinKey") in parked_keys, reason)
     needs_you.sort(key=lambda e: (REASON_RANK.get(e["reason"], 9), -(e.get("sinceSec") or 0)))
     for i, e in enumerate(needs_you):
         e["order"] = i

@@ -110,6 +110,9 @@ def build_agents_view(feeds_snap):
             # Unsent text typed into the input box (classify_pane.
             # parse_composer_draft), or None. build_needs_you decides.
             "screenDraft": screen.get("draft"),
+            # Claude's dim after-turn suggested next message in the empty box
+            # (classify_pane.parse_composer_suggestion), or None.
+            "screenSuggestion": screen.get("suggestion"),
             # Account rotation (account_rotation.py): the pane shows a usage
             # limit wall; which accounts.json row its session runs on.
             "limitWall": bool(screen.get("limitWall")),
@@ -182,6 +185,7 @@ def build_agents_view(feeds_snap):
                 "screenQuestion": screen.get("question"),
                 "screenPermission": screen.get("permission"),
                 "screenDraft": screen.get("draft"),
+                "screenSuggestion": screen.get("suggestion"),
                 "limitWall": bool(screen.get("limitWall")),
                 "account": None,  # the Air's config dirs are not read
                 "hookQuestion": None,
@@ -311,6 +315,8 @@ URGENCY = {
     "question": 1,
     # Typed but never sent (owner walked away): real, but below any prompt.
     "typing": 2,
+    # Claude's suggested next message on an idle pane: an offer, not an ask.
+    "suggested": 3,
 }
 
 #: Screen states where an unsent draft means "waiting on you": the turn is
@@ -388,6 +394,9 @@ def build_needs_you(feeds_snap, agents):
       * `typing`   — (2026-12-12) the owner typed into the input box and
                      never pressed Enter; the agent is idle. Ranked below
                      both, never a push. Submit / Replace & send.
+      * `suggested` — (2026-12-13) the agent is idle and Claude drew a
+                     suggested next message in the empty box. Ranked last,
+                     never a push, own section. Send suggestion / Edit & send.
 
     Plus `feed-broken`, which is not a worker at all: it is the list saying it
     cannot see. Without it an empty page would read "nothing needs you" while
@@ -594,6 +603,22 @@ def build_needs_you(feeds_snap, agents):
             first = (draft.get("text") or "").split("\n", 1)[0]
             row = _row("typing", label, pane_id, f"unsent draft: {first[:160]}", age)
             row["draft"] = draft
+            row["lastMessage"] = signal
+            row["waitReason"] = None
+            rows.append(row)
+        elif (a.get("screenSuggestion") and not a.get("screenDraft")
+              and screen in DRAFT_IDLE_STATES
+              and a.get("hookState") != "working"
+              and not a["screenSuggestion"].get("turnRunning")):
+            # (2026-12-13) The turn is over and Claude drew a suggested next
+            # message in the empty box. An offer, never a push: its own
+            # section ("Suggested") below the real asks. Answered with Send
+            # suggestion / Edit & send — the draft card, marked `suggested`.
+            text = a["screenSuggestion"].get("text") or ""
+            row = _row("suggested", label, pane_id, f"suggested: {text[:160]}", age)
+            row["draft"] = {"text": text, "rows": 1, "collapsed": False, "truncated": False,
+                            "suggested": True}
+            row["suggestion"] = text
             row["lastMessage"] = signal
             row["waitReason"] = None
             rows.append(row)

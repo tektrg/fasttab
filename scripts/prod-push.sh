@@ -4,7 +4,7 @@
 # IOS=1 additionally pushes the source to the Pro and installs the iPhone build
 # from there (Xcode exists only on the Pro).
 #
-# Env: MAC_PRO_SSH (mac-1)  MAC_PRO_REPO  APPS ("FastTab AgentBar")  IOS (0)  DRY_RUN (0)
+# Env: MAC_PRO_SSH (pro on Linux/oracle, else mac-1)  MAC_PRO_REPO (Pro ~/01_Project/command-bar-macos)  APPS ("FastTab AgentBar")  IOS (0)  DRY_RUN (0)
 #      IOS_DEVICE — iPhone to install on (default: the owner's iPhone 16e). Explicit, so a second
 #      paired phone never makes the target ambiguous; IOS_DEVICE=auto lets build-ios.sh pick
 #      (and refuse when more than one phone is paired).
@@ -42,8 +42,15 @@ cd "${repo_root}"
 # iPhone and Mac must share one iCloud environment, or they never see each other.
 bash scripts/check-cloudkit-env.sh
 
-PRO="${MAC_PRO_SSH:-mac-1}"
-PRO_REPO="${MAC_PRO_REPO:-/Users/dev/01_Project/command-bar-macos}"
+# The Pro's ssh name differs per caller: `pro` from the oracle VM (Linux), `mac-1` from the Air.
+if [[ "$(uname -s)" == Linux ]]; then PRO="${MAC_PRO_SSH:-pro}"; else PRO="${MAC_PRO_SSH:-mac-1}"; fi
+# Default checkout = ~/01_Project/command-bar-macos in the Pro's own home (asked, not guessed).
+if [[ -z "${MAC_PRO_REPO:-}" ]]; then
+  pro_home="$(ssh -o ConnectTimeout=10 "${PRO}" 'echo $HOME' 2>/dev/null)" || pro_home=""
+  [[ -n "${pro_home}" ]] || { echo "prod-push: STOP — cannot reach the Pro (ssh ${PRO}); set MAC_PRO_SSH" >&2; exit 1; }
+  MAC_PRO_REPO="${pro_home}/01_Project/command-bar-macos"
+fi
+PRO_REPO="${MAC_PRO_REPO}"
 APPS="${APPS-FastTab AgentBar}"   # APPS= (empty) skips the Mac apps
 run() { echo "+ $*"; [[ "${DRY_RUN:-0}" == 1 ]] || "$@"; }
 die() { echo "prod-push: STOP — $*" >&2; exit 1; }
@@ -167,7 +174,8 @@ copy_to_pro() {
   pro "git -C '${pro_dir}' cat-file -e ${sha}^{commit}" 2>/dev/null && return
   git -C "${air_dir}" cat-file -e "${sha}^{commit}" 2>/dev/null \
     || die "${label} ${sha:0:7} is on neither Mac (fetch it first) — nothing was installed"
-  run git -C "${air_dir}" push -q pro "+${sha}:refs/prod-push/phone-only" \
+  # ssh URL, not a `pro` remote: the oracle VM has no such remote.
+  run git -C "${air_dir}" push -q "${PRO}:${pro_dir}" "+${sha}:refs/prod-push/phone-only" \
     || die "cannot copy ${label} ${sha:0:7} to the Pro — nothing was installed"
 }
 

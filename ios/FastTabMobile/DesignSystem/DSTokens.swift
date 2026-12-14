@@ -239,6 +239,8 @@ public enum DS {
         public static let actionButton: CGFloat = 34
         /// Site icon / avatar in a card header.
         public static let avatar: CGFloat = 32
+        /// Card height / width (was 1.7; owner 2026-12-14: a bit shorter).
+        public static let cardAspect: CGFloat = 1.45
     }
 
     // MARK: - Type

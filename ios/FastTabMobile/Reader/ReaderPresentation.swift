@@ -35,8 +35,9 @@ extension View {
 
     /// Marks the card for `url` as where its reader (or in-app browser) zooms out of.
     /// No-op outside a zooming `.readerPresentation`.
-    func readerZoomSource(url: URL?, highlightID: String? = nil) -> some View {
-        modifier(ReaderZoomSourceModifier(url: url, highlightID: highlightID))
+    /// `cornerRadius`: the card's own corner (default: IndieZoom's).
+    func readerZoomSource(url: URL?, highlightID: String? = nil, cornerRadius: CGFloat? = nil) -> some View {
+        modifier(ReaderZoomSourceModifier(url: url, highlightID: highlightID, cornerRadius: cornerRadius))
     }
 
     /// For other full-screen covers of an article (the in-app browser): zoom out of the
@@ -49,11 +50,13 @@ extension View {
 private struct ReaderZoomSourceModifier: ViewModifier {
     let url: URL?
     let highlightID: String?
+    let cornerRadius: CGFloat?
     @Environment(\.readerZoomNamespace) private var namespace
 
     func body(content: Content) -> some View {
         if let namespace, let url {
-            content.indieZoomSource(id: ReaderZoom.id(for: url, highlightID: highlightID), in: namespace)
+            content.indieZoomSource(id: ReaderZoom.id(for: url, highlightID: highlightID), in: namespace,
+                                    cornerRadius: cornerRadius ?? IndieZoom.sourceCornerRadius)
         } else {
             content
         }

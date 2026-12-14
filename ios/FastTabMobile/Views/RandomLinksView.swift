@@ -258,7 +258,7 @@ struct RandomLinksView: View {
         GeometryReader { geometry in
             let peekRoom = ShuffleStackLayout.peekStep * CGFloat(Self.visibleCardCount - 1)
             let cardSize = CGSize(width: geometry.size.width,
-                                  height: min(geometry.size.height - peekRoom, geometry.size.width * 1.7))
+                                  height: min(geometry.size.height - peekRoom, geometry.size.width * DS.Shuffle.cardAspect))
             let progress = ShuffleSwipe.progress(dragWidth: topDragWidth)
             ZStack(alignment: .top) {
                 ForEach(Array(deck.cards.prefix(Self.visibleCardCount).enumerated()).reversed(), id: \.element.id) { index, item in
@@ -644,7 +644,8 @@ private struct RandomCardView: View {
 
     var body: some View {
         face
-            .readerZoomSource(url: item.url, highlightID: zoomHighlightID)
+            .readerZoomSource(url: item.url, highlightID: zoomHighlightID,
+                              cornerRadius: DS.Radius.xl)
             .overlay {
                 stampOverlay
             }
@@ -680,32 +681,34 @@ private struct RandomCardView: View {
         RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
     }
 
-    /// Edge-to-edge picture (recap line overlaid) · header (site, source, action button) · bold title.
+    /// Picture fills the whole card (clipped by the card corner); header, title and recap sit on a
+    /// scrim at the bottom, like the 1.0.0 card.
     private var headerFace: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        ZStack(alignment: .bottomLeading) {
             cardPicture
+            LinearGradient(colors: [.clear, DS.Palette.imageScrimStrong], startPoint: .center, endPoint: .bottom)
+                .allowsHitTesting(false)
             cardText
         }
         .frame(width: cardSize.width, height: cardSize.height, alignment: .topLeading)
-        .background(DS.Palette.surface, in: cardShape)
-        .overlay(cardShape.fill(DS.Palette.canvasTop.opacity(dim)).allowsHitTesting(false))
+        .background(DS.Palette.surface)
+        .overlay(DS.Palette.canvasTop.opacity(dim).allowsHitTesting(false))
         .clipShape(cardShape)
-        .overlay(cardShape.strokeBorder(DS.Palette.hairline))
         .dsShadow(.floating)
     }
 
     private var cardText: some View {
-        VStack(alignment: .leading, spacing: DS.Space.md) {
+        VStack(alignment: .leading, spacing: DS.Space.sm) {
             HStack(spacing: DS.Space.sm) {
                 headerAvatar
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                     Text(headerName)
                         .font(DS.Font.cardTitle)
-                        .foregroundStyle(DS.Style.primary)
+                        .foregroundStyle(DS.Palette.onImage)
                         .lineLimit(1)
                     Text(isReadAgain ? ReadAgainLabel.badge : item.source.badgeText)
                         .font(DS.Font.meta)
-                        .foregroundStyle(DS.Style.secondary)
+                        .foregroundStyle(DS.Palette.onImage.opacity(0.8))
                         .lineLimit(1)
                 }
                 Spacer(minLength: DS.Space.sm)
@@ -713,12 +716,18 @@ private struct RandomCardView: View {
             }
             Text(item.title)
                 .font(DS.Font.sectionTitle)
-                .foregroundStyle(DS.Style.primary)
+                .foregroundStyle(DS.Palette.onImage)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
+            if let recapText {
+                Text(recapText)
+                    .font(DS.Font.articleSummary)
+                    .foregroundStyle(DS.Palette.onImage.opacity(0.85))
+                    .lineLimit(2)
+            }
         }
-        .padding(DS.Space.md)
+        .padding(DS.Space.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -768,30 +777,19 @@ private struct RandomCardView: View {
         return nil
     }
 
-    /// Fills the card width and top; the card shape clips its corners.
+    /// Fills the whole card; the card shape clips its corners.
     private var cardPicture: some View {
-        ZStack(alignment: .bottomLeading) {
+        Group {
             if case .highlight(let highlight) = item.source {
-                DS.Palette.deckTop
-                highlightQuote(highlight)
+                ZStack(alignment: .topLeading) {
+                    DS.Palette.deckTop
+                    highlightQuote(highlight)
+                }
             } else {
                 LinkThumbnailContent(preview: preview, isLoading: preview == nil, domain: item.url.host ?? "")
             }
-            if let recapText {
-                LinearGradient(colors: [.clear, DS.Palette.imageScrimStrong], startPoint: .center, endPoint: .bottom)
-                VStack(alignment: .leading, spacing: DS.Space.xs) {
-                    Label(item.url.host ?? "", systemImage: "text.alignleft")
-                        .font(DS.Font.meta)
-                        .foregroundStyle(DS.Palette.onImage.opacity(0.8))
-                    Text(recapText)
-                        .font(DS.Font.articleSummary)
-                        .foregroundStyle(DS.Palette.onImage)
-                        .lineLimit(3)
-                }
-                .padding(DS.Space.lg)
-            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(width: cardSize.width, height: cardSize.height)
         .clipped()
     }
 

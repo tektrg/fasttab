@@ -61,7 +61,7 @@ fi
 if [ "${IOS_TEST_RESET_STOREKIT:-0}" = 1 ]; then
   echo "== restarting storekitd on $SIM_UDID" >> "$IOS_TEST_LOG"
   pkill -f "CoreSimulator/Devices/$SIM_UDID/.*storekitd|$SIM_UDID.*storekitd" >> "$IOS_TEST_LOG" 2>&1 \
-    || xcrun simctl spawn "$SIM_UDID" launchctl kill TERM system/com.apple.storekitd >> "$IOS_TEST_LOG" 2>&1 || true
+    || xcrun simctl spawn "$SIM_UDID" launchctl kill TERM user/foreground/com.apple.storekitd >> "$IOS_TEST_LOG" 2>&1 || true
   pgrep -fl storekitd >> "$IOS_TEST_LOG" 2>&1 || true
   sleep 3
 fi

@@ -11,7 +11,9 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${repo_root}"
 APP="${1:-dist/FastTab.app}"
 ENTITLEMENTS="scripts/FastTab.entitlements"
-pinned_identity="$(cat "${HOME}/.config/fasttab-signing.identity" 2>/dev/null || true)"
+source "${repo_root}/scripts/lib/signing-keychain.sh"
+unlock_signing_keychain
+pinned_identity="$(pinned_signing_identity)"
 DEV_IDENTITY="${FASTTAB_SIGN_IDENTITY:-${pinned_identity:-SELAV8N2B9}}"
 SIGN_IDENTITY=""
 [[ -d "${APP}" ]] || { echo "sign-app: ${APP} not found" >&2; exit 1; }

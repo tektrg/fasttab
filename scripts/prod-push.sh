@@ -233,8 +233,9 @@ sync_main_with_pro
 sign_dir="${HOME}/.config"
 if [[ -f "${sign_dir}/fasttab-signing.kcpw" ]]; then
   echo "+ unlock fasttab-signing keychain"
-  [[ "${DRY_RUN:-0}" == 1 ]] || security unlock-keychain -p "$(cat "${sign_dir}/fasttab-signing.kcpw")" \
-    "${HOME}/Library/Keychains/fasttab-signing.keychain-db"
+  # shellcheck source=lib/signing-keychain.sh
+  source "$(dirname "${BASH_SOURCE[0]}")/lib/signing-keychain.sh"
+  [[ "${DRY_RUN:-0}" == 1 ]] || unlock_signing_keychain
   export FASTTAB_SIGN_IDENTITY="${FASTTAB_SIGN_IDENTITY:-$(cat "${sign_dir}/fasttab-signing.identity")}"
 fi
 # Fail fast, before a long build: the identity must be findable (the build scripts silently

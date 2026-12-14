@@ -15,7 +15,9 @@ rm -f "dist/AgentBar.app.commit"   # a failed build must not leave the old stamp
 
 APP="dist/AgentBar.app"
 BUNDLE_ID="app.theindie.AgentBar"
-SIGN_IDENTITY="${FASTTAB_SIGN_IDENTITY:-SELAV8N2B9}"
+source "${repo_root}/scripts/lib/signing-keychain.sh"
+pinned_identity="$(pinned_signing_identity)"
+SIGN_IDENTITY="${FASTTAB_SIGN_IDENTITY:-${pinned_identity:-SELAV8N2B9}}"
 
 # This checkout is often shared by multiple concurrent Claude Code sessions.
 # Two overlapping runs of this script raced once and left dist/AgentBar.app
@@ -136,6 +138,7 @@ cat > "${ENTITLEMENTS}" <<ENT
 ENT
 
 # Developer ID / development identity if it is in the keychain, else ad-hoc.
+unlock_signing_keychain
 if security find-identity -v -p codesigning | grep -q "${SIGN_IDENTITY}"; then
   echo "==> Signing with ${SIGN_IDENTITY}"
   codesign --force --options runtime --entitlements "${ENTITLEMENTS}" --sign "${SIGN_IDENTITY}" "${APP}"

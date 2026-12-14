@@ -55,10 +55,20 @@ if ! simslim doctor "$SIM_UDID" --requires storekit >> "$IOS_TEST_LOG" 2>&1; the
   echo "!! storekit is disabled on the shared simulator: SKIPPING NaturalVoiceStoreKitTests (2 tests). To run them: simslim on $SIM_UDID --except storekit, only while nobody else holds the simulator." >> "$IOS_TEST_LOG"
   skip=(-skip-testing:FastTabMobileTests/NaturalVoiceStoreKitTests)
 fi
+# Opt-in (IOS_TEST_RESET_STOREKIT=1): restart the simulator's storekitd while this run holds the lease,
+# for when SKTestSession is refused ("dialogs could not be disabled"). launchd starts it again; the
+# device is not erased or rebooted.
+if [ "${IOS_TEST_RESET_STOREKIT:-0}" = 1 ]; then
+  echo "== restarting storekitd on $SIM_UDID" >> "$IOS_TEST_LOG"
+  pkill -f "CoreSimulator/Devices/$SIM_UDID/.*storekitd|$SIM_UDID.*storekitd" >> "$IOS_TEST_LOG" 2>&1 \
+    || xcrun simctl spawn "$SIM_UDID" launchctl kill TERM system/com.apple.storekitd >> "$IOS_TEST_LOG" 2>&1 || true
+  pgrep -fl storekitd >> "$IOS_TEST_LOG" 2>&1 || true
+  sleep 3
+fi
 arch -arm64 xcodebuild -project FastTabMobile.xcodeproj -scheme FastTabMobile \
   -destination "id=$SIM_UDID" -derivedDataPath "$IOS_TEST_DD" "${skip[@]}" test >> "$IOS_TEST_LOG" 2>&1
 INNER
-IOS_TEST_LOG="${log}" IOS_TEST_DD="${dd}" mac-sim run --label "fasttab: iOS unit tests" -- bash "${inner}"
+IOS_TEST_LOG="${log}" IOS_TEST_DD="${dd}" IOS_TEST_RESET_STOREKIT="${IOS_TEST_RESET_STOREKIT:-0}" mac-sim run --label "fasttab: iOS unit tests" -- bash "${inner}"
 rc=$?
 
 echo "ios tests rc=${rc} (log: ${log})"

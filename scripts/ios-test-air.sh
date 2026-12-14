@@ -5,6 +5,8 @@
 # deleted afterwards (disk over speed). Prints the log summary, since the log stays on the Air.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Arg `reset-storekit`: restart the simulator's storekitd inside the lease before testing.
+[ "${1:-}" = reset-storekit ] && export IOS_TEST_RESET_STOREKIT=1
 export IOS_TEST_ANY_HOST=1 IOS_TEST_DD="${root}/build/DerivedData-ios-air"
 bash "${root}/scripts/ios-test-pro.sh" "${root}"; rc=$?
 # The full log stays on the Air; print the failing assertions so the caller can see why.
@@ -15,6 +17,7 @@ fi
 # Skipped tests and why (XCTSkip message), so a skip is never mistaken for a pass.
 if [ -f /tmp/ios-test-pro.log ]; then
   echo "--- skipped tests ---"
+  grep -E "^== restarting storekitd|storekitd" /tmp/ios-test-pro.log | head -5
   grep -E "Test skipped|' skipped \(" /tmp/ios-test-pro.log | sort -u | cut -c1-400 | head -20
 fi
 # Before/after numbers some tests print (e.g. TranscriptPipelineCostTests).

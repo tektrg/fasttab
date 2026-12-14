@@ -95,6 +95,32 @@ for name in ("subagent_edit_box_without_path", "subagent_edit_box_hook_names_oth
     c = cp.classify(FIXTURE[name]["screen"])
     check(f"{name}: still NEEDS_HUMAN", c[0] if isinstance(c, tuple) else c, "NEEDS_HUMAN")
 
+# Newer Claude Code draws a right-aligned hint on the header row
+# ("ctrl+x r to report unwanted prompt") and a blank row before the dashed
+# rows. Real capture, pane w1:pPY on the Pro, 2026-12-14.
+real_hint = parsed("subagent_hook_box_report_hint_real")
+check("report-hint capture: tool/detail/agent",
+      real_hint and (real_hint["tool"], real_hint["detail"], real_hint.get("sourceAgent")),
+      ("Bash", "xcodebuild -checkFirstLaunchStatus; echo rc=$?; cat /tmp/drvprobe/probe.yaml; "
+               "tail -5 /tmp/drvprobe/out.log", "general-purpose"))
+check("report-hint capture: hook reason",
+      real_hint and real_hint.get("hookReason"),
+      "Swift build/test on the Pro (`xcodebuild`): this can freeze the Mac for minutes. Allow to run it "
+      "here, or deny and run it on the Air instead (`air-run`, or ssh trungs-air). [settings]")
+hint_edit = parsed("subagent_edit_box_report_hint")
+check("report-hint Edit box: path + diff, never the parent's line",
+      hint_edit and (hint_edit["tool"], hint_edit["detail"], hint_edit.get("sourceAgent")),
+      ("Update", "src/app.ts\n 1 -const x = 0\n 1 +const x = 1", "general-purpose"))
+for header, agent in ((" Bash command · from the Explore agent      ctrl+x r to report unwanted prompt", "Explore"),
+                      (" Bash command      ctrl+x r to report unwanted prompt", None)):
+    m = cp.PERMISSION_BOX_HEADER_RE.match(header)
+    check(f"header with a right-aligned hint: {header.split('  ')[0].strip()!r}",
+          m and (m.group(1), m.group(3)), ("Bash", agent))
+# A header this reader does not know yet must still fail closed: no card,
+# never the parent's `⏺ Agent(...)` line read as the edit.
+check("unknown subagent header suffix: no card",
+      parsed("subagent_edit_box_unknown_header_suffix"), None)
+
 # Main-agent edit box unchanged.
 check("main-agent edit box unchanged", parsed("edit_confirmation_box"),
       FIXTURE["edit_confirmation_box"]["parse_permission_block"])

@@ -2353,5 +2353,117 @@
    "──────────────────────────────────────────────────────────────────────────────────────────"
   ],
   "expected": null
+ },
+ {
+  "name": "REAL capture: subagent Bash box with the 'ctrl+x r to report unwanted prompt' header hint (pane pPY)",
+  "lines": [
+   "✻ Waiting for 1 background agent to finish",
+   "",
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   " Bash command · from the general-purpose agent                                                               ctrl+x r to report unwanted prompt",
+   " Run shell command",
+   "",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " │ xcodebuild -checkFirstLaunchStatus; echo rc=$?; cat /tmp/drvprobe/probe.yaml; tail -5 /tmp/drvprobe/out.log",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   "",
+   " │ Hook PreToolUse:Bash requires confirmation for this command:",
+   " │ Swift build/test on the Pro (`xcodebuild`): this can freeze the Mac for minutes. Allow to run it here, or deny and run it on the Air instead",
+   " │ (`air-run`, or ssh trungs-air). [settings]",
+   " settings.json to update hooks",
+   "",
+   " Do you want to proceed?",
+   " ❯ 1. Yes",
+   "   2. No",
+   "",
+   " tab to amend · ctrl+x ctrl+k twice to stop background agents · esc to cancel",
+   "──────────────────────────────── Read /Users/trungluong/01_Project/AptusFit/.claude/briefs/d3-chat-onboarding.md and own it end to en (Branch) ─"
+  ],
+  "expected": {
+   "tool": "Bash",
+   "detail": "xcodebuild -checkFirstLaunchStatus; echo rc=$?; cat /tmp/drvprobe/probe.yaml; tail -5 /tmp/drvprobe/out.log",
+   "title": "Do you want to proceed?",
+   "options": [
+    {
+     "index": 1,
+     "label": "Yes"
+    },
+    {
+     "index": 2,
+     "label": "No"
+    }
+   ],
+   "cursorIndex": 1,
+   "sourceAgent": "general-purpose",
+   "hookReason": "Swift build/test on the Pro (`xcodebuild`): this can freeze the Mac for minutes. Allow to run it here, or deny and run it on the Air instead (`air-run`, or ssh trungs-air). [settings]"
+  }
+ },
+ {
+  "name": "subagent Edit box with the report hint and a blank row under the path",
+  "lines": [
+   "⏺ Agent(Fix the parser)",
+   "  ⎿  Running…",
+   "",
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   " Edit file · from the general-purpose agent                                        ctrl+x r to report unwanted prompt",
+   " src/app.ts",
+   "",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " 1 -const x = 0",
+   " 1 +const x = 1",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   "",
+   " Do you want to make this edit to app.ts?",
+   " ❯ 1. Yes",
+   "   2. Yes, allow all edits during this session (shift+tab)",
+   "   3. No",
+   "",
+   " tab to amend · esc to cancel",
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": {
+   "tool": "Update",
+   "detail": "src/app.ts\n 1 -const x = 0\n 1 +const x = 1",
+   "title": "Do you want to make this edit to app.ts?",
+   "options": [
+    {
+     "index": 1,
+     "label": "Yes"
+    },
+    {
+     "index": 2,
+     "label": "Yes, allow all edits during this session (shift+tab)"
+    },
+    {
+     "index": 3,
+     "label": "No"
+    }
+   ],
+   "cursorIndex": 1,
+   "sourceAgent": "general-purpose"
+  }
+ },
+ {
+  "name": "subagent Edit box with an unknown header suffix (no card, never the parent's line)",
+  "lines": [
+   "⏺ Agent(Fix the parser)",
+   "  ⎿  Running…",
+   "",
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+   " Edit file · from the general-purpose agent (unknown new suffix)",
+   " src/app.ts",
+   "",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   " 1 +const x = 1",
+   "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+   "",
+   " Do you want to make this edit to app.ts?",
+   " ❯ 1. Yes",
+   "   2. No",
+   "",
+   " esc to cancel",
+   "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────"
+  ],
+  "expected": null
  }
 ]

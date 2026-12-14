@@ -1044,13 +1044,23 @@ def _permission_receipt_and_diff(lines, title_abs):
 #: " Bash command · from the general-purpose agent". A file box's header is
 #: "Edit file" / "Create file" / "Overwrite file" / "Write file" (Claude Code
 #: 2.1.336 source; no live subagent capture yet), its path on the next row.
+#: Newer Claude Code right-aligns a hint on the same row, after a run of
+#: spaces: " Bash command · from the general-purpose agent      ctrl+x r to
+#: report unwanted prompt" (real capture, pane w1:pPY on the Pro, 2026-12-14;
+#: fixture `subagent_hook_box_report_hint_real`). Any such trailing hint
+#: (2+ spaces, then text) is ignored, whatever it says.
 #: Groups: 1 = command tool, 2 = file verb, 3 = source agent.
 PERMISSION_BOX_HEADER_RE = re.compile(
     r'^\s*(?:([A-Za-z]\w*) command|(Edit|Create|Overwrite|Write) file)'
-    r'(?:\s*·\s*from the (.+?) agent)?\s*$')
+    r'(?:\s*·\s*from the (.+?) agent)?(?:\s{2,}\S.*)?\s*$')
 #: The source on a row of its own (Claude wraps it under a header too long
 #: for the width): a subagent box this reader does not parse (fail closed).
-PERMISSION_BOX_SOURCE_ROW_RE = re.compile(r'^\s*·\s*from (?:the .+ agent|a subagent)\s*$')
+PERMISSION_BOX_SOURCE_ROW_RE = re.compile(
+    r'^\s*·\s*from (?:the .+ agent|a subagent)(?:\s{2,}\S.*)?\s*$')
+#: Any box header naming a subagent source, whatever else the row says: a
+#: header shape this reader does not know yet still marks the box as a
+#: subagent's, so it fails closed instead of reading the parent's receipt.
+PERMISSION_BOX_ANY_SOURCE_RE = re.compile(r'·\s*from (?:the \S.* agent|a subagent)\b')
 #: A file box's tool as the main agent's receipt names it, and the tools a
 #: hook line inside that box may name.
 _FILE_BOX_TOOL = {'Edit': ('Update', ('Edit', 'MultiEdit')),
@@ -1100,7 +1110,8 @@ def _permission_box_header(lines, title_abs):
         # File box: exactly one path row between header and the first dashed
         # row, then the diff (raw rows, capped like the receipt path's).
         tool, hook_tools = _FILE_BOX_TOOL[header.group(2)]
-        path_rows = lines[header_i + 1:borders[0]]
+        # Blank rows around the path are layout (newer Claude Code draws one).
+        path_rows = [r for r in lines[header_i + 1:borders[0]] if r.strip()]
         if len(path_rows) != 1:
             return None
         path = path_rows[0].strip()
@@ -1237,6 +1248,9 @@ def _is_subagent_header_above(lines, title_abs):
             return False
         m = PERMISSION_BOX_HEADER_RE.match(lines[i])
         if (m and m.group(3)) or PERMISSION_BOX_SOURCE_ROW_RE.match(lines[i]):
+            return True
+        if (i > 0 and PERMISSION_BORDER_LINE_RE.match(lines[i - 1])
+                and PERMISSION_BOX_ANY_SOURCE_RE.search(lines[i])):
             return True
     return False
 

@@ -689,6 +689,101 @@
       "parse_plan_approval_block": null,
       "parse_permission_block": null,
       "parse_question_block": null
+    },
+    "subagent_hook_box_report_hint_real": {
+      "screen": "✻ Waiting for 1 background agent to finish\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Bash command · from the general-purpose agent                                                               ctrl+x r to report unwanted prompt\n Run shell command\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ xcodebuild -checkFirstLaunchStatus; echo rc=$?; cat /tmp/drvprobe/probe.yaml; tail -5 /tmp/drvprobe/out.log\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n │ Hook PreToolUse:Bash requires confirmation for this command:\n │ Swift build/test on the Pro (`xcodebuild`): this can freeze the Mac for minutes. Allow to run it here, or deny and run it on the Air instead\n │ (`air-run`, or ssh trungs-air). [settings]\n settings.json to update hooks\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. No\n\n tab to amend · ctrl+x ctrl+k twice to stop background agents · esc to cancel\n──────────────────────────────── Read /Users/trungluong/01_Project/AptusFit/.claude/briefs/d3-chat-onboarding.md and own it end to en (Branch) ─",
+      "parse_permission_or_plan_block": {
+        "tool": "Bash",
+        "detail": "xcodebuild -checkFirstLaunchStatus; echo rc=$?; cat /tmp/drvprobe/probe.yaml; tail -5 /tmp/drvprobe/out.log",
+        "title": "Do you want to proceed?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose",
+        "hookReason": "Swift build/test on the Pro (`xcodebuild`): this can freeze the Mac for minutes. Allow to run it here, or deny and run it on the Air instead (`air-run`, or ssh trungs-air). [settings]"
+      },
+      "parse_plan_approval_block": null,
+      "parse_permission_block": {
+        "tool": "Bash",
+        "detail": "xcodebuild -checkFirstLaunchStatus; echo rc=$?; cat /tmp/drvprobe/probe.yaml; tail -5 /tmp/drvprobe/out.log",
+        "title": "Do you want to proceed?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose",
+        "hookReason": "Swift build/test on the Pro (`xcodebuild`): this can freeze the Mac for minutes. Allow to run it here, or deny and run it on the Air instead (`air-run`, or ssh trungs-air). [settings]"
+      },
+      "parse_question_block": null
+    },
+    "subagent_edit_box_report_hint": {
+      "screen": "⏺ Agent(Fix the parser)\n  ⎿  Running…\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Edit file · from the general-purpose agent                                        ctrl+x r to report unwanted prompt\n src/app.ts\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n 1 -const x = 0\n 1 +const x = 1\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to make this edit to app.ts?\n ❯ 1. Yes\n   2. Yes, allow all edits during this session (shift+tab)\n   3. No\n\n tab to amend · esc to cancel\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": {
+        "tool": "Update",
+        "detail": "src/app.ts\n 1 -const x = 0\n 1 +const x = 1",
+        "title": "Do you want to make this edit to app.ts?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "Yes, allow all edits during this session (shift+tab)"
+          },
+          {
+            "index": 3,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose"
+      },
+      "parse_plan_approval_block": null,
+      "parse_permission_block": {
+        "tool": "Update",
+        "detail": "src/app.ts\n 1 -const x = 0\n 1 +const x = 1",
+        "title": "Do you want to make this edit to app.ts?",
+        "options": [
+          {
+            "index": 1,
+            "label": "Yes"
+          },
+          {
+            "index": 2,
+            "label": "Yes, allow all edits during this session (shift+tab)"
+          },
+          {
+            "index": 3,
+            "label": "No"
+          }
+        ],
+        "cursorIndex": 1,
+        "sourceAgent": "general-purpose"
+      },
+      "parse_question_block": null
+    },
+    "subagent_edit_box_unknown_header_suffix": {
+      "screen": "⏺ Agent(Fix the parser)\n  ⎿  Running…\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Edit file · from the general-purpose agent (unknown new suffix)\n src/app.ts\n\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n 1 +const x = 1\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n Do you want to make this edit to app.ts?\n ❯ 1. Yes\n   2. No\n\n esc to cancel\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+      "parse_permission_or_plan_block": null,
+      "parse_plan_approval_block": null,
+      "parse_permission_block": null,
+      "parse_question_block": null
     }
   }
 }

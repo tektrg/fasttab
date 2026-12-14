@@ -71,6 +71,24 @@ struct PanePermissionReaderTests {
         #expect(read.choices == [.allow, .deny])
     }
 
+    /// Newer Claude Code right-aligns "ctrl+x r to report unwanted prompt" on the header row and draws a
+    /// blank row before the dashed rows (real capture, pane w1:pPY, 2026-12-14).
+    @Test func aHeaderWithTheReportHintStillReads() throws {
+        let read = try #require(PanePermissionReader.prompt(in: try screen("REAL capture: subagent Bash box with the 'ctrl+x r to report unwanted prompt' header hint (pane pPY)").lines))
+        #expect(read.tool == "Bash")
+        #expect(read.detail.hasPrefix("xcodebuild -checkFirstLaunchStatus;"))
+        #expect(read.sourceAgent == "general-purpose")
+        #expect(read.hookReason?.hasSuffix("(`air-run`, or ssh trungs-air). [settings]") == true)
+        #expect(read.choices == [.allow, .deny])
+        let edit = try #require(PanePermissionReader.prompt(in: try screen("subagent Edit box with the report hint and a blank row under the path").lines))
+        #expect(edit.detail == "src/app.ts\n 1 -const x = 0\n 1 +const x = 1")
+        #expect(edit.sourceAgent == "general-purpose")
+    }
+
+    @Test func aSubagentHeaderWithAnUnknownSuffixGivesNoCardNeverTheParentsLine() throws {
+        #expect(PanePermissionReader.prompt(in: try screen("subagent Edit box with an unknown header suffix (no card, never the parent's line)").lines) == nil)
+    }
+
     @Test func aParentAgentLineAboveTheBoxIsNeverItsCommand() throws {
         let read = try #require(PanePermissionReader.prompt(in: try screen("subagent box under the parent's ⏺ Agent(...) line").lines))
         #expect(read.detail == "echo SUBAGENT_CMD")

@@ -94,8 +94,8 @@ enum PanePermissionReader {
         if let fileVerb, let mapped = fileBoxTool[fileVerb] {
             // Only a subagent's file box is read from its rows; a main agent's needs its receipt.
             guard header.agent != nil else { return nil }
-            // Exactly one path row, then the diff (raw rows, capped like `receiptAndDetail`).
-            let pathRows = lines[(header.line + 1)..<borders[0]]
+            // Exactly one path row (blank rows around it are layout), then the diff (raw rows, capped like `receiptAndDetail`).
+            let pathRows = lines[(header.line + 1)..<borders[0]].filter { !trimmed($0).isEmpty }
             guard pathRows.count == 1, let pathRow = pathRows.first else { return nil }
             let path = trimmed(pathRow)
             guard !path.isEmpty, quotedText(pathRow) == nil, !matches(boxSourceRowPattern, pathRow) else { return nil }
@@ -137,6 +137,7 @@ enum PanePermissionReader {
             if matches(receiptPattern, lines[line]) { return false }
             if let parts = groups(boxHeaderPattern, lines[line]), parts.count == 3, !parts[2].isEmpty { return true }
             if matches(boxSourceRowPattern, lines[line]) { return true }
+            if line > 0, isBorderRow(lines[line - 1]), matches(boxAnySourcePattern, lines[line]) { return true }
         }
         return false
     }
@@ -235,8 +236,12 @@ enum PanePermissionReader {
     private static let submitRowPattern = pattern(#"^\s*(?:❯\s*)?(?:Submit|Next)\s*$"#)
     private static let receiptPattern = pattern(#"^\s*⏺\s*([A-Za-z]\w*)\((.*)\)\s*$"#)  // indie-design: allow (terminal glyphs Claude Code draws)
     /// Groups: command tool, file verb (Edit/Create/Overwrite/Write), source agent (`PERMISSION_BOX_HEADER_RE`).
-    private static let boxHeaderPattern = pattern(#"^\s*(?:([A-Za-z]\w*) command|(Edit|Create|Overwrite|Write) file)(?:\s*·\s*from the (.+?) agent)?\s*$"#)
-    private static let boxSourceRowPattern = pattern(#"^\s*·\s*from (?:the .+ agent|a subagent)\s*$"#)
+    /// A right-aligned hint after 2+ spaces ("ctrl+x r to report unwanted prompt", real capture pane w1:pPY) is ignored.
+    private static let boxHeaderPattern = pattern(#"^\s*(?:([A-Za-z]\w*) command|(Edit|Create|Overwrite|Write) file)(?:\s*·\s*from the (.+?) agent)?(?:\s{2,}\S.*)?\s*$"#)
+    private static let boxSourceRowPattern = pattern(#"^\s*·\s*from (?:the .+ agent|a subagent)(?:\s{2,}\S.*)?\s*$"#)
+    /// Any header row naming a subagent source, whatever else it says (`PERMISSION_BOX_ANY_SOURCE_RE`): an unknown
+    /// header shape still fails closed instead of reading the parent's receipt.
+    private static let boxAnySourcePattern = pattern(#"·\s*from (?:the \S.* agent|a subagent)\b"#)
     /// A file box's tool as the main agent's receipt names it, and the tools its hook row may name (`_FILE_BOX_TOOL`).
     private static let fileBoxTool: [String: (tool: String, hookTools: [String])] = [
         "Edit": ("Update", ["Edit", "MultiEdit"]),

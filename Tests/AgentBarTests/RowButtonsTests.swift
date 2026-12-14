@@ -128,6 +128,22 @@ struct RowButtonsTests {
         #expect(!RowButtons.isPressable(.done, on: agent))
     }
 
+    /// Live 2026-12-14: 28 of 49 finished/suggested rows ran on oracle/air, where the dashboard refuses Stop
+    /// ("n/a on remote", it kills this Mac's own processes) but allows Close pane. The web remote's Done falls
+    /// back to Close pane (`resolveEndStage`); the Mac menu showed a greyed Done instead.
+    @Test func whenStopIsRefusedButCloseIsAllowedTheMenuOffersClosePaneInsteadOfAGreyedDone() throws {
+        let remote = ActionAvailability(isEnabled: false, needsConfirm: false,
+                                        reason: "n/a on remote — stop operates on this Mac's own process tree, not oracle's (phase 1)")
+        let agent = F.agent("a", section: .finished, actions: AgentActions(stop: remote, close: .unknown))
+        let items = RowButtons.menuItems(for: agent)
+        #expect(!items.map(\.button).contains(.done))
+        let close = try #require(items.first { $0.button == .closePane })
+        #expect(close.isEnabled)
+        #expect(RowButtons.isPressable(.closePane, on: agent))
+        let parked = F.agent("p", section: .parked, actions: AgentActions(stop: remote, close: .unknown))
+        #expect(RowButtons.menuItems(for: parked).first?.button == .closePane)
+    }
+
     @Test func doneNeedsTheDashboardsRowId() throws {
         var agent = F.agent("a", section: .needsYou)
         agent.rowId = nil

@@ -161,8 +161,8 @@ enum RowButtons {
         }
     }
 
-    /// The ⋯ menu's own items for this row: Done and/or Close pane (whichever this row would have
-    /// offered as a loose button before the menu existed) plus Compact/Clear when the row is
+    /// The ⋯ menu's own items for this row: Done, or Close pane where Stop is refused but Close is not
+    /// (`endItem`; an ended row with an open pane gets Close pane) plus Compact/Clear when the row is
     /// message-eligible. Independent of `available(for:)` so a menu-item press (`AgentPanelModel.press`)
     /// can be authorized even though the item itself never appears in the capsule strip.
     static func menuItems(for agent: AgentSnapshot) -> [RowButtonSpec] {
@@ -189,9 +189,9 @@ enum RowButtons {
     private static func sectionMenuItems(for agent: AgentSnapshot) -> [RowButtonSpec] {
         switch agent.section {
         case .needsYou where agent.blockedOnYou == nil, .olderQuestions where agent.blockedOnYou == nil, .finished, .suggested:
-            [spec(.done, for: agent)] + quickCommandItems(for: agent)
+            [endItem(for: agent)] + quickCommandItems(for: agent)
         case .parked:
-            [spec(.done, for: agent)] + quickCommandItems(for: agent)
+            [endItem(for: agent)] + quickCommandItems(for: agent)
         case .ended where agent.actions.close.isEnabled:
             [spec(.closePane, for: agent)]
         case .working:
@@ -199,6 +199,15 @@ enum RowButtons {
         default:
             []
         }
+    }
+
+    /// The menu's way to end the session, as the web remote's `resolveEndStage`: Done (Stop) when the dashboard
+    /// allows it, else Close pane when that is allowed (a remote row: Stop only kills this Mac's own processes,
+    /// so the dashboard refuses it on oracle/Air panes but closes their tab), else the greyed Done with its reason.
+    private static func endItem(for agent: AgentSnapshot) -> RowButtonSpec {
+        let done = spec(.done, for: agent)
+        guard !done.isEnabled, agent.rowId != nil, agent.actions.close.isEnabled else { return done }
+        return spec(.closePane, for: agent)
     }
 
     /// Whether `button` is one this row currently allows pressing right now — whichever list it

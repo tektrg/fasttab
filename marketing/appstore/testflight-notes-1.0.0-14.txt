@@ -1,0 +1,14 @@
+What's new
+- Opening an article zooms in from the row or card you tapped, and zooms back when you close it.
+- Articles are kept on the phone for 30 days, so ones you opened recently load instantly and work offline.
+- Articles start with a header: title, site, author and reading time.
+- YouTube transcripts are split into chapters you can jump between.
+- Finder windows from your Mac no longer show up in the tab list.
+
+What to test
+- Open articles from the Read tab, View all, Shuffle, Search and a widget. Each should zoom in from where you tapped and zoom back on close (back arrow and swipe).
+- Open a few articles, turn on Airplane Mode, and reopen them: they should load right away.
+- Check the article header looks right on a few sites (long titles, no author, no image).
+- Open a YouTube video with chapters: chapters should show in the transcript and tapping one should jump there.
+- Check that no Finder windows appear among your Mac tabs.
+- Tell us anything that feels slow, confusing or broken.

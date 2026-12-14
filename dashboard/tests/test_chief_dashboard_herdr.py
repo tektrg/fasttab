@@ -268,8 +268,11 @@ with tempfile.TemporaryDirectory() as tmp:
 
     herdr.reset_breakers()  # the 255 above tripped the per-machine breaker
     fake_ssh_hang = os.path.join(tmp, "fake-ssh-hang")
+    # Unique duration so pgrep only matches this test's child, never another
+    # process's `sleep 30` (VM wait loops made this check fail spuriously).
+    hang_sleep = "sleep 30.%d" % os.getpid()
     with open(fake_ssh_hang, "w") as f:
-        f.write("#!/bin/sh\nsleep 30 &\nwait $!\n")
+        f.write("#!/bin/sh\n%s &\nwait $!\n" % hang_sleep)
     os.chmod(fake_ssh_hang, 0o755)
     os.environ["CHIEF_SSH_BIN"] = fake_ssh_hang
     try:
@@ -284,7 +287,7 @@ with tempfile.TemporaryDirectory() as tmp:
         check("hung-ssh timeout returned in well under 30s", elapsed < 10, True)
         _time.sleep(0.5)
         import subprocess as _sp
-        leftover = _sp.run(["pgrep", "-f", "sleep 30"], capture_output=True, text=True)
+        leftover = _sp.run(["pgrep", "-f", hang_sleep], capture_output=True, text=True)
         check("hung-ssh timeout leaves no orphan 'sleep 30' process",
               leftover.stdout.strip(), "")
     finally:

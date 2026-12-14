@@ -53,35 +53,60 @@ enum ShuffleSwipe {
 }
 
 /// Where each card of the Shuffle stack sits. The cards behind the top one peek out above it,
-/// a little smaller and dimmer, and rise one step as the top card is dragged away.
+/// a little smaller, dimmer and slightly askew (a messy pile), and rise and straighten one step
+/// as the top card is dragged away.
 enum ShuffleStackLayout {
     struct Pose: Equatable {
         var scale: CGFloat
         var yOffset: CGFloat
         /// 0 = full colour, toward 1 = faded into the canvas.
         var dim: Double
+        /// Messy-pile lean in degrees; 0 on the top card.
+        var rotation: Double = 0
+        /// Messy-pile sideways nudge in points; 0 on the top card.
+        var xOffset: CGFloat = 0
     }
 
     static let scaleStep: CGFloat = 0.06
     static let peekStep: CGFloat = 22
     static let dimStep: Double = 0.18
+    static let minRotation: Double = 1.5
+    static let maxRotation: Double = 4
+    static let maxXOffset: CGFloat = 10
 
     /// `depth` 0 is the top card; `dragProgress` is `ShuffleSwipe.progress` of the top card's drag.
-    static func pose(depth: Int, dragProgress: Double) -> Pose {
-        let here = Self.rest(depth)
+    /// `seed` (the item id) fixes the card's lean, so it never jitters on redraw. Reduce Motion: no lean.
+    static func pose(depth: Int, dragProgress: Double, seed: String? = nil, reduceMotion: Bool = false) -> Pose {
+        let mess = seed.map { Self.mess(seed: $0, reduceMotion: reduceMotion) } ?? (0, 0)
+        let here = Self.rest(depth, mess: mess)
         guard depth > 0 else { return here }
-        let target = Self.rest(depth - 1)
+        let target = Self.rest(depth - 1, mess: mess)
         let t = CGFloat(min(max(dragProgress, 0), 1))
         if t >= 1 { return target }
         return Pose(
             scale: here.scale + (target.scale - here.scale) * t,
             yOffset: here.yOffset + (target.yOffset - here.yOffset) * t,
-            dim: here.dim + (target.dim - here.dim) * Double(t)
+            dim: here.dim + (target.dim - here.dim) * Double(t),
+            rotation: here.rotation + (target.rotation - here.rotation) * Double(t),
+            xOffset: here.xOffset + (target.xOffset - here.xOffset) * t
         )
     }
 
-    private static func rest(_ depth: Int) -> Pose {
+    private static func rest(_ depth: Int, mess: (rotation: Double, x: CGFloat)) -> Pose {
         let d = CGFloat(max(depth, 0))
-        return Pose(scale: 1 - d * scaleStep, yOffset: -d * peekStep, dim: Double(d) * dimStep)
+        let askew = depth > 0
+        return Pose(scale: 1 - d * scaleStep, yOffset: -d * peekStep, dim: Double(d) * dimStep,
+                    rotation: askew ? mess.rotation : 0, xOffset: askew ? mess.x : 0)
+    }
+
+    /// Lean and nudge from a stable hash of the id (FNV-1a; `hashValue` changes every launch).
+    private static func mess(seed: String, reduceMotion: Bool) -> (rotation: Double, x: CGFloat) {
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in seed.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100000001b3 }
+        let u1 = Double(hash & 0xFFFF) / Double(0xFFFF)
+        let u2 = Double((hash >> 16) & 0xFFFF) / Double(0xFFFF)
+        let sign: Double = (hash >> 32) & 1 == 0 ? 1 : -1
+        let rotation = reduceMotion ? 0 : sign * (minRotation + (maxRotation - minRotation) * u1)
+        return (rotation, CGFloat(u2 * 2 - 1) * maxXOffset)
     }
 }

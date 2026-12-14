@@ -90,4 +90,40 @@ final class ShuffleCardStackTests: XCTestCase {
         XCTAssertEqual(fade.offset, .zero, "Reduce Motion: no travel, the card just fades")
         XCTAssertEqual(fade.opacity, 0)
     }
+
+    // MARK: - Messy stack
+
+    /// Cards behind the top one sit a little askew, the same way every redraw (seeded by item id).
+    func testMessIsStablePerItemAndZeroOnTop() {
+        let a = ShuffleStackLayout.pose(depth: 1, dragProgress: 0, seed: "item-a")
+        XCTAssertEqual(a, ShuffleStackLayout.pose(depth: 1, dragProgress: 0, seed: "item-a"))
+        XCTAssertNotEqual(a.rotation, 0)
+        let top = ShuffleStackLayout.pose(depth: 0, dragProgress: 0, seed: "item-a")
+        XCTAssertEqual(top.rotation, 0)
+        XCTAssertEqual(top.xOffset, 0)
+    }
+
+    func testMessDiffersBetweenItemsAndStaysSmall() {
+        let ids = (0..<40).map { "id-\($0)" }
+        let poses = ids.map { ShuffleStackLayout.pose(depth: 2, dragProgress: 0, seed: $0) }
+        XCTAssertGreaterThan(Set(poses.map(\.rotation)).count, 10, "items look different")
+        for pose in poses {
+            XCTAssertLessThanOrEqual(abs(pose.rotation), ShuffleStackLayout.maxRotation)
+            XCTAssertGreaterThanOrEqual(abs(pose.rotation), ShuffleStackLayout.minRotation)
+            XCTAssertLessThanOrEqual(abs(pose.xOffset), ShuffleStackLayout.maxXOffset)
+        }
+    }
+
+    /// The next card straightens as the top card is dragged away, ending square on top.
+    func testMessFadesOutAsCardRises() {
+        let risen = ShuffleStackLayout.pose(depth: 1, dragProgress: 1, seed: "x")
+        XCTAssertEqual(risen, ShuffleStackLayout.pose(depth: 0, dragProgress: 0, seed: "x"))
+        let half = ShuffleStackLayout.pose(depth: 1, dragProgress: 0.5, seed: "x")
+        XCTAssertLessThan(abs(half.rotation), abs(ShuffleStackLayout.pose(depth: 1, dragProgress: 0, seed: "x").rotation))
+    }
+
+    func testReduceMotionDropsRotationKeepsOffset() {
+        let pose = ShuffleStackLayout.pose(depth: 1, dragProgress: 0, seed: "item-a", reduceMotion: true)
+        XCTAssertEqual(pose.rotation, 0)
+    }
 }

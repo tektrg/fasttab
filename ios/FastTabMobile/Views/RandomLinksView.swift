@@ -154,8 +154,6 @@ struct RandomLinksView: View {
     @State private var readerItem: ReaderNavigationItem?
     @State private var moveRequest: RandomCardItem?
     @State private var toast: String?
-    @State private var expandingItemID: String?
-    @State private var isExpanding = false
     /// The top card's horizontal drag; the cards behind rise with it (header-card look).
     @State private var topDragWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -264,15 +262,15 @@ struct RandomLinksView: View {
             let progress = ShuffleSwipe.progress(dragWidth: topDragWidth)
             ZStack(alignment: .top) {
                 ForEach(Array(deck.cards.prefix(Self.visibleCardCount).enumerated()).reversed(), id: \.element.id) { index, item in
-                    let isTarget = expandingItemID == item.id
                     let isTop = index == 0
-                    let pose = ShuffleStackLayout.pose(depth: index, dragProgress: progress)
-                    card(item, isTop: isTop, cardSize: cardSize, isExpanding: isTarget && isExpanding, dim: pose.dim)
+                    let pose = ShuffleStackLayout.pose(depth: index, dragProgress: progress,
+                                                       seed: item.id, reduceMotion: reduceMotion)
+                    card(item, isTop: isTop, cardSize: cardSize, dim: pose.dim)
                         .scaleEffect(pose.scale, anchor: .top)
-                        .offset(y: peekRoom + pose.yOffset)
-                        .opacity(isExpanding && !isTarget ? 0 : 1)
-                        .zIndex(isTarget ? 999 : Double(Self.visibleCardCount - index))
-                        .allowsHitTesting(isTop && !isExpanding)
+                        .rotationEffect(.degrees(pose.rotation))
+                        .offset(x: pose.xOffset, y: peekRoom + pose.yOffset)
+                        .zIndex(Double(Self.visibleCardCount - index))
+                        .allowsHitTesting(isTop)
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
@@ -280,14 +278,13 @@ struct RandomLinksView: View {
         }
     }
 
-    private func card(_ item: RandomCardItem, isTop: Bool, cardSize: CGSize, isExpanding: Bool, dim: Double = 0) -> some View {
+    private func card(_ item: RandomCardItem, isTop: Bool, cardSize: CGSize, dim: Double = 0) -> some View {
         RandomCardView(
             item: item,
             isReadAgain: savedStore.isReadAgain(item.url),
             offersDontSurface: source.offersDontSurface,
             isTop: isTop,
             cardSize: cardSize,
-            isExpanding: isExpanding,
             dim: dim,
             onTap: { animateCardOpen(item) },
             onDecision: { decision in handle(decision, for: item) },
@@ -299,26 +296,14 @@ struct RandomLinksView: View {
     private var legacyDeckStack: some View {
         GeometryReader { geometry in
             let cardSize = Self.cardSize(fitting: geometry.size)
-            let deckWidth = geometry.size.width
-            let deckHeight = geometry.size.height
             ZStack {
                 ForEach(Array(deck.cards.prefix(Self.visibleCardCount).enumerated()).reversed(), id: \.element.id) { index, item in
-                    let isTarget = expandingItemID == item.id
                     let isTop = index == 0
-                    let scaleTarget = (isTarget && isExpanding)
-                        ? max(deckWidth / cardSize.width, deckHeight / cardSize.height)
-                        : (1 - CGFloat(index) * 0.04)
-                    let yTarget = (isTarget && isExpanding) ? 0 : CGFloat(index) * 10
-                    let opacityTarget: Double = isExpanding
-                        ? (isTarget ? 1.0 : 0.0)
-                        : 1.0
-
-                    card(item, isTop: isTop, cardSize: cardSize, isExpanding: isTarget && isExpanding)
-                    .scaleEffect(scaleTarget)
-                    .offset(y: yTarget)
-                    .opacity(opacityTarget)
-                    .zIndex(isTarget ? 999 : Double(Self.visibleCardCount - index))
-                    .allowsHitTesting(isTop && !isExpanding)
+                    card(item, isTop: isTop, cardSize: cardSize)
+                        .scaleEffect(1 - CGFloat(index) * 0.04)
+                        .offset(y: CGFloat(index) * 10)
+                        .zIndex(Double(Self.visibleCardCount - index))
+                        .allowsHitTesting(isTop)
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
@@ -642,7 +627,6 @@ private struct RandomCardView: View {
     let offersDontSurface: Bool
     let isTop: Bool
     let cardSize: CGSize
-    let isExpanding: Bool
     /// Header-card look: how far a card behind the top one fades into the canvas.
     var dim: Double = 0
     let onTap: () -> Void
@@ -662,14 +646,14 @@ private struct RandomCardView: View {
         face
             .readerZoomSource(url: item.url, highlightID: zoomHighlightID)
             .overlay {
-                if !isExpanding { stampOverlay }
+                stampOverlay
             }
             .opacity(exitOpacity)
-            .rotationEffect(.degrees((isTop && !isExpanding) ? ShuffleSwipe.tiltDegrees(dragWidth: dragOffset.width, reduceMotion: reduceMotion) : 0))
-            .offset((isTop && !isExpanding) ? dragOffset : .zero)
-            .gesture((isTop && !isExpanding) ? dragGesture : nil)
+            .rotationEffect(.degrees(isTop ? ShuffleSwipe.tiltDegrees(dragWidth: dragOffset.width, reduceMotion: reduceMotion) : 0))
+            .offset(isTop ? dragOffset : .zero)
+            .gesture(isTop ? dragGesture : nil)
             .contextMenu {
-                if isTop && !isExpanding {
+                if isTop {
                     menuContent
                 }
             }
@@ -693,11 +677,24 @@ private struct RandomCardView: View {
     // MARK: Header-card look
 
     private var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: isExpanding ? 0 : DS.Radius.xl, style: .continuous)
+        RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
     }
 
-    /// Header (site, source, action button) · bold title · inset picture with a recap line.
+    /// Edge-to-edge picture (recap line overlaid) · header (site, source, action button) · bold title.
     private var headerFace: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            cardPicture
+            cardText
+        }
+        .frame(width: cardSize.width, height: cardSize.height, alignment: .topLeading)
+        .background(DS.Palette.surface, in: cardShape)
+        .overlay(cardShape.fill(DS.Palette.canvasTop.opacity(dim)).allowsHitTesting(false))
+        .clipShape(cardShape)
+        .overlay(cardShape.strokeBorder(DS.Palette.hairline))
+        .dsShadow(.floating)
+    }
+
+    private var cardText: some View {
         VStack(alignment: .leading, spacing: DS.Space.md) {
             HStack(spacing: DS.Space.sm) {
                 headerAvatar
@@ -720,15 +717,9 @@ private struct RandomCardView: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-            insetPicture
         }
         .padding(DS.Space.md)
-        .frame(width: cardSize.width, height: cardSize.height, alignment: .topLeading)
-        .background(DS.Palette.surface, in: cardShape)
-        .overlay(cardShape.strokeBorder(DS.Palette.hairline))
-        .overlay(cardShape.fill(DS.Palette.canvasTop.opacity(dim)).allowsHitTesting(false))
-        .clipShape(cardShape)
-        .dsShadow(.floating)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var headerName: String {
@@ -777,7 +768,8 @@ private struct RandomCardView: View {
         return nil
     }
 
-    private var insetPicture: some View {
+    /// Fills the card width and top; the card shape clips its corners.
+    private var cardPicture: some View {
         ZStack(alignment: .bottomLeading) {
             if case .highlight(let highlight) = item.source {
                 DS.Palette.deckTop
@@ -800,14 +792,14 @@ private struct RandomCardView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+        .clipped()
     }
 
     // MARK: 1.0.0 look
 
     private var legacyFace: some View {
         ZStack(alignment: .bottomLeading) {
-            RoundedRectangle(cornerRadius: isExpanding ? 0 : DS.Radius.xl, style: .continuous)
+            RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
                 .fill(
                     isHighlight ? DS.Palette.deckTop :
                     // Text-only tweets sit on the always-dark deck color so the white snippet reads.
@@ -878,10 +870,9 @@ private struct RandomCardView: View {
                     .lineLimit(1)
             }
             .padding(DS.Space.xl)
-            .opacity(isExpanding ? 0 : 1)
         }
         .frame(width: cardSize.width, height: cardSize.height)
-        .clipShape(RoundedRectangle(cornerRadius: isExpanding ? 0 : DS.Radius.xl, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
     }
 
     /// Delete/move for a writable bookmark, close for an open tab. Empty for
@@ -1017,12 +1008,10 @@ private struct RandomCardView: View {
     private var dragGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
-                guard !isExpanding else { return }
                 dragOffset = value.translation
                 onDrag(value.translation.width)
             }
             .onEnded { value in
-                guard !isExpanding else { return }
                 switch ShuffleSwipe.outcome(translation: value.translation, predictedEnd: value.predictedEndTranslation) {
                 case .tap:
                     onTap()

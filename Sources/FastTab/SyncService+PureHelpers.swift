@@ -9,6 +9,12 @@ import FastTabSync
 /// where they can be unit-tested directly, leaving the service itself to hold
 /// state and talk to the network.
 extension SyncService {
+    /// Whether a live tab goes to the phone at all: not private, and a web page
+    /// the phone can open (shared rule `SyncedTab.isOpenableOnPhone`).
+    nonisolated static func isSyncableTab(_ tab: BrowserSearchResult) -> Bool {
+        !isIncognitoTab(tab) && SyncedTab.isOpenableOnPhone(url: tab.url)
+    }
+
     nonisolated static func isIncognitoTab(_ tab: BrowserSearchResult) -> Bool {
         let lowerProfile = (tab.profileName ?? "").lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         if lowerProfile == "incognito" || lowerProfile == "private" || lowerProfile.hasPrefix("incognito ") || lowerProfile.hasPrefix("private ") {

@@ -55,7 +55,7 @@ struct LiveTabPublishState {
     /// tabs that really closed), while a browser that stays unreadable (e.g.
     /// Automation permission denied) does not re-save every record.
     mutating func planPublish(_ tabs: [BrowserSearchResult], unreadableBrowsers: Set<String>) -> PublishPlan? {
-        let publicTabs = tabs.filter { !SyncService.isIncognitoTab($0) }
+        let publicTabs = tabs.filter(SyncService.isSyncableTab)
         let contentFingerprint = SyncService.tabContentFingerprint(publicTabs)
             + SyncService.unreadableBrowsersFingerprintSuffix(unreadableBrowsers)
         guard contentFingerprint != lastPublishedContentFingerprint else { return nil }
@@ -143,11 +143,13 @@ struct LiveTabPublishState {
         ghostTabs: [BrowserSearchResult],
         isPendingSave: (CKRecord.ID) -> Bool
     ) -> ReconcilePlan {
-        // Mirror the publish path exactly: incognito/private tabs are filtered
-        // out before record names are derived.
-        let expectedTabs = snapshot.tabs.filter { !SyncService.isIncognitoTab($0) } + ghostTabs
+        // Mirror the publish path exactly: private and non-web (Finder, file://)
+        // tabs are filtered out before record names are derived.
+        let expectedTabs = snapshot.tabs.filter(SyncService.isSyncableTab) + ghostTabs
         let expectedRecordIDs = SyncService.tabRecordIDs(from: expectedTabs, deviceID: deviceID)
-        let snapshotBrowsers = Set(expectedTabs.map(\.browserName))
+        // Browsers the fetch saw, filtered or not: a browser with only Finder
+        // or private tabs was read fine, so its stranded records may go.
+        let snapshotBrowsers = Set((snapshot.tabs + ghostTabs).map(\.browserName))
         let myTabRecords = serverTabRecords.filter { $0.recordID.recordName.hasPrefix("\(deviceID)_") }
 
         let orphanRecordIDs = Set(myTabRecords.filter { record in

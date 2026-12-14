@@ -135,7 +135,7 @@ extension SyncService {
     func requestFaviconsPublish(for tabs: [BrowserSearchResult], now: Date = Date()) {
         guard syncEngine != nil else { return }
         let candidates = Self.faviconCandidates(
-            from: tabs.filter { !Self.isIncognitoTab($0) }.map { ($0.browserName, $0.url) }
+            from: tabs.filter(Self.isSyncableTab).map { ($0.browserName, $0.url) }
         )
         guard !candidates.isEmpty else { return }
 

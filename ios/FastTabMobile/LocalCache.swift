@@ -48,7 +48,8 @@ public struct CachedSyncState: Codable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.devices = try container.decodeIfPresent([SyncedDevice].self, forKey: .devices) ?? []
-        self.tabs = try container.decodeIfPresent([SyncedTab].self, forKey: .tabs) ?? []
+        // Drops tabs the phone cannot open (Finder, file://) cached by older builds.
+        self.tabs = (try container.decodeIfPresent([SyncedTab].self, forKey: .tabs) ?? []).filter(\.isOpenableOnPhone)
         self.tabOrders = try container.decodeIfPresent([SyncedTabOrder].self, forKey: .tabOrders) ?? []
         self.bookmarkBlobs = try container.decodeIfPresent([SyncedBookmarkBlob].self, forKey: .bookmarkBlobs) ?? []
         self.historySlices = try container.decodeIfPresent([SyncedHistorySlice].self, forKey: .historySlices) ?? []
@@ -227,6 +228,11 @@ public final class LocalCache: ObservableObject {
     }
 
     public func updateTab(_ tab: SyncedTab) {
+        // Records an older Mac build published (Finder windows, file://) never show.
+        guard tab.isOpenableOnPhone else {
+            if state.tabs.contains(where: { $0.id == tab.id }) { removeTab(id: tab.id) }
+            return
+        }
         journal { $0.updateTab(tab) }
         if let idx = state.tabs.firstIndex(where: { $0.id == tab.id }) {
             // An unchanged record (every poll re-delivers them) must not publish:

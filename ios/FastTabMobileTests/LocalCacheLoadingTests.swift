@@ -57,3 +57,26 @@ final class LocalCacheLoadingTests: XCTestCase {
         XCTAssertEqual(Set(reloaded.state.tabs.map(\.id)), ["old", "both", "new"])
     }
 }
+
+/// Finder/file:// tabs an older Mac build put in iCloud never show on the phone.
+@MainActor
+final class LocalCacheNonOpenableTabTests: XCTestCase {
+    func testFinderTabFromSyncIsDroppedAndOldCacheEntryRemoved() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("finder-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cache = LocalCache(customFileURL: file)
+        await cache.waitUntilLoaded()
+        cache.updateTab(SyncedTab(id: "web", deviceID: "mac", browserName: "Safari", title: "W", url: "https://example.com"))
+        cache.updateTab(SyncedTab(id: "finder", deviceID: "mac", browserName: "Finder", title: "Downloads", url: "file:///Users/me/Downloads/"))
+        XCTAssertEqual(cache.state.tabs.map(\.id), ["web"])
+    }
+
+    func testOldCacheFileWithFinderTabsLoadsWithoutThem() throws {
+        let json = """
+        {"tabs":[{"id":"f","deviceID":"mac","browserName":"Finder","title":"Docs","url":"file:///Users/me/","timestamp":0,"isAudible":false,"isMuted":false,"isPinned":false,"isDiscarded":false},
+                 {"id":"w","deviceID":"mac","browserName":"Safari","title":"W","url":"https://example.com","timestamp":0,"isAudible":false,"isMuted":false,"isPinned":false,"isDiscarded":false}]}
+        """
+        let state = try JSONDecoder().decode(CachedSyncState.self, from: Data(json.utf8))
+        XCTAssertEqual(state.tabs.map(\.id), ["w"])
+    }
+}

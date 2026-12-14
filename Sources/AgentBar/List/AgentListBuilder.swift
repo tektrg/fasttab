@@ -116,12 +116,13 @@ enum AgentListBuilder {
         return shownAgents(in: snapshot, settings: settings, triage: triage).filter { $0.section == .needsYou }
     }
 
-    /// Needs you plus Finished: the agents whose arrival is news (a question to answer, or a turn just done:
-    /// the "agent done" sound). Only Needs you is counted as waiting (`needsYouAgents`).
+    /// Needs you plus Finished and Suggested: the agents whose arrival is news (a question to answer, or a turn
+    /// just done: the "agent done" sound — a Suggested row is a done turn that left an offer, never a question).
+    /// Only Needs you is counted as waiting (`needsYouAgents`).
     static func arrivalAgents(snapshot: StatusSnapshot?, settings: AgentListSettings, triage: TriageState) -> [AgentSnapshot]? {
         guard let snapshot, !snapshot.health.isDown else { return nil }
         return shownAgents(in: snapshot, settings: settings, triage: triage)
-            .filter { $0.section == .needsYou || $0.section == .finished }
+            .filter { $0.section == .needsYou || $0.section == .finished || $0.section == .suggested }
     }
 
     /// A query that filters: any words, or a `*wildcard*` / `/regex/` (`TextPattern`).

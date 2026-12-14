@@ -9,6 +9,10 @@ enum AgentSection: Int, CaseIterable, Comparable, Sendable {
     case needsYou = 0
     /// Waiting on the user for over 3 days: a collapsed group (shown while searching or opened), still answerable.
     case olderQuestions = 5
+    /// Claude Code's after-turn suggested next message, waiting in an idle pane's empty input box: an offer, not a
+    /// question (`asksTheUser` false: no needs-answer sound, corner card, badge or blocker read). The bottom of
+    /// the waiting area; never collapsed, never ages into Older questions.
+    case suggested = 7
     case working = 1
     /// Live, nothing asked, not working: the turn is done.
     case finished = 6
@@ -37,6 +41,7 @@ enum AgentSection: Int, CaseIterable, Comparable, Sendable {
         switch self {
         case .needsYou: "Needs you"
         case .olderQuestions: "Older questions"
+        case .suggested: "Suggested"
         case .working: "Working"
         case .finished: "Finished"
         case .parked: "Parked"
@@ -50,6 +55,7 @@ enum AgentSection: Int, CaseIterable, Comparable, Sendable {
         switch serverSection {
         case "needsYou": self = .needsYou
         case "olderQuestions": self = .olderQuestions
+        case "suggested": self = .suggested
         case "working": self = .working
         case "finished": self = .finished
         case "parked": self = .parked

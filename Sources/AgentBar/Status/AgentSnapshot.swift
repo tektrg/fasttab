@@ -102,14 +102,22 @@ struct AgentSnapshot: Identifiable, Equatable, Sendable {
     /// The dashboard's place for the row inside its waiting section (0 = first); nil keeps the given order.
     var waitOrder: Int? = nil
     /// A "typing" row (dashboard `answerMode: "draft"`): the unsent text in its input box, answered by Submit draft /
-    /// Replace & send (`DraftCard`). Nil for every other row.
+    /// Replace & send (`DraftCard`); a "suggested" row: Claude's suggested next message (`suggested`), answered by
+    /// Send suggestion / Edit & send. Nil for every other row.
     var screenDraft: ScreenDraft? = nil
     /// The agent's last message as the dashboard read it (needs-you `lastMessage`): the card's fallback when the
     /// transcript gives none. Nil when not sent.
     var dashboardLastMessage: String? = nil
 
     /// The row shows the Typing chip and answers with its draft: the dashboard filed it waiting on the user with one.
-    var isTypingDraft: Bool { screenDraft != nil && section.asksTheUser }
+    var isTypingDraft: Bool { screenDraft.map { !$0.suggested } == true && section.asksTheUser }
+
+    /// The row shows the Suggested chip and offers Claude's suggested next message (Send suggestion / Edit & send):
+    /// the dashboard filed it under Suggested. An offer, never a question (`asksTheUser` stays false).
+    var isSuggestion: Bool { screenDraft?.suggested == true && section == .suggested }
+
+    /// The message card opens on the row's draft (`DraftCard`): a Typing row's unsent text or a Suggested row's offer.
+    var answersWithDraftCard: Bool { isTypingDraft || isSuggestion }
 
     /// How long ago the agent itself last did something: `secondsInStatus` (hook / needs-you clock), else the
     /// screen-change clock a hook-less remote pane has. Nil = unknown (ranks oldest). Mirrors the dashboard's

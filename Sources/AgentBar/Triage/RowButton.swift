@@ -100,16 +100,25 @@ struct RowButtonSpec: Equatable, Sendable {
     /// A Message button on a "typing" row (`AgentSnapshot.isTypingDraft`): drawn as a red "Draft", always visible;
     /// it opens the message card on the unsent draft (Submit draft / Replace & send, `DraftCard`).
     var answersDraft = false
+    /// A Message button on a "suggested" row (`AgentSnapshot.isSuggestion`): "Suggestion", always visible but NOT
+    /// red (an offer, not a question); it opens the message card on Claude's suggestion (Send suggestion / Edit & send).
+    var answersSuggestion = false
 
     var isEnabled: Bool { disabledReason == nil }
 
     /// Red, and shown on the row even when it is not selected.
     var isBlockedAction: Bool { button.isBlockedAction || answersWrapUp || opensBlockedApp || answersDraft }
 
+    /// Shown on the row even when it is not selected, at its far right: every red button, and a Suggested row's
+    /// plain "Suggestion".
+    var isLeadAction: Bool { isBlockedAction || answersSuggestion }
+
     static let draftLabel = "Draft"
+    static let suggestionLabel = "Suggestion"
 
     /// The label on the row: an Answer that cannot be pressed yet says why in one word.
     var label: String {
+        if answersSuggestion { return Self.suggestionLabel }
         if answersDraft { return Self.draftLabel }
         if answersWrapUp { return RowButton.answer.title }
         if opensBlockedApp, button == .openInClaude { return "Answer in Claude" }
@@ -136,6 +145,8 @@ enum RowButtons {
         switch agent.section {
         case .needsYou, .olderQuestions, .finished:
             needsYouButtons(for: agent)
+        case .suggested:
+            suggestedButtons(for: agent)
         case .parked:
             [RowButtonSpec(button: .unpark, disabledReason: nil), RowButtonSpec(button: .peek, disabledReason: nil)]
                 + openInClaudeButton(for: agent) + messageButton(for: agent) + moreActionsButton(for: agent)
@@ -177,7 +188,7 @@ enum RowButtons {
 
     private static func sectionMenuItems(for agent: AgentSnapshot) -> [RowButtonSpec] {
         switch agent.section {
-        case .needsYou where agent.blockedOnYou == nil, .olderQuestions where agent.blockedOnYou == nil, .finished:
+        case .needsYou where agent.blockedOnYou == nil, .olderQuestions where agent.blockedOnYou == nil, .finished, .suggested:
             [spec(.done, for: agent)] + quickCommandItems(for: agent)
         case .parked:
             [spec(.done, for: agent)] + quickCommandItems(for: agent)
@@ -219,6 +230,24 @@ enum RowButtons {
         guard agent.isTypingDraft, agent.blocker == nil, agent.rowId != nil, agent.canFocus,
               agent.host.isHerdr, agent.paneId != nil else { return [] }
         return [RowButtonSpec(button: .message, disabledReason: nil, hint: "Unsent text in its input box", answersDraft: true)]
+    }
+
+    /// A "suggested" row's way to Claude's suggestion: same gates as the Typing row's Draft (the draft endpoint has
+    /// its own server-side gates; a refusal shows on the card).
+    private static func suggestionButton(for agent: AgentSnapshot) -> [RowButtonSpec] {
+        guard agent.isSuggestion, agent.blocker == nil, agent.rowId != nil, agent.canFocus,
+              agent.host.isHerdr, agent.paneId != nil else { return [] }
+        return [RowButtonSpec(button: .message, disabledReason: nil, hint: "Claude suggests a next message", answersSuggestion: true)]
+    }
+
+    /// A Suggested row (a done turn with Claude's suggested next message): its plain Suggestion leads; without one
+    /// (an older card-less read) it is a finished row with the usual Message.
+    private static func suggestedButtons(for agent: AgentSnapshot) -> [RowButtonSpec] {
+        let park = RowButtonSpec(button: .park, disabledReason: nil)
+        let peek = RowButtonSpec(button: .peek, disabledReason: nil)
+        let lead = suggestionButton(for: agent)
+        guard lead.isEmpty else { return lead + [peek, park] + moreActionsButton(for: agent) }
+        return [peek, park] + messageButton(for: agent) + moreActionsButton(for: agent)
     }
 
     /// A Claude Desktop row in Needs you because its session is `waiting` on a prompt (the dashboard's needs-you
@@ -320,27 +349,28 @@ enum RowButtons {
     /// plus any button in `keeping` — the one the keyboard is on, or one mid-press — so ←/→ + Enter
     /// never lands on something invisible. Everything else lives in the ⋯ menu (`movedIntoMenu`).
     static func stripSpecs(_ specs: [RowButtonSpec], keeping: Set<RowButton> = []) -> [RowButtonSpec] {
-        specs.filter { $0.isBlockedAction || $0.button == .moreActions || keeping.contains($0.button) }
+        specs.filter { $0.isLeadAction || $0.button == .moreActions || keeping.contains($0.button) }
     }
 
     /// What an UNSELECTED row draws: only its red buttons (a blocker's Answer / Review / Open terminal, a wrap-up's
     /// Answer, a blocked app's Open in …), so a row waiting on the user can never be missed. Keyed on the spec, not
     /// on `blockedOnYou`: a Desktop row waiting on a prompt no hook holds has no blocker but does have a red chip.
+    /// A Suggested row's plain Suggestion shows too (`isLeadAction`), drawn neutral.
     static func unselectedStrip(_ specs: [RowButtonSpec]) -> [RowButtonSpec] {
-        stripSpecs(specs).filter(\.isBlockedAction)
+        stripSpecs(specs).filter(\.isLeadAction)
     }
 
     /// Left-to-right drawing order of the strip: the red blocker button (Answer / Review / Open
     /// terminal) is always last, at the row's far right, so hover-only buttons appear to its left and
     /// it never moves when the row is hovered or selected.
     static func drawingOrder(_ specs: [RowButtonSpec]) -> [RowButtonSpec] {
-        specs.filter { !$0.isBlockedAction } + specs.filter(\.isBlockedAction)
+        specs.filter { !$0.isLeadAction } + specs.filter(\.isLeadAction)
     }
 
     /// The text buttons that used to be capsules (Peek, Park/Unpark, Open in Claude, Message…) and
     /// now open from the ⋯ menu, in their old left-to-right order.
     static func movedIntoMenu(_ specs: [RowButtonSpec]) -> [RowButtonSpec] {
-        specs.filter { !$0.isBlockedAction && $0.button != .moreActions }
+        specs.filter { !$0.isLeadAction && $0.button != .moreActions }
     }
 
     /// The buttons the keyboard can land on, in the strip's drawing order (`drawingOrder`), so ←/→

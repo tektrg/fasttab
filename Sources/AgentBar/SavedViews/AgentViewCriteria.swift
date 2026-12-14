@@ -109,6 +109,7 @@ extension AgentSection {
         switch self {
         case .needsYou: "needsYou"
         case .olderQuestions: "olderQuestions"
+        case .suggested: "suggested"
         case .working: "working"
         case .finished: "finished"
         case .parked: "parked"

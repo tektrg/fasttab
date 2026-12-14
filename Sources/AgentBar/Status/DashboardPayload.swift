@@ -184,7 +184,7 @@ struct DashboardAgent: Decodable {
     /// Which Claude account the session runs on: an `accounts.json` id, "default" (~/.claude), or null (unknown).
     let account: String?
     /// The dashboard's one needs-you rule (`needs_you_sections.py`): which section this row is in
-    /// ("needsYou" | "olderQuestions" | "working" | "parked" | "finished"). Absent from an older dashboard.
+    /// ("needsYou" | "olderQuestions" | "suggested" | "working" | "parked" | "finished"). Absent from an older dashboard.
     let section: String?
     /// Why it waits ("permission" | "question" | "turn-end-question" | "login" | "waiting"), null when it doesn't.
     let reason: String?
@@ -194,11 +194,15 @@ struct DashboardAgent: Decodable {
     let feedStale: Bool?
     /// The unsent text in the pane's input box (`classify_pane.parse_composer_draft`); null when none.
     let screenDraft: DashboardScreenDraft?
-    /// How the row is answered: "draft" for a "typing" row (its unsent draft). Absent from an older dashboard.
+    /// How the row is answered: "draft" for a "typing" row (its unsent draft) or a "suggested" row (Claude's
+    /// suggested next message). Absent from an older dashboard.
     let answerMode: String?
+    /// Claude Code's after-turn suggested next message in the pane's empty input box (`{text, turnRunning}`);
+    /// null when none. The row's answer when the dashboard files it under Suggested.
+    let screenSuggestion: DashboardScreenDraft?
 
     private enum CodingKeys: String, CodingKey {
-        case limitWall, account, section, reason, pinKey, feedStale, screenDraft, answerMode
+        case limitWall, account, section, reason, pinKey, feedStale, screenDraft, answerMode, screenSuggestion
         case paneId, label, cwd, hookState, hookSinceSec, screenActivitySec, hasHookData, residue
         case agentSession, hookReason, screenState, screenSignal, screenQuestion, rowId, actions
         case source, openUrl, tmuxTarget, messageVia, agentKind, messageRefusal, acceptsImages, hookRequest, transcriptQuestion
@@ -240,6 +244,7 @@ struct DashboardAgent: Decodable {
         feedStale = container.lenient(.feedStale)
         screenDraft = container.lenient(.screenDraft)
         answerMode = container.lenient(.answerMode)
+        screenSuggestion = container.lenient(.screenSuggestion)
     }
 }
 

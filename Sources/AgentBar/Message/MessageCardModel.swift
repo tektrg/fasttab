@@ -21,7 +21,8 @@ final class MessageCardModel: ObservableObject {
     static let sentLabelSeconds: TimeInterval = 6
 
     @Published private(set) var card: MessageCard?
-    /// A "typing" row's unsent draft (Submit draft / Replace & send), shown in place of the message box.
+    /// A "typing" row's unsent draft (Submit draft / Replace & send), or a "suggested" row's offer (Send suggestion /
+    /// Edit & send), shown in place of the message box.
     let draft: DraftCardModel
     private var draftChanges: AnyCancellable?
 
@@ -83,7 +84,7 @@ final class MessageCardModel: ObservableObject {
         }
         close()
         card = MessageCard(agent: agent, route: route, rowId: rowId)
-        if let source = statusSource, agent.isTypingDraft {
+        if let source = statusSource, agent.answersWithDraftCard {
             draft.open(agent, send: { await source.sendDraft($0) })
         }
         loadContext()
@@ -479,13 +480,13 @@ final class MessageCardModel: ObservableObject {
            agent.blockedOnYou == nil || follower.progress.mayHavePickerOpen {
             return follower.progress.line ?? Self.compactStartingLabel
         }
-        if let rowId = agent.rowId, draft.isSending(rowId: rowId) { return DraftCardModel.sendingText }
+        if let rowId = agent.rowId, let sending = draft.sendingText(rowId: rowId) { return sending }
         return inFlight.contains(agent.id) ? Self.sendingLabel : nil
     }
 
     /// A draft press came back sent: the row says so for a few seconds and the card closes.
     private func draftWasSent(agentID: String) {
-        sentLabels[agentID] = (DraftCardModel.sentText, now().addingTimeInterval(sentLabelSeconds))
+        sentLabels[agentID] = (draft.lastSentText, now().addingTimeInterval(sentLabelSeconds))
         scheduleRefresh(after: sentLabelSeconds)
         if card?.agentID == agentID { close() }
         objectWillChange.send()

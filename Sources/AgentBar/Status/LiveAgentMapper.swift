@@ -21,14 +21,15 @@ enum LiveAgentMapper {
             .map(\.element)
     }
 
-    /// The dashboard's question/blocked entries: herdr ones by pane, status-only (pane-less)
+    /// The dashboard's question/blocked/typing/suggested entries: herdr ones by pane, status-only (pane-less)
     /// ones by Claude session id.
     private struct NeedsYouIndex {
         var byPaneId: [String: DashboardNeedsYou] = [:]
         var bySessionId: [String: DashboardNeedsYou] = [:]
 
         init(_ entries: [DashboardNeedsYou]) {
-            for entry in entries where entry.kind == "question" || entry.kind == "blocked" || entry.kind == ScreenDraft.reason {
+            let kinds: Set<String> = ["question", "blocked", ScreenDraft.reason, ScreenDraft.suggestedReason]
+            for entry in entries where entry.kind.map(kinds.contains) == true {
                 if let paneId = nonEmpty(entry.paneId) {
                     if byPaneId[paneId] == nil { byPaneId[paneId] = entry }
                 } else if let sessionId = nonEmpty(entry.agentSession), bySessionId[sessionId] == nil {
@@ -72,30 +73,38 @@ enum LiveAgentMapper {
             ?? (paneId == nil ? nil : .herdr)
         guard let host, let id = host.isHerdr ? paneId.map({ sessionId ?? $0 }) : sessionId else { return nil }
         let needsYouEntry = needsYouIndex.entry(paneId: host.isHerdr ? paneId : nil, sessionId: sessionId)
+        // A "suggested" entry is an offer (Claude's suggested next message), not a question: it carries the
+        // suggestion, its order and its clock, but never a prompt, blocker or question.
+        let isSuggestion = needsYouEntry?.kind == ScreenDraft.suggestedReason
+        let promptEntry = isSuggestion ? nil : needsYouEntry
         // A needs-you entry = the dashboard says it waits on the user's answer.
-        let hasPrompt = needsYouEntry != nil
+        let hasPrompt = promptEntry != nil
         let section = Self.section(of: agent, hasNeedsYouEntry: hasPrompt)
         let pushText = board.unpushedText(rowId: agent.rowId, paneId: paneId)
         // A row in Needs you whose prompt the hook bridge holds (any host: a herdr pane scrolled away from
         // its picker included) answers through it; a herdr row without one keeps its screen path.
-        let hookRequest = needsYouEntry == nil
-            ? nil : HookRequest(needsYouEntry?.hookRequest) ?? HookRequest(agent.hookRequest)
+        let hookRequest = promptEntry == nil
+            ? nil : HookRequest(promptEntry?.hookRequest) ?? HookRequest(agent.hookRequest)
         // No hook request: the question as read from the transcript, shown but not answerable here.
-        let transcriptQuestion = host.isHerdr || needsYouEntry == nil || hookRequest != nil
-            ? nil : needsYouEntry?.transcriptQuestion ?? agent.transcriptQuestion
+        let transcriptQuestion = host.isHerdr || promptEntry == nil || hookRequest != nil
+            ? nil : promptEntry?.transcriptQuestion ?? agent.transcriptQuestion
         // The turn ended on a question (Claude Desktop wrap_up): answered by a plain inbox message.
-        let wrapUpQuestion = host.isHerdr || needsYouEntry == nil || hookRequest != nil
-            ? nil : WrapUpQuestion(needsYouEntry?.wrapUpQuestion) ?? WrapUpQuestion(agent.wrapUpQuestion)
+        let wrapUpQuestion = host.isHerdr || promptEntry == nil || hookRequest != nil
+            ? nil : WrapUpQuestion(promptEntry?.wrapUpQuestion) ?? WrapUpQuestion(agent.wrapUpQuestion)
         let askedHeader = hookRequest?.questions.first?.header ?? transcriptQuestion?.header
         let askedQuestion = hookRequest?.questions.first?.question ?? transcriptQuestion?.question ?? wrapUpQuestion?.ask
         let questionText = StatusTextCleaner.singleLine(
             agent.screenQuestion?.question ?? askedQuestion, maxLength: promptExcerptMaxLength
         )
         let screenSignal = StatusTextCleaner.singleLine(agent.screenSignal, maxLength: statusTextMaxLength)
-        // A "typing" row: the dashboard says its answer is its unsent draft (`answerMode: "draft"`).
+        // A "typing" row: the dashboard says its answer is its unsent draft (`answerMode: "draft"`); a row filed
+        // under Suggested answers the same way with Claude's suggestion (entry `draft`, else `screenSuggestion`).
         let answersWithDraft = (needsYouEntry?.answerMode ?? agent.answerMode) == ScreenDraft.answerMode
-        let screenDraft = answersWithDraft && host.isHerdr
-            ? ScreenDraft(needsYouEntry?.draft) ?? ScreenDraft(agent.screenDraft) : nil
+        let offersSuggestion = isSuggestion || section == .suggested || agent.reason == ScreenDraft.suggestedReason
+        let screenDraft: ScreenDraft? = !answersWithDraft || !host.isHerdr ? nil
+            : offersSuggestion
+            ? ScreenDraft(needsYouEntry?.draft, suggested: true) ?? ScreenDraft(agent.screenSuggestion, suggested: true)
+            : ScreenDraft(needsYouEntry?.draft, suggested: false) ?? ScreenDraft(agent.screenDraft, suggested: false)
         var snapshot = AgentSnapshot(
             id: id,
             label: agent.label ?? "",
@@ -121,12 +130,12 @@ enum LiveAgentMapper {
             // A hook request wins over the screen (Answer / Review work on it, no pane read). Without one a
             // herdr row uses its screen blocker; an Antigravity row waiting on ask_question / ask_permission
             // surfaces as a blocker so the corner tab, arrival sound, and red Open in Antigravity button fire.
-            blocker: hookRequest?.blocker ?? Self.nonHookBlocker(for: host, needsYouEntry: needsYouEntry, transcriptQuestion: transcriptQuestion),
+            blocker: hookRequest?.blocker ?? Self.nonHookBlocker(for: host, needsYouEntry: promptEntry, transcriptQuestion: transcriptQuestion),
             host: host,
             hookRequest: hookRequest,
             // A status-only session's needsYou entry = it is asking something: no message until answered —
             // unless the turn already ended on that question (wrap_up), where a message IS the answer.
-            messagesViaInbox: !host.isHerdr && agent.messageVia == "inbox" && (needsYouEntry == nil || wrapUpQuestion != nil),
+            messagesViaInbox: !host.isHerdr && agent.messageVia == "inbox" && (promptEntry == nil || wrapUpQuestion != nil),
             messagesViaPane: host.isHerdr && agent.messageVia == "pane",
             messageTool: host.isHerdr ? Self.messageTool(forAgentKind: agent.agentKind) : nil,
             messageRefusal: agent.messageRefusal,
@@ -203,6 +212,10 @@ enum LiveAgentMapper {
             return (asked.isEmpty ? nil : asked) ?? detail ?? screenSignal ?? hookReason ?? "Waiting for your answer"
         case .working:
             return screenSignal ?? hookReason ?? "Working"
+        case .suggested:
+            // The dashboard's line ("suggested: <the suggestion>"), else the last screen line.
+            return StatusTextCleaner.singleLine(needsYouEntry?.detail, maxLength: statusTextMaxLength)
+                ?? screenSignal ?? hookReason ?? "Suggested"
         case .needsYou, .olderQuestions, .finished, .parked, .ended, .sleeping:
             // Finished or idle with no prompt: the last screen line / recap.
             return screenSignal ?? hookReason ?? "Idle"

@@ -3,6 +3,9 @@ import Foundation
 /// The draft part of the message card on a "typing" row (Needs you › Typing): the unsent text in the pane's
 /// input box, in an editable box, with Submit draft (press Enter on the box's text as it is) and Replace & send
 /// (clear the box, send the edited text). Pure state; `DraftCardModel` does the sending.
+/// The same card serves a "suggested" row (Suggested: Claude's suggested next message, `ScreenDraft.suggested`)
+/// with its own words — Send suggestion (submit: Tab, Enter) and Edit & send (replace) — and the request says
+/// `suggested: true`. Every label comes from the draft, so the two can never mix.
 ///
 /// Phases: idle → sending → sent | failed(error) → (an edit) idle. One request at a time; nothing is ever
 /// sent or retried on its own — every send is one press.
@@ -23,6 +26,20 @@ struct DraftCard: Equatable, Sendable {
     static let truncatedNote = "The draft is longer than the dashboard could read."
     static let turnRunningNote = "The agent is still working — the dashboard sends once its turn ends."
 
+    // The words, per kind (typed draft / Claude's suggestion).
+    static let draftChipText = "Typing"
+    static let suggestionChipText = "Suggested"
+    static let draftHeader = "Unsent draft in the terminal's input box"
+    static let suggestionHeader = "Suggested by Claude"
+    static let submitDraftTitle = "Submit draft"
+    static let replaceDraftTitle = "Replace & send"
+    static let sendSuggestionTitle = "Send suggestion"
+    static let editSuggestionTitle = "Edit & send"
+    static let sendingDraftText = "Sending draft…"
+    static let sentDraftText = "Draft sent"
+    static let sendingSuggestionText = "Sending suggestion…"
+    static let sentSuggestionText = "Suggestion sent"
+
     let agentID: String
     let rowId: String
     /// The draft as the dashboard last sent it: echoed back byte-for-byte as `draft`.
@@ -39,6 +56,28 @@ struct DraftCard: Equatable, Sendable {
     }
 
     // MARK: - Reading
+
+    /// Claude's suggested next message, not text the owner typed.
+    var isSuggestion: Bool { draft.suggested }
+
+    var chipText: String { Self.chipText(suggested: isSuggestion) }
+    var headerText: String { isSuggestion ? Self.suggestionHeader : Self.draftHeader }
+    /// The primary button: press Enter on what the box holds (a suggestion is accepted with Tab first).
+    var submitTitle: String { isSuggestion ? Self.sendSuggestionTitle : Self.submitDraftTitle }
+    /// The secondary button: send the edited text instead.
+    var replaceTitle: String { isSuggestion ? Self.editSuggestionTitle : Self.replaceDraftTitle }
+    var submitHelp: String {
+        isSuggestion ? "Send Claude's suggestion as it is" : "Press Enter on the draft as it is in the terminal"
+    }
+    var replaceHelp: String {
+        isSuggestion ? "Send the text above in place of the suggestion (↩)" : "Clear the terminal's input box and send the text above (↩)"
+    }
+    var sendingText: String { Self.sendingText(suggested: isSuggestion) }
+    var sentText: String { Self.sentText(suggested: isSuggestion) }
+
+    static func chipText(suggested: Bool) -> String { suggested ? suggestionChipText : draftChipText }
+    static func sendingText(suggested: Bool) -> String { suggested ? sendingSuggestionText : sendingDraftText }
+    static func sentText(suggested: Bool) -> String { suggested ? sentSuggestionText : sentDraftText }
 
     var isSending: Bool {
         if case .sending = phase { return true }
@@ -78,7 +117,8 @@ struct DraftCard: Equatable, Sendable {
     func request(_ mode: Mode) -> DraftActionRequest {
         DraftActionRequest(
             rowId: rowId, actor: DashboardEndpoint.sessionActionActor, mode: mode.rawValue,
-            draft: draft.text, text: mode == .replace ? editedText : nil
+            draft: draft.text, text: mode == .replace ? editedText : nil,
+            suggested: draft.suggested ? true : nil
         )
     }
 
@@ -117,22 +157,26 @@ struct DraftCard: Equatable, Sendable {
     }
 }
 
-/// `POST /api/session/draft {rowId, actor, mode: submit|replace, draft, text?}`. `text` only for replace.
+/// `POST /api/session/draft {rowId, actor, mode: submit|replace, draft, text?, suggested?}`. `text` only for
+/// replace; `suggested: true` only for Claude's suggestion (omitted, never false, for a typed draft: its body is
+/// byte-for-byte what it was before suggestions existed).
 struct DraftActionRequest: Equatable, Sendable, Encodable {
     let rowId: String
     let actor: String
     let mode: String
-    /// The draft exactly as received: the dashboard refuses unless the input box still holds it.
+    /// The draft (or suggestion) exactly as received: the dashboard refuses unless the input box still holds it.
     let draft: String
     let text: String?
+    /// True for Claude's suggested next message (submit = Tab then Enter; replace = type over it). Nil = omitted.
+    var suggested: Bool? = nil
 }
 
 /// The dashboard's answer to a draft press.
 enum DraftActionOutcome: Equatable, Sendable {
     /// `{ok: true, state: "sent", reason}`: the next status tick drops the row.
     case sent(reason: String?)
-    /// `{ok: false, error, code}`: nothing was sent (codes: draft-changed, no-draft, working, prompt-open, login,
-    /// not-cleared, not-landed, stuck, bad-text), or the dashboard could not be reached.
+    /// `{ok: false, error, code}`: nothing was sent (codes: draft-changed, suggestion-changed, no-draft, working,
+    /// prompt-open, login, not-cleared, not-landed, stuck, bad-text), or the dashboard could not be reached.
     case refused(error: String, code: String?)
     /// No clear reply (timeout, broken connection): the draft may have been sent. Never retried.
     case uncertain(String)

@@ -17,6 +17,8 @@ enum AgentBarColors {
         static let panelBorder = IndieTokens.Border.default
         static let need = IndieTokens.Status.need
         static let needBg = IndieTokens.Status.needBg
+        static let ask = IndieTokens.Status.ask
+        static let askBg = IndieTokens.Status.askBg
         static let run = IndieTokens.Status.run
         static let warn = IndieTokens.Status.warn
         static let warnBg = IndieTokens.Status.warnBg
@@ -45,6 +47,9 @@ enum AgentBarColors {
 
     static var need: Color { Token.need.color }
     static var needBg: Color { Token.needBg.color }
+    /// An offer the user may take (a Suggested row): calm blue, never the red `need`.
+    static var ask: Color { Token.ask.color }
+    static var askBg: Color { Token.askBg.color }
     static var run: Color { Token.run.color }
     static var warn: Color { Token.warn.color }
     static var warnBg: Color { Token.warnBg.color }
@@ -94,6 +99,7 @@ extension AgentSection {
     var dotColor: Color {
         switch self {
         case .needsYou, .olderQuestions: AgentBarColors.need
+        case .suggested: AgentBarColors.ask
         case .working: AgentBarColors.run
         case .finished: AgentBarColors.ended
         case .parked: AgentBarColors.park

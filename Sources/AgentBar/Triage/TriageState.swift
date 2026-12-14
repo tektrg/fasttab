@@ -64,9 +64,10 @@ struct TriageState: Equatable, Sendable {
     func applying(to agents: [AgentSnapshot]) -> [AgentSnapshot] {
         guard !parkedIDs.isEmpty || !unparkedIDs.isEmpty else { return agents }
         return agents.map { agent in
-            let parkable = agent.section.asksTheUser || agent.section == .finished
+            let parkable = agent.section.asksTheUser || agent.section == .suggested || agent.section == .finished
             if parkable, parkedIDs.contains(agent.id) { return agent.placed(in: .parked) }
             if agent.section == .parked, unparkedIDs.contains(agent.id) {
+                if agent.waitReason == ScreenDraft.suggestedReason { return agent.placed(in: .suggested) }
                 return agent.placed(in: agent.waitReason != nil ? .needsYou : .finished)
             }
             return agent

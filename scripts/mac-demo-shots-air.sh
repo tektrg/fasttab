@@ -33,7 +33,9 @@ func area(_ w: [String: Any]) -> Double {
   let r = w[kCGWindowBounds as String] as? [String: Double] ?? [:]
   return (r["Width"] ?? 0) * (r["Height"] ?? 0)
 }
-if let best = mine.max(by: { area($0) < area($1) }), let id = best[kCGWindowNumber as String] as? Int { print(id) }
+// The command bar draws inside a full-screen overlay window (layer 25); prefer it when shown.
+let overlay = mine.first { ($0[kCGWindowLayer as String] as? Int) == 25 }
+if let best = overlay ?? mine.max(by: { area($0) < area($1) }), let id = best[kCGWindowNumber as String] as? Int { print(id) }
 SWIFT
 for s in $SCREENS; do
   # Through LaunchServices (`open -n`): a bare exec makes SwiftUI also open the Settings window.

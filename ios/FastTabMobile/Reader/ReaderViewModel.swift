@@ -56,6 +56,14 @@ public final class ReaderViewModel: ObservableObject {
     /// (a timestamp tap opens it) through `videoVisibilityChanged`.
     @Published var isVideoVisible = false
 
+    /// The page has laid out, placed its open position and painted (its `ready` message).
+    /// Until then the reader covers it with `ReaderOpeningPlaceholder`.
+    @Published private(set) var isPageShown = false
+
+    func pageDidShow() {
+        if !isPageShown { isPageShown = true }
+    }
+
     /// Set by the web view: reads the page's current selection as a serialized range, on demand
     /// (when the user taps a highlight colour), instead of the page sending it on every
     /// handle-drag tick.
@@ -181,7 +189,9 @@ public final class ReaderViewModel: ObservableObject {
     /// Called from `ReaderView.onAppear` — safe to record history side-effects here.
     public func loadInitialState() {
         LastOpenedStore.shared.recordOpened(url: url, title: title)
-        scrollProgress = progressStore.progress(for: url)
+        // Fresh and finished articles open at the top; part-read ones resume (`ReaderOpenPosition`).
+        // The stored value is left as is until the reader actually scrolls.
+        scrollProgress = ReaderOpenPosition.start(savedProgress: progressStore.progress(for: url))
         lastPersistedProgress = scrollProgress
         refreshRing()
         readSession = ReadSession(startProgress: scrollProgress)

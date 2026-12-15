@@ -918,6 +918,10 @@ window.addEventListener('visibilitychange', function() {
   }
 });
 window.addEventListener('resize', reportContentFitsViewport);
+// The first real viewport after an open with no size: place the saved position now.
+window.addEventListener('resize', function() {
+  if (!userHasScrolled && !article.focusHighlightID) restoreScroll();
+});
 if (window.ResizeObserver) {
   // Images loading and font-size changes move the content height.
   new ResizeObserver(reportContentFitsViewport).observe(document.documentElement);
@@ -926,6 +930,10 @@ if (window.ResizeObserver) {
 // Restore initial scroll position
 function restoreScroll() {
   var progress = article.initialProgress || 0;
+  // Not laid out yet (zero-size web view at the start of the open animation): the offset
+  // would be computed against a 0-high viewport and clamp to the end once it grows.
+  // `resize` restores again once there is a real viewport.
+  if (window.innerHeight < 100) { latestProgress = progress; return; }
   if (progress > 0.005) {
     var docHeight = document.documentElement.scrollHeight - window.innerHeight;
     if (docHeight > 0) {
@@ -1264,9 +1272,13 @@ window.addEventListener('DOMContentLoaded', function() {
   }
   setTimeout(reportContentFitsViewport, 50);
   setTimeout(reportTranscriptVisible, 100);
-  try {
-    window.webkit.messageHandlers.ready.postMessage({});
-  } catch(e) {}
+  // After the position is placed (50 ms above) and painted: Swift fades its native
+  // placeholder out only then, so the article never shows at the top first, or blank.
+  setTimeout(function() {
+    requestAnimationFrame(function() {
+      try { window.webkit.messageHandlers.ready.postMessage({}); } catch(e) {}
+    });
+  }, 60);
 });
 
 // Re-adjust scroll after images finish loading if user hasn't started manual scroll.

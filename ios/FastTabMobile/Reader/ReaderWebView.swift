@@ -757,6 +757,7 @@ public final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDe
             case .summaryTap:
                 self.onSummaryTap?()
             case .ready:
+                self.viewModel.pageDidShow()
                 #if DEBUG
                 ReaderScrollSoak.startIfEnabled(self.webView)
                 #endif

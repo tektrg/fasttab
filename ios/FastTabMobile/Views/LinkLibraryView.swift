@@ -132,6 +132,8 @@ struct LinkLibraryView: View {
                 badgeTint: item.source.tintColor,
                 badgeIcon: item.source.iconName
             )
+            // The reader zooms out of this row (no source = a zoom from the screen centre).
+            .readerZoomSource(url: item.url, cornerRadius: 0)
         }
         .buttonStyle(.plain)
         .contextMenu {

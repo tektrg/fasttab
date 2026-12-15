@@ -4,8 +4,9 @@ import Foundation
 ///
 /// A read counts when, within one session, progress reaches the finish line (99%,
 /// `LinkShelves.finishedThreshold`) having **started** that session below `startsBelow`.
-/// A finished article reopens parked at the end (a revisit, not counted); going back to the
-/// top (below `restartsBelow`) starts the reread there. So reopening at the end or scrolling
+/// A session that starts at or past `startsBelow` (a reader that parks at the end, e.g. the
+/// Mac) is a revisit, not counted; going back to the top (below `restartsBelow`) starts the
+/// reread there. The phone opens finished articles at the top (`ReaderOpenPosition`). So reopening at the end or scrolling
 /// around near it adds nothing, rereading from the top adds one, and a session counts at
 /// most once.
 public struct ReadSession: Equatable, Sendable {
@@ -50,5 +51,20 @@ public enum ReadProgressText {
         }
         guard clamped > 0.01 else { return countText }
         return "\(finished ? 100 : Int(clamped * 100))% · \(countText)"
+    }
+}
+
+/// Where the reader opens an article, from its saved progress (owner 2026-12-15).
+/// Part-read: resume there. Unstarted or finished: the top, so a fresh read never opens on
+/// the last screen of the article (a finished article reopened is a reread).
+public enum ReaderOpenPosition {
+    /// Below this the article counts as unstarted (the page itself ignores smaller restores).
+    public static let resumesFrom = 0.005
+
+    /// The progress (0…1) to open at.
+    public static func start(savedProgress: Double) -> Double {
+        guard savedProgress.isFinite, savedProgress >= resumesFrom,
+              !LinkShelves.isFinished(progress: savedProgress) else { return 0 }
+        return savedProgress
     }
 }

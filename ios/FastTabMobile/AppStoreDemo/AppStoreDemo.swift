@@ -270,9 +270,12 @@ enum AppStoreDemo {
 
         // Last Opened + the resume chip on the Read tab: part-read articles. The featured one
         // stays at 0 so the `reader` screen opens at its title.
-        for article in articles where article.progress > 0 {
+        // Every article's progress is reset to its seed, so a take after a rehearsal (read to the
+        // end) still opens each card at the seeded position.
+        for article in articles {
             guard let url = URL(string: article.url) else { continue }
             ReaderReadingProgress.shared.set(progress: article.progress, for: url)
+            guard article.progress > 0 else { continue }
             LastOpenedStore.shared.recordOpened(url: url, title: article.title)
             LastOpenedStore.shared.updateProgress(url: url, progress: article.progress)
         }

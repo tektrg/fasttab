@@ -626,6 +626,18 @@ final class ReaderTests: XCTestCase {
         XCTAssertEqual(vm.scrollProgress, 0.72, accuracy: 0.001)
     }
 
+    /// A finished article opens at the top (not on its last screen), and just opening it
+    /// leaves the saved "finished" progress alone.
+    func testViewModelFinishedArticleOpensAtTopWithoutRewritingProgress() {
+        let url = URL(string: "https://example.com/finished-open-test")!
+        ReaderReadingProgress.shared.set(progress: 1, for: url)
+        let vm = ReaderViewModel(url: url, title: "Finished", statsRecorder: .isolatedForTests())
+        vm.loadInitialState()
+        XCTAssertEqual(vm.scrollProgress, 0)
+        vm.flushPendingProgress()
+        XCTAssertEqual(ReaderReadingProgress.shared.progress(for: url), 1)
+    }
+
     func testViewModelUpdateScrollProgressImmediateAtTheEndFlushesToStores() {
         let url = URL(string: "https://example.com/immediate-flush")!
         let vm = ReaderViewModel(url: url, title: "Immediate Flush Test", statsRecorder: .isolatedForTests())

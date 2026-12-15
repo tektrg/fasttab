@@ -13,12 +13,19 @@ import IndieMotion
 // onboarding: no card on screen) is a plain full-screen cover.
 //
 // While a reader is shown, a second open (fast double tap) is ignored.
+//
+// One URL on screen twice (the Read tab shows an article under Last Opened, Recent Added and
+// Your List at once) must not share a zoom id: with two sources the system picked neither and
+// the reader appeared as a blank full-size cover. A screen with overlapping sections gives
+// each one `.readerZoomScope("…")` and opens with that scope (`ReaderNavigationItem.zoomScope`).
 
 enum ReaderZoom {
     /// The zoom source id of the card for `url` (or one highlight in it). A card that is
     /// gone (deleted, scrolled away) leaves the system's plain fallback, never a crash.
-    static func id(for url: URL, highlightID: String? = nil) -> String {
-        highlightID.map { "\(url.absoluteString)#highlight-\($0)" } ?? url.absoluteString
+    /// `scope`: the section the card sits in, when the same URL can be on screen twice.
+    static func id(for url: URL, highlightID: String? = nil, scope: String? = nil) -> String {
+        let card = highlightID.map { "\(url.absoluteString)#highlight-\($0)" } ?? url.absoluteString
+        return scope.map { "\($0)|\(card)" } ?? card
     }
 }
 
@@ -42,8 +49,14 @@ extension View {
 
     /// For other full-screen covers of an article (the in-app browser): zoom out of the
     /// same card as the reader would.
-    func readerZoomDestination(url: URL) -> some View {
-        modifier(ReaderZoomDestinationModifier(url: url))
+    func readerZoomDestination(url: URL, scope: String? = nil) -> some View {
+        modifier(ReaderZoomDestinationModifier(url: url, scope: scope))
+    }
+
+    /// Names the section the cards below sit in, so the same URL in two sections gets two zoom
+    /// ids. Open with the same scope (`ReaderNavigationItem(…, zoomScope:)`).
+    func readerZoomScope(_ scope: String?) -> some View {
+        environment(\.readerZoomScope, scope)
     }
 }
 
@@ -52,10 +65,11 @@ private struct ReaderZoomSourceModifier: ViewModifier {
     let highlightID: String?
     let cornerRadius: CGFloat?
     @Environment(\.readerZoomNamespace) private var namespace
+    @Environment(\.readerZoomScope) private var scope
 
     func body(content: Content) -> some View {
         if let namespace, let url {
-            content.indieZoomSource(id: ReaderZoom.id(for: url, highlightID: highlightID), in: namespace,
+            content.indieZoomSource(id: ReaderZoom.id(for: url, highlightID: highlightID, scope: scope), in: namespace,
                                     cornerRadius: cornerRadius ?? IndieZoom.sourceCornerRadius)
         } else {
             content
@@ -65,11 +79,12 @@ private struct ReaderZoomSourceModifier: ViewModifier {
 
 private struct ReaderZoomDestinationModifier: ViewModifier {
     let url: URL
+    let scope: String?
     @Environment(\.readerZoomNamespace) private var namespace
 
     func body(content: Content) -> some View {
         if let namespace {
-            content.indieZoomDestination(id: ReaderZoom.id(for: url), in: namespace)
+            content.indieZoomDestination(id: ReaderZoom.id(for: url, scope: scope), in: namespace)
         } else {
             content
         }
@@ -80,11 +95,21 @@ private struct ReaderZoomNamespaceKey: EnvironmentKey {
     static let defaultValue: Namespace.ID? = nil
 }
 
+private struct ReaderZoomScopeKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
 extension EnvironmentValues {
     /// The zoom namespace of the `.readerPresentation` this screen opens articles with.
     var readerZoomNamespace: Namespace.ID? {
         get { self[ReaderZoomNamespaceKey.self] }
         set { self[ReaderZoomNamespaceKey.self] = newValue }
+    }
+
+    /// The section the cards sit in (`.readerZoomScope`); nil on screens without overlap.
+    var readerZoomScope: String? {
+        get { self[ReaderZoomScopeKey.self] }
+        set { self[ReaderZoomScopeKey.self] = newValue }
     }
 }
 
@@ -105,7 +130,8 @@ private struct ReaderPresentationModifier<Reader: View>: ViewModifier {
                     reader(shown)
                         .environment(\.readerZoomNamespace, nil)
                         .indieZoomDestination(
-                            id: ReaderZoom.id(for: shown.url, highlightID: shown.focusHighlightID),
+                            id: ReaderZoom.id(for: shown.url, highlightID: shown.focusHighlightID,
+                                              scope: shown.zoomScope),
                             in: namespace
                         )
                 } else {

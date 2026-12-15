@@ -12,11 +12,14 @@ public struct ReaderNavigationItem: Identifiable, Hashable {
     /// When set, the reader scrolls to and briefly flashes this highlight instead of
     /// restoring the last scroll position.
     public let focusHighlightID: String?
+    /// The `.readerZoomScope` of the section the card was tapped in (nil: no scope there).
+    public let zoomScope: String?
 
-    public init(url: URL, title: String, focusHighlightID: String? = nil) {
+    public init(url: URL, title: String, focusHighlightID: String? = nil, zoomScope: String? = nil) {
         self.url = url
         self.title = title
         self.focusHighlightID = focusHighlightID
+        self.zoomScope = zoomScope
     }
 }
 
@@ -104,10 +107,26 @@ public struct ReaderView: View {
 
                 switch viewModel.loadState {
                 case .idle, .extracting:
-                    extractingView
+                    openingPlaceholder(caption: isLongExtraction ? "Rendering article…" : "Extracting article…")
+                        .task {
+                            try? await Task.sleep(nanoseconds: 1_000_000_000)
+                            isLongExtraction = true
+                        }
 
                 case .loaded(let article):
                     readerContent(article: article)
+                        .overlay {
+                            if !viewModel.isPageShown {
+                                openingPlaceholder(caption: nil, article: article)
+                                    .transition(.opacity)
+                            }
+                        }
+                        .animation(.easeOut(duration: 0.15), value: viewModel.isPageShown)
+                        .task {
+                            // A page that never reports (killed web process) is not hidden forever.
+                            try? await Task.sleep(for: .seconds(1.5))
+                            viewModel.pageDidShow()
+                        }
 
                 case .failed:
                     if let failure = viewModel.transcriptFailure {
@@ -272,18 +291,18 @@ public struct ReaderView: View {
 
     // MARK: - Loading Skeleton
 
-    private var extractingView: some View {
-        VStack(spacing: DS.Space.xl) {
-            ProgressView()
-            Text(isLongExtraction ? "Rendering article…" : "Extracting article…")
-                .font(.subheadline)
-                .foregroundStyle(DS.Style.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task {
-            try? await Task.sleep(nanoseconds: 1_000_000_000)
-            isLongExtraction = true
-        }
+    /// The article's title and site on the reader background, from frame 1 of the open
+    /// (`ReaderOpeningPlaceholder`), until the page is shown.
+    private func openingPlaceholder(caption: String?, article: ReaderArticle? = nil) -> some View {
+        let site = article.map { $0.siteName.isEmpty ? nil : $0.siteName } ?? nil
+        let title = article.map { $0.title.isEmpty ? nil : $0.title } ?? nil
+        return ReaderOpeningPlaceholder(
+            title: title ?? viewModel.title,
+            site: site ?? viewModel.url.host()?.replacingOccurrences(of: "www.", with: "") ?? "",
+            theme: ReaderResolvedTheme.resolve(backgroundHex: viewModel.readerSettings.effectiveBackgroundHex(
+                systemIsDark: colorScheme == .dark)),
+            caption: caption
+        )
     }
 
     // MARK: - Reader Content

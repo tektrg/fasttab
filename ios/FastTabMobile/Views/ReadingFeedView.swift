@@ -251,8 +251,11 @@ public struct ReadingFeedView: View {
     /// One-row horizontal carousel of vertical cards. Each card is 5/9 of the visible
     /// width, so about 1.8 cards show and the peeking second card invites a swipe.
     /// Snaps card by card.
+    /// `scope`: the section's zoom scope (`.readerZoomScope`). One article can sit in several
+    /// carousels at once, and each card needs its own zoom id; open with the same scope.
     private func carousel<Items: RandomAccessCollection, Card: View>(
         _ items: Items,
+        scope: String,
         @ViewBuilder card: @escaping (Items.Element) -> Card
     ) -> some View where Items.Element: Identifiable {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -267,6 +270,7 @@ public struct ReadingFeedView: View {
             .padding(.top, DS.Space.sm)
             .padding(.bottom, DS.Space.lg)
         }
+        .readerZoomScope(scope)
         .contentMargins(.horizontal, DS.Space.gutter, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
     }
@@ -287,7 +291,7 @@ public struct ReadingFeedView: View {
                     .padding(.horizontal, DS.Space.gutter)
                     .padding(.top, DS.Space.xs)
             } else {
-                carousel(displayRecentItems) { item in
+                carousel(displayRecentItems, scope: ZoomScope.recentAdded) { item in
                     let (delTitle, delIcon) = recentDeleteInfo(for: item)
                     ReadingFeedCardView(
                         title: item.title,
@@ -300,7 +304,7 @@ public struct ReadingFeedView: View {
                         deleteTitle: delTitle,
                         deleteIcon: delIcon,
                         onSelect: {
-                            openArticle(url: item.url, title: item.title)
+                            openArticle(url: item.url, title: item.title, zoomScope: ZoomScope.recentAdded)
                         },
                         onOpenOnMac: macAction {
                             openOnMac(url: item.url, title: item.title)
@@ -377,7 +381,7 @@ public struct ReadingFeedView: View {
                 .padding(.horizontal, DS.Space.gutter)
                 .padding(.top, DS.Space.xs)
             } else {
-                carousel(savedLinkItems) { link in
+                carousel(savedLinkItems, scope: ZoomScope.list) { link in
                     if let url = URL(string: link.url) {
                         let title = link.title ?? url.host() ?? link.url
                         ReadingFeedCardView(
@@ -388,7 +392,7 @@ public struct ReadingFeedView: View {
                             badgeTint: DS.Tint.recent,
                             badgeIcon: "bookmark",
                             readingProgress: max(link.progress, readingProgress.progress(for: url)),
-                            onSelect: { openArticle(url: url, title: title) },
+                            onSelect: { openArticle(url: url, title: title, zoomScope: ZoomScope.list) },
                             onDelete: {
                                 withAnimation { savedStore.remove(id: link.id) }
                                 presentToast("Moved to Trash")
@@ -434,7 +438,7 @@ public struct ReadingFeedView: View {
                 TipView(emergingLanesTip)
                     .fastTabTipStyle()
                     .padding(.horizontal, DS.Space.gutter)
-                carousel(emergingProvider.items) { item in
+                carousel(emergingProvider.items, scope: ZoomScope.emerging) { item in
                     let (delTitle, delIcon) = emergingDeleteInfo(for: item)
                     ReadingFeedCardView(
                         title: item.title,
@@ -448,7 +452,7 @@ public struct ReadingFeedView: View {
                         deleteIcon: delIcon,
                         onSelect: {
                             emergingLanesTip.invalidate(reason: .actionPerformed)
-                            openArticle(url: item.url, title: item.title)
+                            openArticle(url: item.url, title: item.title, zoomScope: ZoomScope.emerging)
                         },
                         onOpenOnMac: macAction {
                             openOnMac(url: item.url, title: item.title)
@@ -498,7 +502,7 @@ public struct ReadingFeedView: View {
                 .padding(.horizontal, DS.Space.gutter)
                 .padding(.top, DS.Space.xs)
             } else {
-                carousel(lastOpenedStore.items.prefix(16)) { item in
+                carousel(lastOpenedStore.items.prefix(16), scope: ZoomScope.lastOpened) { item in
                     if let url = item.parsedURL {
                         let (delTitle, delIcon) = lastOpenedDeleteInfo(for: url)
                         ReadingFeedCardView(
@@ -512,7 +516,7 @@ public struct ReadingFeedView: View {
                             deleteTitle: delTitle,
                             deleteIcon: delIcon,
                             onSelect: {
-                                openArticle(url: url, title: item.title)
+                                openArticle(url: url, title: item.title, zoomScope: ZoomScope.lastOpened)
                             },
                             onOpenOnMac: macAction {
                                 openOnMac(url: url, title: item.title)
@@ -561,7 +565,7 @@ public struct ReadingFeedView: View {
                 .padding(.horizontal, DS.Space.gutter)
                 .padding(.top, DS.Space.xs)
             } else {
-                carousel(recent) { highlight in
+                carousel(recent, scope: ZoomScope.highlights) { highlight in
                     HighlightSnippetRow(
                         highlight: highlight,
                         articleTitle: ReaderHighlightTitleResolver.resolve(for: highlight),
@@ -754,15 +758,25 @@ public struct ReadingFeedView: View {
 
     // MARK: - Actions
 
-    private func openArticle(url: URL, title: String, focusHighlightID: String? = nil) {
+    /// The Read tab's carousels, as zoom scopes (one article can be in several at once).
+    private enum ZoomScope {
+        static let recentAdded = "recent-added"
+        static let list = "list"
+        static let emerging = "emerging"
+        static let lastOpened = "last-opened"
+        static let highlights = "highlights"
+    }
+
+    private func openArticle(url: URL, title: String, focusHighlightID: String? = nil, zoomScope: String? = nil) {
         lastOpenedStore.recordOpened(url: url, title: title)
-        readerItem = ReaderNavigationItem(url: url, title: title, focusHighlightID: focusHighlightID)
+        readerItem = ReaderNavigationItem(url: url, title: title, focusHighlightID: focusHighlightID,
+                                          zoomScope: zoomScope)
     }
 
     private func openHighlight(_ highlight: ReaderHighlight) {
         guard let url = highlight.articleURL else { return }
         let title = ReaderHighlightTitleResolver.resolve(for: highlight)
-        openArticle(url: url, title: title, focusHighlightID: highlight.id)
+        openArticle(url: url, title: title, focusHighlightID: highlight.id, zoomScope: ZoomScope.highlights)
     }
 
     /// The action, or `nil` (menu item hidden) on a reader-only phone.

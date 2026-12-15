@@ -19,6 +19,11 @@ public struct TabListView: View {
     @State private var searchResults = SearchResults()
     @State private var sortMode: TabSortMode = .recent
     @State private var selectedBrowserURL: URL?
+    /// Search shows a URL under Tabs, Bookmarks and History at once: each section is its own
+    /// zoom scope, and the browser/reader zooms out of the row actually tapped.
+    @State private var browserZoomScope: String?
+    private static let bookmarksZoomScope = "search-bookmarks"
+    private static let historyZoomScope = "search-history"
     @State private var readerItem: ReaderNavigationItem?
     /// Tabs the user asked to close, each tied to the command that carries the
     /// request. View-local because the association is view-local; every *outcome*
@@ -267,7 +272,7 @@ public struct TabListView: View {
         }
         .fullScreenCover(item: $selectedBrowserURL) { url in
             InAppBrowserView(url: url)
-                .readerZoomDestination(url: url)
+                .readerZoomDestination(url: url, scope: browserZoomScope)
                 .ignoresSafeArea()
         }
         .readerPresentation(item: $readerItem) { item in
@@ -451,16 +456,19 @@ public struct TabListView: View {
                                 Spacer()
                             }
                             .readerZoomSource(url: URL(string: entry.item.url))
+                            .readerZoomScope(Self.bookmarksZoomScope)
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 if let url = URL(string: entry.item.url) {
+                                    browserZoomScope = Self.bookmarksZoomScope
                                     selectedBrowserURL = url
                                 }
                             }
                             .contextMenu {
                                 if let url = URL(string: entry.item.url) {
                                     Button {
-                                        readerItem = ReaderNavigationItem(url: url, title: entry.item.title)
+                                        readerItem = ReaderNavigationItem(url: url, title: entry.item.title,
+                                                                          zoomScope: Self.bookmarksZoomScope)
                                     } label: {
                                         Label("Open in Reader", systemImage: "doc.plaintext")
                                     }
@@ -519,16 +527,19 @@ public struct TabListView: View {
                                 Spacer()
                             }
                             .readerZoomSource(url: URL(string: item.entry.url))
+                            .readerZoomScope(Self.historyZoomScope)
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 if let url = URL(string: item.entry.url) {
+                                    browserZoomScope = Self.historyZoomScope
                                     selectedBrowserURL = url
                                 }
                             }
                             .contextMenu {
                                 if let url = URL(string: item.entry.url) {
                                     Button {
-                                        readerItem = ReaderNavigationItem(url: url, title: item.entry.title)
+                                        readerItem = ReaderNavigationItem(url: url, title: item.entry.title,
+                                                                          zoomScope: Self.historyZoomScope)
                                     } label: {
                                         Label("Open in Reader", systemImage: "doc.plaintext")
                                     }
@@ -620,6 +631,7 @@ public struct TabListView: View {
         .contentShape(Rectangle())
         .onTapGesture {
             if let url = URL(string: tab.url) {
+                browserZoomScope = nil
                 selectedBrowserURL = url
             }
         }

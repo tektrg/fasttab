@@ -80,7 +80,7 @@ describe("Inbox", () => {
   });
 
   test("initials", () => {
-    expect(initialsOf("chief-side")).toBe("CA");
+    expect(initialsOf("chief-side")).toBe("CS");
     expect(initialsOf("fasttab")).toBe("FA");
     expect(initialsOf("")).toBe("?");
   });

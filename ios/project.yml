@@ -54,16 +54,11 @@ targets:
       - target: FastTabWidgets
         embed: true
         codeSign: true
-      # Focus reading (Shared/Focus/): Screen Time monitor, shield look, shield buttons.
-      - target: FocusMonitor
-        embed: true
-        codeSign: true
-      - target: FocusShieldConfig
-        embed: true
-        codeSign: true
-      - target: FocusShieldAction
-        embed: true
-        codeSign: true
+      # Focus reading (Shared/Focus/) is LEFT OUT of 1.0.0 (owner 2026-12-16): Apple has not
+      # granted Family Controls (Distribution), so an App Store export fails. To bring it back once
+      # approved for the app id + 3 extension ids: re-add the three embeds below, the
+      # family-controls entitlement on this target, and set FocusCoordinator.isAvailable = true.
+      #   - target: FocusMonitor / FocusShieldConfig / FocusShieldAction (embed: true, codeSign: true)
       - sdk: FamilyControls.framework
       - sdk: ManagedSettings.framework
       - sdk: DeviceActivity.framework
@@ -202,9 +197,7 @@ targets:
         # app id in the Apple Developer portal.
         com.apple.developer.applesignin:
           - Default
-        # Focus reading (Screen Time). Development works as is; TestFlight/App Store need Apple's
-        # Family Controls (Distribution) approval for the app id and the three Focus extension ids.
-        com.apple.developer.family-controls: true
+        # com.apple.developer.family-controls: left out with Focus reading (see dependencies).
 
   FastTabShare:
     type: app-extension

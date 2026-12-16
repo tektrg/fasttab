@@ -11,6 +11,11 @@ import IndiePowerUps
 final class FocusCoordinator: ObservableObject {
     static let shared = FocusCoordinator()
 
+    /// Focus reading is left out of 1.0.0 (owner 2026-12-16): no Family Controls (Distribution)
+    /// approval yet, so the app ships without the entitlement or the three Focus extensions.
+    /// false = no More row, and the coordinator never touches Screen Time. See ios/project.yml.
+    nonisolated static let isAvailable = false
+
     /// Where the paid check plugs in (every power-up is ungated until payments land).
     static var gate = PowerUpGate.allEnabled
 
@@ -60,6 +65,7 @@ final class FocusCoordinator: ObservableObject {
     /// At launch. Focus off: nothing at all, except one clean-up if a previous on-state may have left
     /// a shield or schedule behind. Focus on: follow reading writes and seed today's words.
     func start() {
+        guard Self.isAvailable else { return }
         store.powerUpEnabled = isPowerUpEnabled
         guard isActive else {
             clearLeftoversIfNeeded()
@@ -70,7 +76,7 @@ final class FocusCoordinator: ObservableObject {
 
     /// On foreground (new day, revoked permission). Does nothing while Focus is off.
     func refresh() {
-        guard isActive else { return }
+        guard Self.isAvailable, isActive else { return }
         activate()
         if tally.needsSeed(FocusDay(Date(), calendar: .current)) { seed() } else { apply() }
     }
@@ -155,6 +161,7 @@ final class FocusCoordinator: ObservableObject {
     /// Re-evaluates off the main thread and shields/clears only if that changed; the newest call's
     /// result is published. Nothing while Focus is off. A lock timeout keeps the last state (logged).
     func apply() {
+        guard Self.isAvailable else { return }
         store.powerUpEnabled = isPowerUpEnabled
         guard isActive else { return }
         auth = FocusShield.auth
@@ -257,6 +264,7 @@ final class FocusCoordinator: ObservableObject {
     private var heartbeat: Timer?
 
     private func updatePresence(_ change: (inout ReaderPresence) -> Void) {
+        guard Self.isAvailable else { return }
         change(&presence)
         guard store.readerOpen != presence.isReading else { return }
         store.readerOpen = presence.isReading

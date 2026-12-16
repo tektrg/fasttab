@@ -77,6 +77,7 @@ public struct MoreView: View {
             }
             .dsListRow()
 
+            if FocusCoordinator.isAvailable {
             Section {
                 NavigationLink {
                     FocusSettingsView()
@@ -90,6 +91,7 @@ public struct MoreView: View {
                 }
             }
             .dsListRow()
+            }
 
             Section(footer: Text(appMode.isStandalone
                 ? "Reader only: save links from the share sheet and read them here."

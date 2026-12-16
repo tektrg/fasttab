@@ -22,6 +22,10 @@ struct BookmarkNodeRow: View {
     let onDeleteFolder: (BookmarkTreeNode) -> Void
     let onMoveFolder: (BookmarkTreeNode) -> Void
     let onNewSubfolder: (BookmarkTreeNode) -> Void
+    /// Drag payload for a bookmark that can be dropped onto a folder (nil = not
+    /// draggable). Attached inside the context menu, so iOS lifts the drag as
+    /// soon as the finger moves while the menu preview is up.
+    var dragItem: (() -> NSItemProvider)? = nil
 
     /// Every bookmark leaf in this node's subtree — the rows a folder
     /// delete/move actually sends a command for, since the tree has no
@@ -136,6 +140,10 @@ struct BookmarkNodeRow: View {
                 onSelectBookmark(url)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(node.isFolder ? "bookmark-folder-\(node.title)" : "bookmark-row-\(node.title)")
+        .accessibilityValue(node.isFolder ? "\(node.totalCount)" : "")
+        .modifier(OptionalDrag(item: dragItem))
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // One shared Delete shape for folders and bookmarks, so the two
             // look identical. The folder variant still asks for confirmation
@@ -260,6 +268,20 @@ struct BookmarkNodeRow: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// `.onDrag` only when a payload exists; applied before `.contextMenu` so the
+/// system's menu-then-lift interplay starts the drag.
+private struct OptionalDrag: ViewModifier {
+    let item: (() -> NSItemProvider)?
+
+    func body(content: Content) -> some View {
+        if let item {
+            content.onDrag(item)
+        } else {
+            content
         }
     }
 }

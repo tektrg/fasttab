@@ -264,11 +264,12 @@ public struct BookmarkTreeView: View {
                                 let devID = leafSource?.deviceID ?? device?.id ?? localCache.state.connectedMac?.id ?? ""
                                 let profKey = leafSource.map { "\($0.browserName)|\($0.profileName)" }
                                 newFolderContext = TreeNewFolderContext(profileKey: profKey, parentPath: path, deviceID: devID)
-                            }
+                            },
+                            dragItem: BookmarkDropPlanner.canDrag(row.node) ? {
+                                draggedNode = row.node
+                                return NSItemProvider(object: row.node.id as NSString)
+                            } : nil
                         )
-                        .modifier(BookmarkDragSource(node: row.node, isEnabled: BookmarkDropPlanner.canDrag(row.node)) {
-                            draggedNode = row.node
-                        })
                         .modifier(BookmarkDropTarget(isEnabled: row.node.isFolder, onTargetChange: { targeted in
                             dropTargeted(row.node, targeted)
                         }, onDrop: { ids in
@@ -695,25 +696,6 @@ public struct BookmarkTreeView: View {
         }
         let deviceName = localCache.state.devices.first { $0.id == deviceID }?.name ?? "your Mac"
         return "\(verb) queued for \(deviceName)"
-    }
-}
-
-/// Long-press-drag source for a writable bookmark row. Payload is the row's
-/// tree id; `onStart` records the row so drop targets can judge the drop live.
-private struct BookmarkDragSource: ViewModifier {
-    let node: BookmarkTreeNode
-    let isEnabled: Bool
-    let onStart: () -> Void
-
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content.onDrag {
-                onStart()
-                return NSItemProvider(object: node.id as NSString)
-            }
-        } else {
-            content
-        }
     }
 }
 

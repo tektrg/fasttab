@@ -417,6 +417,20 @@ targets:
       GENERATE_INFOPLIST_FILE: YES
       SWIFT_VERSION: "5.9"
 
+  FastTabMobileUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: FastTabMobileUITests
+    dependencies:
+      - target: FastTabMobile
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: app.theindie.FastTabMobileUITests
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "5.9"
+      TEST_TARGET_NAME: FastTabMobile
+
 schemes:
   FastTabMobile:
     build:
@@ -428,9 +442,11 @@ schemes:
         FocusShieldConfig: all
         FocusShieldAction: all
         FastTabMobileTests: [test]
+        FastTabMobileUITests: [test]
     # Local test purchases in the simulator (Natural Voice monthly/yearly, 7-day trial).
     run:
       storeKitConfiguration: Config/FastTab.storekit
     test:
       targets:
         - FastTabMobileTests
+        - FastTabMobileUITests

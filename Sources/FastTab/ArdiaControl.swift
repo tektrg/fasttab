@@ -48,8 +48,17 @@ struct ArdiaControl: Sendable {
         case .ambiguous:
             return .refused("Ambiguous tab URL: multiple tabs open with identical URL")
         case .tab(let id):
-            return run(["tabs", "close", id]) != nil ? .closed : .refused("Ardia did not close the tab")
+            guard run(["tabs", "close", id]) != nil else { return .refused("Ardia did not close the tab") }
+            // Ardia keeps a pinned tab in its list and only unloads it.
+            let isPinned = layout.copies.contains { $0.id == id && $0.isPinned }
+            return isPinned ? .refused("Pinned in Ardia: put to sleep, not closed") : .closed
         }
+    }
+
+    /// The AppleScript fallback finds nothing on an Ardia it can't read, which is not proof that
+    /// the tab is gone.
+    static func trusted(appleScriptClose result: TabCloseResult) -> TabCloseResult {
+        result == .notFound ? .refused("Ardia could not be reached") : result
     }
 }
 
@@ -67,6 +76,10 @@ struct ArdiaTabLayout: Equatable, Sendable {
         let window: Int
         let index: Int
         let isActive: Bool
+        let isPinned: Bool
+        /// The same in every window's copy of this tab. Pins go by position: each copy of one can be on
+        /// a different page.
+        let mirrorKey: String
         var windowTitle: String
     }
 
@@ -85,13 +98,17 @@ struct ArdiaTabLayout: Equatable, Sendable {
             var windowSpaces: [(profile: String, shown: Bool, tabs: [Tab])] = []
             for space in window.spaces {
                 var found: [Tab] = []
-                for item in (space.topApps + space.pinned + space.tabs).flatMap(\.leaves) {
+                let topApps = space.topApps.flatMap(\.leaves), pinned = space.pinned.flatMap(\.leaves)
+                let pins = topApps.indices.map { "top \($0)" } + pinned.indices.map { "pin \($0)" }
+                for (position, item) in (topApps + pinned + space.tabs.flatMap(\.leaves)).enumerated() {
                     index += 1
                     guard let id = item.id, let url = item.url, !url.isEmpty else { continue }
                     found.append(Tab(
                         id: id, url: url, title: item.title ?? "", profileName: space.profileName,
                         window: offset + 1, index: index,
-                        isActive: space.shown && id == space.activeTab, windowTitle: ""))
+                        isActive: space.shown && id == space.activeTab,
+                        isPinned: position < pins.count,
+                        mirrorKey: position < pins.count ? pins[position] : url, windowTitle: ""))
                 }
                 windowSpaces.append((space.profile, space.shown, found))
             }
@@ -109,10 +126,10 @@ struct ArdiaTabLayout: Equatable, Sendable {
         for space in spaces.filter(\.shown) + spaces.filter({ !$0.shown }) {
             var seenHere: [String: Int] = [:]
             for tab in space.tabs {
-                seenHere[tab.url, default: 0] += 1
+                seenHere[tab.mirrorKey, default: 0] += 1
                 // A second window showing the same profile still has its own active tab, but that
                 // tab is already listed once.
-                if seenHere[tab.url]! > counts[space.profile]?[tab.url] ?? 0 { merged.append(tab) }
+                if seenHere[tab.mirrorKey]! > counts[space.profile]?[tab.mirrorKey] ?? 0 { merged.append(tab) }
             }
             counts[space.profile, default: [:]].merge(seenHere, uniquingKeysWith: max)
         }

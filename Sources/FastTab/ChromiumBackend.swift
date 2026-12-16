@@ -90,6 +90,8 @@ struct ChromiumBackend: BrowserBackend {
                 ScriptableBrowser(bundleID: bundleIdentifier, appName: appName, dialect: .chromium), timeoutSeconds: nil)
             switch BrowserTabScripts.read(output: runProcess(launchPath: "/usr/bin/osascript", arguments: ["-e", script])) {
             case .tabs(let list):
+                // An Ardia that AppleScript can't read answers with no tabs, not with an error.
+                if list.isEmpty, ardia != nil { return .unreadable }
                 liveTabs = list
             case .notRunning:
                 return .fetched([])
@@ -815,16 +817,12 @@ struct ChromiumBackend: BrowserBackend {
 
         logger.info("closeTabWithResult: app=\(result.browserName, privacy: .public) allowPositional=\(allowPositionalFallback) title='\(result.title, privacy: .public)' url='\(result.url, privacy: .public)'")
         let output = runProcess(launchPath: "/usr/bin/osascript", arguments: ["-e", script], timeoutSeconds: 8)
-        switch output {
-        case "closed":
-            return .closed
-        case "refused:ambiguous":
-            return .refused("Ambiguous tab URL: multiple tabs open with identical URL")
-        case "not_found":
-            return .notFound
-        default:
-            return .notFound
+        let outcome: TabCloseResult = switch output {
+        case "closed": .closed
+        case "refused:ambiguous": .refused("Ambiguous tab URL: multiple tabs open with identical URL")
+        default: .notFound
         }
+        return ardia == nil ? outcome : ArdiaControl.trusted(appleScriptClose: outcome)
     }
 
     static func buildOpenURLScript(appName: String, url: String, windowIndex: Int?) -> String {

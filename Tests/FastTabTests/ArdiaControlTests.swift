@@ -8,7 +8,7 @@ private let sample = """
 {"profiles":[{"id":"default","name":"Work"},{"id":"p-2","name":"Home"}],
  "windows":[
   {"id":"w-b","kind":"normal","focused":false,"profile":"p-2","profileName":"Home","activeTab":"b-home1","spaces":[
-    {"profile":"default","profileName":"Work","shown":false,"activeTab":"b-work2","topApps":[{"type":"tab","id":"b-mail","url":"https://mail.test/","title":"Mail","pinned":true}],"pinned":[],"tabs":[
+    {"profile":"default","profileName":"Work","shown":false,"activeTab":"b-work2","topApps":[{"type":"tab","id":"b-mail","url":"https://mail.test/other-page","title":"Mail","pinned":true}],"pinned":[],"tabs":[
       {"type":"tab","id":"b-work2","url":"https://two.test/","title":"Two"},
       {"type":"tab","id":"b-only","url":"https://only-b.test/","title":"Only B"}]},
     {"profile":"p-2","profileName":"Home","shown":true,"activeTab":"b-home1","topApps":[],"pinned":[],"tabs":[
@@ -84,6 +84,18 @@ struct ArdiaControlTests {
         guard case .refused = control(calls, actions: nil).close(row("https://only-b.test/"), allowPositionalFallback: false) else {
             Issue.record("a failed close must not read as closed"); return
         }
+    }
+
+    @Test func closingAPinnedTabIsNotReportedAsClosed() {
+        let calls = Calls()
+        #expect(control(calls).close(row("https://mail.test/"), allowPositionalFallback: false)
+            == .refused("Pinned in Ardia: put to sleep, not closed"))
+        #expect(calls.list.last == ["tabs", "close", "a-mail"])
+    }
+
+    @Test func appleScriptNotFindingATabIsNotProofItIsGone() {
+        #expect(ArdiaControl.trusted(appleScriptClose: .notFound) == .refused("Ardia could not be reached"))
+        #expect(ArdiaControl.trusted(appleScriptClose: .closed) == .closed)
     }
 
     @Test func controlSwitchedOffFallsBack() {

@@ -217,7 +217,11 @@ class BrowserTabService: ObservableObject {
         ExtensionBridge.shared.onTabRemoved = { [weak self] appName, tabID, url in
             Task { @MainActor in
                 guard let self else { return }
-                guard self.acceptsExtensionTabList(from: appName) else { return }
+                guard self.acceptsExtensionTabList(from: appName) else {
+                    // Still a good sign that the list changed: read it again.
+                    if ExtensionBetaPreference.isEnabled { self.liveTabRefreshPipeline.noteExtensionTabRemoved() }
+                    return
+                }
                 let safeURL = url ?? ""
                 self.logger.info("extension tabRemoved. app=\(appName, privacy: .public) tabID=\(tabID) url=\(safeURL, privacy: .public)")
                 self.removeFirstTab(in: &self.results, browserName: appName, url: safeURL, tabID: tabID)
@@ -233,7 +237,13 @@ class BrowserTabService: ObservableObject {
         ExtensionBridge.shared.onTabUpserted = { [weak self] appName, tabRecord in
             Task { @MainActor in
                 guard let self else { return }
-                guard self.acceptsExtensionTabList(from: appName) else { return }
+                guard self.acceptsExtensionTabList(from: appName) else {
+                    if ExtensionBetaPreference.isEnabled,
+                       !self.cachedLiveTabs.contains(where: { $0.browserName == appName && $0.url == tabRecord.url }) {
+                        self.liveTabRefreshPipeline.noteExtensionTabRemoved()
+                    }
+                    return
+                }
                 self.logger.info("extension tabUpserted. app=\(appName, privacy: .public) tabID=\(tabRecord.tabID) pinned=\(tabRecord.isPinned)")
                 // Decide before applying: the update rewrites the cached URL.
                 self.liveTabRefreshPipeline.noteExtensionTabUpserted(
@@ -2074,11 +2084,12 @@ class BrowserTabService: ObservableObject {
     func remoteCloseTargetExists(_ payload: CloseTabPayload) -> Bool {
         guard let backend = backend(for: payload.browserName) else { return false }
         var activeTimes = lastActiveTimes
-        let tabs = backend.fetchLiveTabs(
+        // An unreadable browser is not proof the tab is gone.
+        guard case .fetched(let tabs) = backend.fetchLiveTabsOutcome(
             fetchStart: Date(),
             activeTimes: &activeTimes,
             currentFlowSourceAppBundleIdentifier: currentFlowSourceAppBundleIdentifier
-        )
+        ) else { return true }
         if let tabID = payload.tabID {
             return tabs.contains { $0.tabID == tabID }
         }

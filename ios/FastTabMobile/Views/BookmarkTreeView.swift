@@ -27,6 +27,10 @@ public struct BookmarkTreeView: View {
     /// delete it asks first.
     @State private var pendingDeleteFolder: BookmarkTreeNode?
     @State private var newFolderContext: TreeNewFolderContext?
+    /// Drag a bookmark row onto a folder row to move it (`BookmarkDropPlanner`).
+    /// The row being dragged, and the folder row the finger is over.
+    @State private var draggedNode: BookmarkTreeNode?
+    @State private var dropTargetID: String?
 
     private struct TreeNewFolderContext: Identifiable {
         let id = UUID()
@@ -262,8 +266,16 @@ public struct BookmarkTreeView: View {
                                 newFolderContext = TreeNewFolderContext(profileKey: profKey, parentPath: path, deviceID: devID)
                             }
                         )
+                        .modifier(BookmarkDragSource(node: row.node, isEnabled: BookmarkDropPlanner.canDrag(row.node)) {
+                            draggedNode = row.node
+                        })
+                        .modifier(BookmarkDropTarget(isEnabled: row.node.isFolder, onTargetChange: { targeted in
+                            dropTargeted(row.node, targeted)
+                        }, onDrop: { ids in
+                            drop(ids, onto: row.node)
+                        }))
+                        .listRowBackground(dropRowBackground(for: row.node))
                     }
-                    .dsListRow()
                 }
                 .listStyle(.insetGrouped)
                 .dsListStyle()
@@ -412,9 +424,72 @@ public struct BookmarkTreeView: View {
         showToast(message: actionAcknowledgement(for: node.source?.deviceID ?? "", verb: "Delete"))
     }
 
+    // MARK: - Drag a bookmark onto a folder
+
+    private func node(withID id: String) -> BookmarkTreeNode? {
+        visibleRows.first { $0.id == id }?.node
+    }
+
+    private func dropPlan(onto folder: BookmarkTreeNode) -> BookmarkDropPlanner.Plan? {
+        guard let draggedNode else { return nil }
+        return BookmarkDropPlanner.plan(dragging: draggedNode, onto: folder)
+    }
+
+    private func dropTargeted(_ folder: BookmarkTreeNode, _ targeted: Bool) {
+        if targeted {
+            dropTargetID = folder.id
+            if case .move = dropPlan(onto: folder) { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        } else if dropTargetID == folder.id {
+            dropTargetID = nil
+        }
+    }
+
+    /// Highlights the folder under the finger only when dropping there would move.
+    private func dropRowBackground(for node: BookmarkTreeNode) -> some View {
+        let valid: Bool = {
+            guard dropTargetID == node.id, case .move = dropPlan(onto: node) else { return false }
+            return true
+        }()
+        return ZStack {
+            DS.Palette.surface
+            if valid { DS.Tint.bookmark.opacity(DS.tintFillOpacity * 2) }
+        }
+    }
+
+    private func drop(_ ids: [String], onto folder: BookmarkTreeNode) -> Bool {
+        defer { draggedNode = nil; dropTargetID = nil }
+        guard let id = ids.first, let dragged = node(withID: id) ?? draggedNode, dragged.id == id else { return false }
+        switch BookmarkDropPlanner.plan(dragging: dragged, onto: folder) {
+        case .move(let destination):
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            requestMove(of: dragged, to: destination)
+            return true
+        case .rejected(let reason):
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            switch reason {
+            case .alreadyThere: showToast(message: "'\(dragged.title)' is already in '\(folder.title)'")
+            case .notInSameProfile: showToast(message: "'\(folder.title)' is in another browser — use Move to pick a folder")
+            case .readOnly: showToast(message: FolderDeletePlanner.safariReason)
+            case .notAFolder: break
+            }
+            return false
+        }
+    }
+
     /// Asks the owning Mac to move a bookmark into a different profile/folder
-    /// on that same Mac. Mirrors `requestDelete(of:)` above.
+    /// on that same Mac. Mirrors `requestDelete(of:)` above. Used by the row
+    /// menu's Move and by drag-onto-folder.
     private func requestMove(of node: BookmarkTreeNode, to destination: BookmarkMoveDestination) {
+        #if DEBUG
+        if AppStoreDemo.isEnabled, let bookmark = node.bookmarkItem, let source = node.source,
+           source.browserName == destination.browserName, source.profileName == destination.profileName {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                AppStoreDemo.moveBookmarkOnDemoMac(id: bookmark.id, blobID: source.blobID, to: destination.folderPath)
+            }
+            showToast(message: AppStoreDemo.macResult(.moveBookmark))
+            return
+        }
+        #endif
         guard issueMoveCommand(for: node, to: destination) != nil else {
             showToast(message: "Couldn't queue that move — the bookmark hasn't moved")
             return
@@ -620,5 +695,41 @@ public struct BookmarkTreeView: View {
         }
         let deviceName = localCache.state.devices.first { $0.id == deviceID }?.name ?? "your Mac"
         return "\(verb) queued for \(deviceName)"
+    }
+}
+
+/// Long-press-drag source for a writable bookmark row. Payload is the row's
+/// tree id; `onStart` records the row so drop targets can judge the drop live.
+private struct BookmarkDragSource: ViewModifier {
+    let node: BookmarkTreeNode
+    let isEnabled: Bool
+    let onStart: () -> Void
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.onDrag {
+                onStart()
+                return NSItemProvider(object: node.id as NSString)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// Folder rows accept a dragged bookmark id.
+private struct BookmarkDropTarget: ViewModifier {
+    let isEnabled: Bool
+    let onTargetChange: (Bool) -> Void
+    let onDrop: ([String]) -> Bool
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.dropDestination(for: String.self) { items, _ in
+                onDrop(items)
+            } isTargeted: { onTargetChange($0) }
+        } else {
+            content
+        }
     }
 }

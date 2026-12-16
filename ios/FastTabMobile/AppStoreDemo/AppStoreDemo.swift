@@ -324,6 +324,13 @@ enum AppStoreDemo {
 
     @MainActor static func deleteBookmarkOnDemoMac(id: String) { LocalCache.shared.removeBookmark(id: id) }
 
+    /// Bookmark move (row menu or drag onto a folder): the demo Mac rewrites its folder at once.
+    @MainActor static func moveBookmarkOnDemoMac(id: String, blobID: String, to folderPath: [String]) {
+        let before = LocalCache.shared.state.bookmarkBlobs
+        let after = BookmarkDropPlanner.blobs(before, moving: id, inBlob: blobID, to: folderPath)
+        for (old, new) in zip(before, after) where old.bookmarks != new.bookmarks { LocalCache.shared.updateBookmarkBlob(new) }
+    }
+
     /// Site icons for the demo tabs: the real favicons, bundled as `demo-thumb-icon-<host>.png`
     /// (48 px like the Mac's synced icons, `SyncedFavicons.iconEdgePixels`; Debug only via the
     /// `demo-thumb-*` exclusion in project.yml). A site without a favicon gets none, as on the Mac.

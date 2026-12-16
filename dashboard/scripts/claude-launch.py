@@ -164,6 +164,33 @@ def limited_until_store():
         return {}
 
 
+def resume_session(argv):
+    """The session id after `--resume` / `-r` (or `--resume=<id>`), else None."""
+    for i, arg in enumerate(argv):
+        if arg in ("--resume", "-r") and i + 1 < len(argv) and not argv[i + 1].startswith("-"):
+            return argv[i + 1]
+        if arg.startswith("--resume="):
+            return arg.split("=", 1)[1] or None
+    return None
+
+
+def prepare_resume(argv, pick, row):
+    """A resumed session must find its transcript under the config dir the
+    launch will use: the picked login account's, else the default one (router
+    and pinned launches carry no CLAUDE_CONFIG_DIR). Copies it from wherever it
+    is newest. Best effort, never blocks the launch."""
+    session = resume_session(argv)
+    if not session:
+        return
+    try:
+        accounts, _auto = account_rotation.load_accounts_file()
+    except (OSError, ValueError):
+        accounts = []
+    target = (account_rotation.config_dir_of(row) if pick == "login" and row
+              else account_rotation.DEFAULT_CONFIG_DIR)
+    account_rotation.ensure_transcript(session, target, accounts)
+
+
 def main(argv):
     account, argv = take_option(argv, "--account")
     port = os.environ.get("CLAUDE_ROUTER_PORT", "4720")
@@ -178,6 +205,7 @@ def main(argv):
     if account:
         model, argv = take_option(argv, "--model")
         env = pinned_env(account, model, dict(os.environ), port)
+        prepare_resume(argv, "router", None)
         binary = claude_binary(env)
         print(f"claude → pool account '{account}' (pinned, {env['ANTHROPIC_MODEL']})", file=sys.stderr)
         os.execvpe(binary, [binary] + argv, env)
@@ -190,6 +218,7 @@ def main(argv):
     pick, row = choose(accounts, time.time(), status, account_login.logged_in,
                        limited_until_store())
     env = launch_env(pick, row, dict(os.environ), port)
+    prepare_resume(argv, pick, row)
     binary = claude_binary(env)
     print(f"claude → {label_of(pick, row)}", file=sys.stderr)
     os.execvpe(binary, [binary] + argv, env)

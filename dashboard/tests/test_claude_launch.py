@@ -118,6 +118,30 @@ except _Exec:
     pass
 check("main execs with argv passthrough", calls, [("/fake/claude", ["/fake/claude", "--resume", "x"], "/cfg/a")])
 
+print("\nresume: which session id, and where its transcript must land")
+check("--resume <id>", L.resume_session(["--resume", "abc", "--x"]), "abc")
+check("-r <id>", L.resume_session(["-r", "abc"]), "abc")
+check("--resume=<id>", L.resume_session(["--resume=abc"]), "abc")
+check("--resume with no id (picker): None", L.resume_session(["--resume"]), None)
+check("--resume followed by a flag: None", L.resume_session(["--resume", "--model", "x"]), None)
+check("no resume: None", L.resume_session(["--model", "x"]), None)
+
+_calls = []
+_orig = L.account_rotation.ensure_transcript
+L.account_rotation.ensure_transcript = lambda sid, target, accounts, default_dir=None: _calls.append((sid, target))
+try:
+    L.prepare_resume(["--resume", "S1"], "login", SUB_A)
+    L.prepare_resume(["--resume", "S2"], "router", None)
+    L.prepare_resume(["--resume", "S3"], "default", None)
+    L.prepare_resume(["--model", "x"], "login", SUB_A)
+finally:
+    L.account_rotation.ensure_transcript = _orig
+check("login pick: transcript goes to that account's dir", _calls[0], ("S1", "/cfg/a"))
+check("router pick: default dir (no CLAUDE_CONFIG_DIR is set)",
+      _calls[1], ("S2", L.account_rotation.DEFAULT_CONFIG_DIR))
+check("default pick: default dir", _calls[2], ("S3", L.account_rotation.DEFAULT_CONFIG_DIR))
+check("no --resume: nothing copied", len(_calls), 3)
+
 if fails:
     print("\n".join(["FAILURES:"] + fails))
     sys.exit(1)

@@ -109,13 +109,24 @@ check("unknown session -> None", rot.current_account("nope", ACCOUNTS, DEFAULT_D
 check("path-ish session id refused", rot.find_transcript("../x", DEFAULT_DIR), None)
 
 print("\n== resume command ==")
-cmd = rot.resume_command("/Users/x/.claude-instances/work code", SID)
-check("command", cmd,
-      "env -u ANTHROPIC_BASE_URL -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_MODEL "
-      "CLAUDE_CONFIG_DIR='/Users/x/.claude-instances/work code' claude --resume "
-      f"{SID} --dangerously-skip-permissions")
+cmd = rot.resume_command(SID)
+check("resumes through the ccproxy launcher (same as the alias), with the session",
+      cmd, f"/usr/bin/python3 {rot.LAUNCHER} --dangerously-skip-permissions --resume {SID}")
+check("the launcher path exists", os.path.isfile(rot.LAUNCHER), True)
 check("hostile session id is quoted, not executed",
-      "'$(echo INJECTED)'" in rot.resume_command("/d", "$(echo INJECTED)"), True)
+      "'$(echo INJECTED)'" in rot.resume_command("$(echo INJECTED)"), True)
+
+print("\n== ensure_transcript: the transcript follows the launcher's pick ==")
+ENS_DIR = tempfile.mkdtemp(prefix="ens-")
+check("copies from the account that has it",
+      bool(rot.ensure_transcript(SID, ENS_DIR, ACCOUNTS, DEFAULT_DIR)), True)
+check("...into the target's projects/", os.path.isfile(
+    os.path.join(ENS_DIR, "projects", "-Users-x-proj", SID + ".jsonl")), True)
+check("already there and as new: not copied again",
+      rot.ensure_transcript(SID, ENS_DIR, ACCOUNTS, DEFAULT_DIR), None)
+check("target is the source's own dir: nothing to do",
+      rot.ensure_transcript(SID, DEFAULT_DIR, ACCOUNTS, DEFAULT_DIR), None)
+check("unknown session: None, no crash", rot.ensure_transcript("nope", ENS_DIR, ACCOUNTS, DEFAULT_DIR), None)
 
 print("\n== Rotator with recorded pane ops ==")
 ACCOUNTS_FILE = os.path.join(CONFIG_HOME, "accounts.json")
@@ -142,7 +153,7 @@ done = rotator.on_screens([ROW])
 check("auto: one resume", len(done), 1)
 check("auto: to ssvsub", done[0]["toAccount"], "ssvsub")
 check("stopped then typed", [c[0] for c in calls], ["stop", "type"])
-check("typed the resume command into the pane", calls[-1][2], rot.resume_command(SUB_DIR, SID))
+check("typed the resume command into the pane", calls[-1][2], rot.resume_command(SID))
 copied = os.path.join(SUB_DIR, "projects", "-Users-x-proj", SID + ".jsonl")
 check("transcript copied into target dir", os.path.isfile(copied), True)
 check("sibling dir copied", os.path.isfile(os.path.join(SUB_DIR, "projects", "-Users-x-proj", SID,

@@ -41,11 +41,16 @@ LIMITED_FOR_SEC = 5 * 3600
 PANE_COOLDOWN_SEC = 10 * 60
 ROUTER_TIMEOUT_SEC = 2
 ACCOUNT_CACHE_SEC = 30
-#: `env -u` drops proxy settings a parent shell may export; `env` also
-#: bypasses the PO's `claude` alias, which forces the Side proxy.
-RESUME_TEMPLATE = ("env -u ANTHROPIC_BASE_URL -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_MODEL "
-                   "CLAUDE_CONFIG_DIR={config_dir} claude --resume {session} "
-                   "--dangerously-skip-permissions")
+#: The resume goes through the ccproxy launcher (scripts/claude-launch.py), the
+#: same command as the `ccproxy` shell alias, so a resumed session lands on the
+#: account the launcher picks (limited ones skipped, router/approval rules
+#: applied) exactly like a fresh one. The full path, not the alias: the pane's
+#: shell may not load the alias. The launcher copies the transcript into the
+#: account it picked (ensure_transcript), because only it knows the pick.
+LAUNCHER = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__)))), "scripts", "claude-launch.py")
+RESUME_TEMPLATE = ("/usr/bin/python3 {launcher} --dangerously-skip-permissions "
+                   "--resume {session}")
 PUBLIC_FIELDS = ("id", "label", "kind", "tier", "needsApproval", "configDir",
                  "baseUrl", "model", "authHeader", "enabled")
 
@@ -181,8 +186,29 @@ def copy_transcript(transcript_path, target_config_dir):
     return target
 
 
-def resume_command(config_dir, session_id):
-    return RESUME_TEMPLATE.format(config_dir=shlex.quote(config_dir),
+def ensure_transcript(session_id, target_config_dir, accounts, default_dir=None):
+    """Make sure `claude --resume <session_id>` finds its transcript under
+    `target_config_dir`: copy the newest copy found among the known accounts
+    unless the target already has one at least as new. Returns the target path
+    when something was copied, else None. Never raises (a failed copy must not
+    stop a launch; claude then says "no conversation found", which is clear)."""
+    try:
+        found = current_account(session_id, accounts, default_dir)
+        if not found:
+            return None
+        _account_id, source_dir, transcript = found
+        if os.path.realpath(source_dir) == os.path.realpath(target_config_dir):
+            return None
+        have = find_transcript(session_id, target_config_dir)
+        if have and have[1] >= os.path.getmtime(transcript):
+            return None
+        return copy_transcript(transcript, target_config_dir)
+    except Exception:
+        return None
+
+
+def resume_command(session_id):
+    return RESUME_TEMPLATE.format(launcher=shlex.quote(LAUNCHER),
                                   session=shlex.quote(session_id))
 
 
@@ -271,7 +297,7 @@ class Rotator:
                 ops["stop"](pane_id)
             if ops["busy"](pane_id):
                 raise RuntimeError("Claude did not exit in that pane — resume not typed")
-            command = resume_command(target_dir, session_id)
+            command = resume_command(session_id)
             ops["type"](pane_id, command)
         except RuntimeError as e:
             self.log(event="refused", trigger=trigger, paneId=pane_id,

@@ -170,6 +170,13 @@ class BrowserTabService: ObservableObject {
             .store(in: &cancellables)
     }
 
+    /// False for Ardia: its extension only knows some of the tabs, so its snapshots and
+    /// removals would drop real ones (see `ArdiaControl`).
+    private func acceptsExtensionTabList(from appName: String) -> Bool {
+        ExtensionBetaPreference.isEnabled
+            && !backends.contains { $0.appName == appName && $0.bundleIdentifier == ArdiaControl.bundleIdentifier }
+    }
+
     /// Wires the extension's real-time tab-activation events into frecency
     /// ranking. The 10s front-tab poll only ever sees the front window and
     /// samples on a fixed interval; the extension pushes every activation
@@ -210,7 +217,7 @@ class BrowserTabService: ObservableObject {
         ExtensionBridge.shared.onTabRemoved = { [weak self] appName, tabID, url in
             Task { @MainActor in
                 guard let self else { return }
-                guard ExtensionBetaPreference.isEnabled else { return }
+                guard self.acceptsExtensionTabList(from: appName) else { return }
                 let safeURL = url ?? ""
                 self.logger.info("extension tabRemoved. app=\(appName, privacy: .public) tabID=\(tabID) url=\(safeURL, privacy: .public)")
                 self.removeFirstTab(in: &self.results, browserName: appName, url: safeURL, tabID: tabID)
@@ -226,7 +233,7 @@ class BrowserTabService: ObservableObject {
         ExtensionBridge.shared.onTabUpserted = { [weak self] appName, tabRecord in
             Task { @MainActor in
                 guard let self else { return }
-                guard ExtensionBetaPreference.isEnabled else { return }
+                guard self.acceptsExtensionTabList(from: appName) else { return }
                 self.logger.info("extension tabUpserted. app=\(appName, privacy: .public) tabID=\(tabRecord.tabID) pinned=\(tabRecord.isPinned)")
                 // Decide before applying: the update rewrites the cached URL.
                 self.liveTabRefreshPipeline.noteExtensionTabUpserted(
@@ -242,7 +249,7 @@ class BrowserTabService: ObservableObject {
         ExtensionBridge.shared.onSnapshotReceived = { [weak self] appName, tabs in
             Task { @MainActor in
                 guard let self else { return }
-                guard ExtensionBetaPreference.isEnabled else { return }
+                guard self.acceptsExtensionTabList(from: appName) else { return }
                 self.liveTabRefreshPipeline.noteExtensionSnapshot(
                     cachedTabs: self.cachedLiveTabs,
                     browserName: appName,

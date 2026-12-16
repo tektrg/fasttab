@@ -48,6 +48,11 @@ struct ChromiumBackend: BrowserBackend {
         Logger(subsystem: "app.theindie.FastTab", category: "ChromiumBackend")
     }
 
+    /// Set for Ardia only: its tabs are read and driven through its own command.
+    private var ardia: ArdiaControl? {
+        bundleIdentifier == ArdiaControl.bundleIdentifier ? ArdiaControl() : nil
+    }
+
     // MARK: - Live tabs
 
     func fetchLiveTabs(
@@ -71,19 +76,27 @@ struct ChromiumBackend: BrowserBackend {
         guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).isEmpty else {
             return .fetched([])
         }
-        // Shared tab read (IndieLibKit IndieBrowserTabs): one script per browser, title + URL per tab.
-        // osascript keeps its own process timeout, so no Apple Event timeout in the script.
-        let script = BrowserTabScripts.readScript(
-            ScriptableBrowser(bundleID: bundleIdentifier, appName: appName, dialect: .chromium), timeoutSeconds: nil)
         let liveTabs: [IndieBrowserTabs.BrowserTab]
-        switch BrowserTabScripts.read(output: runProcess(launchPath: "/usr/bin/osascript", arguments: ["-e", script])) {
-        case .tabs(let list):
-            liveTabs = list
-        case .notRunning:
-            return .fetched([])
-        case .denied, .failed:
-            logUnreadableLiveTabRead(logger, browserName: appName)
-            return .unreadable
+        if let layout = ardia?.layout() {
+            liveTabs = layout.tabs.map {
+                IndieBrowserTabs.BrowserTab(
+                    window: $0.window, tab: $0.index, url: $0.url, isActive: $0.isActive, title: $0.title,
+                    windowTitle: $0.windowTitle, windowProfileName: $0.profileName)
+            }
+        } else {
+            // Shared tab read (IndieLibKit IndieBrowserTabs): one script per browser, title + URL per tab.
+            // osascript keeps its own process timeout, so no Apple Event timeout in the script.
+            let script = BrowserTabScripts.readScript(
+                ScriptableBrowser(bundleID: bundleIdentifier, appName: appName, dialect: .chromium), timeoutSeconds: nil)
+            switch BrowserTabScripts.read(output: runProcess(launchPath: "/usr/bin/osascript", arguments: ["-e", script])) {
+            case .tabs(let list):
+                liveTabs = list
+            case .notRunning:
+                return .fetched([])
+            case .denied, .failed:
+                logUnreadableLiveTabRead(logger, browserName: appName)
+                return .unreadable
+            }
         }
         if liveTabs.isEmpty { return .fetched([]) }
 
@@ -177,6 +190,13 @@ struct ChromiumBackend: BrowserBackend {
     func pollActiveTabKeys() -> [String] {
         guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).isEmpty else {
             return []
+        }
+        if let layout = ardia?.layout() {
+            guard let front = layout.tabs.first(where: { $0.window == 1 && $0.isActive }) else { return [] }
+            return [
+                makeTabRecencyKey(browserName: appName, windowIndex: front.window, tabIndex: front.index, url: front.url),
+                makeTabURLRecencyKey(browserName: appName, url: front.url)
+            ]
         }
         // Only stamp the active tab of the FRONT window (window 1). Stamping
         // every window's active tab on every tick falsely promotes background
@@ -695,6 +715,10 @@ struct ChromiumBackend: BrowserBackend {
     // MARK: - Actions
 
     func activateTab(_ result: BrowserSearchResult) {
+        if let ardia, ardia.activate(result) {
+            runAppleScript("tell application id \"\(bundleIdentifier)\" to activate", logger: logger, action: "activateTab")
+            return
+        }
         // Shared focus script (IndieLibKit IndieBrowserTabs): match by URL, else window/tab index.
         let script = BrowserTabScripts.focusScript(
             ScriptableBrowser(bundleID: bundleIdentifier, appName: result.browserName, dialect: .chromium),
@@ -778,6 +802,7 @@ struct ChromiumBackend: BrowserBackend {
     }
 
     func closeTabWithResult(_ result: BrowserSearchResult, allowPositionalFallback: Bool) -> TabCloseResult {
+        if let outcome = ardia?.close(result, allowPositionalFallback: allowPositionalFallback) { return outcome }
         let fallbackWindow = max(1, result.windowIndex ?? 1)
         let fallbackTab = max(1, result.tabIndex ?? 1)
         let script = Self.buildCloseTabScript(

@@ -69,7 +69,8 @@ struct ExtensionBackedBackend<Inner: BrowserBackend & ChromiumProfileAccess>: Br
     /// note the plain `log` command is shadowed by a shell builtin in some
     /// shells — use the full `/usr/bin/log` path).
     private func servableView() -> ExtensionSnapshotView? {
-        guard isBetaEnabled else { return nil }
+        // Ardia's extension list misses tabs not loaded since launch (see `ArdiaControl`).
+        guard isBetaEnabled, bundleIdentifier != ArdiaControl.bundleIdentifier else { return nil }
         let view = bridge.snapshotView(for: appName, profileCount: inner.profileCount())
         extensionBackedBackendLogger.info("servableView. app=\(self.appName, privacy: .public) servable=\(view != nil, privacy: .public) tabCount=\(view?.tabs.count ?? -1, privacy: .public)")
         return view

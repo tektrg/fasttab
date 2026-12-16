@@ -170,6 +170,9 @@ class BrowserTabService: ObservableObject {
             .store(in: &cancellables)
     }
 
+    /// Last page seen per extension tab id, for browsers whose extension list is partial (Ardia).
+    private var lastUpsertedURLByPartialTabID: [Int: String] = [:]
+
     /// False for Ardia: its extension only knows some of the tabs, so its snapshots and
     /// removals would drop real ones (see `ArdiaControl`).
     private func acceptsExtensionTabList(from appName: String) -> Bool {
@@ -238,7 +241,10 @@ class BrowserTabService: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 guard self.acceptsExtensionTabList(from: appName) else {
-                    if ExtensionBetaPreference.isEnabled,
+                    // Once per page: title changes on a page the list doesn't hold (a hidden copy
+                    // of a pinned tab) must not re-read every browser.
+                    let previousURL = self.lastUpsertedURLByPartialTabID.updateValue(tabRecord.url, forKey: tabRecord.tabID)
+                    if ExtensionBetaPreference.isEnabled, previousURL != tabRecord.url,
                        !self.cachedLiveTabs.contains(where: { $0.browserName == appName && $0.url == tabRecord.url }) {
                         self.liveTabRefreshPipeline.noteExtensionTabRemoved()
                     }

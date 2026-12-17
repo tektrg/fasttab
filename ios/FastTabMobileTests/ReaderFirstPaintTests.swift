@@ -1,56 +1,66 @@
 import XCTest
-import SwiftUI
-import Combine
 import WebKit
 @testable import FastTabMobile
 
 /// A cached article (demo articles are always cached) must paint fast: the page's `ready`
-/// (position placed + painted) is what lifts the opening placeholder.
+/// (position placed + painted) is what lifts the reader's opening placeholder.
+/// Drives the real template in a real, on-screen WKWebView.
 @MainActor
 final class ReaderFirstPaintTests: XCTestCase {
 
-    private func timeToReady(_ article: ReaderArticle) async throws -> TimeInterval {
-        ReaderArticleCache.shared.save(article)
-        let vm = ReaderViewModel(url: article.url, title: article.title, statsRecorder: .isolatedForTests())
-        vm.loadInitialState()
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        let start = Date()
-        window.rootViewController = UIHostingController(rootView: ReaderWebView(viewModel: vm, article: article))
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true; window.rootViewController = nil }
-        while !vm.isPageShown, Date().timeIntervalSince(start) < 6 {
-            try await Task.sleep(for: .milliseconds(10))
+    private final class ReadySpy: NSObject, WKScriptMessageHandler {
+        var readyAt: Date?
+        var domAt: Date?
+        func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.name == "ready", readyAt == nil { readyAt = Date() }
+            if message.name == "probeDOM", domAt == nil { domAt = Date() }
         }
-        if !vm.isPageShown, let web = Self.findWebView(in: window) {
-            let probe = try? await web.evaluateJavaScript(
-                "JSON.stringify({rs: document.readyState, ih: window.innerHeight, sh: document.documentElement.scrollHeight, vis: document.visibilityState, raf: typeof requestAnimationFrame, body: (document.body ? document.body.innerHTML.length : -1)})")
-            print("[measure] page probe: \(String(describing: probe)) frame=\(web.frame) loading=\(web.isLoading)")
-            let raf = try? await web.callAsyncJavaScript(
-                "return await new Promise(r => { requestAnimationFrame(() => r('raf-ok')); setTimeout(() => r('raf-timeout'), 1000); })",
-                contentWorld: .page)
-            print("[measure] raf probe: \(String(describing: raf))")
-        }
-        XCTAssertTrue(vm.isPageShown, "page never reported ready")
-        return Date().timeIntervalSince(start)
     }
 
-    static func findWebView(in view: UIView) -> WKWebView? {
-        if let web = view as? WKWebView { return web }
-        for sub in view.subviews { if let web = findWebView(in: sub) { return web } }
-        return nil
+    private func timeToReady(_ article: ReaderArticle) async throws -> (dom: TimeInterval?, ready: TimeInterval?) {
+        let spy = ReadySpy()
+        let config = WKWebViewConfiguration()
+        for name in JSMessage.allCases.map(\.rawValue) + ["probeDOM"] {
+            config.userContentController.add(spy, name: name)
+        }
+        config.userContentController.addUserScript(WKUserScript(
+            source: "document.addEventListener('DOMContentLoaded', function(){ window.webkit.messageHandlers.probeDOM.postMessage({}); });",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let host = UIViewController()
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        let web = WKWebView(frame: host.view.bounds, configuration: config)
+        host.view.addSubview(web)
+        defer {
+            window.isHidden = true
+            JSMessage.allCases.forEach { config.userContentController.removeScriptMessageHandler(forName: $0.rawValue) }
+            config.userContentController.removeScriptMessageHandler(forName: "probeDOM")
+        }
+        let vm = ReaderViewModel(url: article.url, title: article.title, statsRecorder: .isolatedForTests())
+        let start = Date()
+        ReaderWebView.loadTemplate(into: web, viewModel: vm, article: article)
+        print("[measure] loadTemplate (Swift, main) \(String(format: "%.3f", Date().timeIntervalSince(start)))s")
+        while spy.readyAt == nil, Date().timeIntervalSince(start) < 8 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        if spy.readyAt == nil {
+            let probe = try? await web.evaluateJavaScript(
+                "JSON.stringify({rs: document.readyState, ih: window.innerHeight, vis: document.visibilityState, body: (document.body ? document.body.innerHTML.length : -1)})")
+            print("[measure] page probe: \(String(describing: probe)) loading=\(web.isLoading)")
+        }
+        return (spy.domAt.map { $0.timeIntervalSince(start) }, spy.readyAt.map { $0.timeIntervalSince(start) })
     }
 
     func testCachedArticlePaintsWithinASecond() async throws {
-        let t0 = Date()
-        let css = ReaderBundledFont.fontFaceCSS
-        print("[measure] fontFaceCSS \(css?.utf8.count ?? 0) bytes built in \(String(format: "%.3f", Date().timeIntervalSince(t0)))s")
-        for (index, demo) in AppStoreDemo.articles.prefix(2).enumerated() {
-            let url = URL(string: demo.url)!
+        for (index, demo) in AppStoreDemo.articles.prefix(3).enumerated() {
             let article = ReaderArticle(title: demo.title, byline: demo.byline, siteName: demo.siteName,
-                                        content: demo.html, excerpt: demo.excerpt, url: url)
-            let seconds = try await timeToReady(article)
-            print("[measure] demo article \(index) ready after \(String(format: "%.3f", seconds))s")
-            XCTAssertLessThan(seconds, index == 0 ? 3 : 1, "cached article \(index) took \(seconds)s to paint")
+                                        content: demo.html, excerpt: demo.excerpt, url: URL(string: demo.url)!)
+            let t = try await timeToReady(article)
+            print("[measure] demo article \(index): DOMContentLoaded \(t.dom.map { String(format: "%.3f", $0) } ?? "never")s, ready \(t.ready.map { String(format: "%.3f", $0) } ?? "never")s")
+            // The first view pays the web-content process launch; later ones must be quick.
+            let ready = try XCTUnwrap(t.ready, "page \(index) never reported ready")
+            XCTAssertLessThan(ready, index == 0 ? 3 : 1, "cached article \(index) took \(ready)s to paint")
         }
     }
 }

@@ -3,7 +3,7 @@ import WebKit
 
 // MARK: - Message handler names (JS → Swift bridge)
 
-private enum JSMessage: String, CaseIterable {
+enum JSMessage: String, CaseIterable {
     case scrollProgress   // { progress: Double }
     case contentFitsViewport // { fits: Bool } — nothing to scroll (short article)
     case textSelected     // { text: String, range: String }

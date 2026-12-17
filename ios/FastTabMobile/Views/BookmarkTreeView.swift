@@ -32,9 +32,6 @@ public struct BookmarkTreeView: View {
     /// The row being dragged, and the folder row the finger is over.
     @State private var draggedNode: BookmarkTreeNode?
     @State private var dropTargetID: String?
-    /// Folder rows' frames in the list, to find the folder under a drop.
-    @State private var folderFrames: [String: CGRect] = [:]
-    private static let listSpace = "bookmarkList"
     #if DEBUG
     /// Drag steps seen so far, read by the drag UI test (`bookmark-drag-debug`).
     @State private var dragDebug = ""
@@ -281,23 +278,16 @@ public struct BookmarkTreeView: View {
                                 return NSItemProvider(object: row.node.id as NSString)
                             } : nil
                         )
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.listSpace)) } action: { frame in
-                            if row.node.isFolder { folderFrames[row.node.id] = frame } else { folderFrames[row.node.id] = nil }
-                        }
+                        .modifier(BookmarkDropTarget(isEnabled: row.node.isFolder, onTargetChange: { targeted in
+                            dropTargeted(row.node, targeted)
+                        }, onDrop: {
+                            drop(onto: row.node)
+                        }))
                         .listRowBackground(dropRowBackground(for: row.node))
                     }
                 }
                 .listStyle(.insetGrouped)
                 .dsListStyle()
-                .coordinateSpace(name: Self.listSpace)
-                // Drops land on the List as a whole: a List swallows drop
-                // modifiers on its rows. The folder under the finger is found
-                // from the rows' frames.
-                .onDrop(of: [.item], delegate: BookmarkListDropDelegate(
-                    folderAt: { point in folderRow(at: point) },
-                    onTarget: { folder in setDropTarget(folder) },
-                    onDrop: { folder in drop(onto: folder) }
-                ))
                 .refreshable {
                     await SyncConsumer.shared.refreshNow()
                 }
@@ -460,18 +450,16 @@ public struct BookmarkTreeView: View {
         return BookmarkDropPlanner.plan(dragging: draggedNode, onto: folder)
     }
 
-    private func folderRow(at point: CGPoint) -> BookmarkTreeNode? {
-        guard let id = folderFrames.first(where: { $0.value.contains(point) })?.key else { return nil }
-        return visibleRows.first { $0.id == id }?.node
-    }
-
-    private func setDropTarget(_ folder: BookmarkTreeNode?) {
-        guard folder?.id != dropTargetID else { return }
-        dropTargetID = folder?.id
+    private func dropTargeted(_ folder: BookmarkTreeNode, _ targeted: Bool) {
         #if DEBUG
-        dragDebug += " target \(folder?.id ?? "none")"
+        dragDebug += " " + "targeted \(folder.id) \(targeted)"
         #endif
-        if let folder, case .move = dropPlan(onto: folder) { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        if targeted {
+            dropTargetID = folder.id
+            if case .move = dropPlan(onto: folder) { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        } else if dropTargetID == folder.id {
+            dropTargetID = nil
+        }
     }
 
     /// Highlights the folder under the finger only when dropping there would move.
@@ -486,12 +474,12 @@ public struct BookmarkTreeView: View {
         }
     }
 
-    private func drop(onto folder: BookmarkTreeNode?) -> Bool {
+    private func drop(onto folder: BookmarkTreeNode) -> Bool {
         defer { draggedNode = nil; dropTargetID = nil }
         #if DEBUG
-        dragDebug += " drop onto \(folder?.id ?? "none") dragged=\(draggedNode?.id ?? "nil")"
+        dragDebug += " drop onto \(folder.id) dragged=\(draggedNode?.id ?? "nil")"
         #endif
-        guard let dragged = draggedNode, let folder else { return false }
+        guard let dragged = draggedNode else { return false }
         switch BookmarkDropPlanner.plan(dragging: dragged, onto: folder) {
         case .move(let destination):
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -732,21 +720,29 @@ public struct BookmarkTreeView: View {
 }
 
 /// Folder rows accept a dragged bookmark id.
-/// Drop handling for the whole bookmarks List. Accepts any in-app drag; the
-/// row being dragged is already known (`draggedNode`, set when the handle
-/// lifts), so the payload isn't read.
-private struct BookmarkListDropDelegate: DropDelegate {
-    let folderAt: (CGPoint) -> BookmarkTreeNode?
-    let onTarget: (BookmarkTreeNode?) -> Void
-    let onDrop: (BookmarkTreeNode?) -> Bool
+private struct BookmarkDropTarget: ViewModifier {
+    let isEnabled: Bool
+    let onTargetChange: (Bool) -> Void
+    let onDrop: () -> Bool
 
-    func validateDrop(info: DropInfo) -> Bool { true }
-    func dropEntered(info: DropInfo) { onTarget(folderAt(info.location)) }
-    func dropExited(info: DropInfo) { onTarget(nil) }
-    func dropUpdated(info: DropInfo) -> DropProposal? {
-        let folder = folderAt(info.location)
-        onTarget(folder)
-        return DropProposal(operation: folder == nil ? .forbidden : .move)
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.onDrop(of: [.item], delegate: Delegate(onTargetChange: onTargetChange, onDrop: onDrop))
+        } else {
+            content
+        }
     }
-    func performDrop(info: DropInfo) -> Bool { onDrop(folderAt(info.location)) }
+
+    /// Accepts any in-app drag; the row being dragged is already known
+    /// (`draggedNode`, set when the handle lifts), so the payload isn't read.
+    private struct Delegate: DropDelegate {
+        let onTargetChange: (Bool) -> Void
+        let onDrop: () -> Bool
+
+        func validateDrop(info: DropInfo) -> Bool { true }
+        func dropEntered(info: DropInfo) { onTargetChange(true) }
+        func dropExited(info: DropInfo) { onTargetChange(false) }
+        func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+        func performDrop(info: DropInfo) -> Bool { onDrop() }
+    }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import FastTabSync
 
 
@@ -279,8 +280,8 @@ public struct BookmarkTreeView: View {
                         )
                         .modifier(BookmarkDropTarget(isEnabled: row.node.isFolder, onTargetChange: { targeted in
                             dropTargeted(row.node, targeted)
-                        }, onDrop: { ids in
-                            drop(ids, onto: row.node)
+                        }, onDrop: {
+                            drop(onto: row.node)
                         }))
                         .listRowBackground(dropRowBackground(for: row.node))
                     }
@@ -444,10 +445,6 @@ public struct BookmarkTreeView: View {
 
     // MARK: - Drag a bookmark onto a folder
 
-    private func node(withID id: String) -> BookmarkTreeNode? {
-        visibleRows.first { $0.id == id }?.node
-    }
-
     private func dropPlan(onto folder: BookmarkTreeNode) -> BookmarkDropPlanner.Plan? {
         guard let draggedNode else { return nil }
         return BookmarkDropPlanner.plan(dragging: draggedNode, onto: folder)
@@ -477,12 +474,12 @@ public struct BookmarkTreeView: View {
         }
     }
 
-    private func drop(_ ids: [String], onto folder: BookmarkTreeNode) -> Bool {
+    private func drop(onto folder: BookmarkTreeNode) -> Bool {
         defer { draggedNode = nil; dropTargetID = nil }
         #if DEBUG
-        dragDebug += " drop \(ids) onto \(folder.id) dragged=\(draggedNode?.id ?? "nil")"
+        dragDebug += " drop onto \(folder.id) dragged=\(draggedNode?.id ?? "nil")"
         #endif
-        guard let id = ids.first, let dragged = node(withID: id) ?? draggedNode, dragged.id == id else { return false }
+        guard let dragged = draggedNode else { return false }
         switch BookmarkDropPlanner.plan(dragging: dragged, onto: folder) {
         case .move(let destination):
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -726,15 +723,26 @@ public struct BookmarkTreeView: View {
 private struct BookmarkDropTarget: ViewModifier {
     let isEnabled: Bool
     let onTargetChange: (Bool) -> Void
-    let onDrop: ([String]) -> Bool
+    let onDrop: () -> Bool
 
     func body(content: Content) -> some View {
         if isEnabled {
-            content.dropDestination(for: String.self) { items, _ in
-                onDrop(items)
-            } isTargeted: { onTargetChange($0) }
+            content.onDrop(of: [.item], delegate: Delegate(onTargetChange: onTargetChange, onDrop: onDrop))
         } else {
             content
         }
+    }
+
+    /// Accepts any in-app drag; the row being dragged is already known
+    /// (`draggedNode`, set when the handle lifts), so the payload isn't read.
+    private struct Delegate: DropDelegate {
+        let onTargetChange: (Bool) -> Void
+        let onDrop: () -> Bool
+
+        func validateDrop(info: DropInfo) -> Bool { true }
+        func dropEntered(info: DropInfo) { onTargetChange(true) }
+        func dropExited(info: DropInfo) { onTargetChange(false) }
+        func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+        func performDrop(info: DropInfo) -> Bool { onDrop() }
     }
 }

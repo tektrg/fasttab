@@ -1,4 +1,5 @@
 import SwiftUI
+import IndieAccount
 import IndieMotion
 
 /// How the guide was left, so the app can decide where to land.
@@ -16,10 +17,14 @@ enum OnboardingExit {
 struct OnboardingFlowView: View {
     @State private var route: OnboardingRoute
     let onExit: (OnboardingExit) -> Void
+    /// Required, not read from the environment: the guide is presented as a cover/sheet outside
+    /// the TabView that injects it, and the Premium step crashed without it (App Review, build 14).
+    private let accountSession: AccountSession
     @ObservedObject private var localCache = LocalCache.shared
 
-    init(route: OnboardingRoute, onExit: @escaping (OnboardingExit) -> Void) {
+    init(route: OnboardingRoute, accountSession: AccountSession, onExit: @escaping (OnboardingExit) -> Void) {
         _route = State(initialValue: route)
+        self.accountSession = accountSession
         self.onExit = onExit
     }
 
@@ -45,6 +50,7 @@ struct OnboardingFlowView: View {
             }
         }
         .dsCanvas()
+        .environment(accountSession)
         // Let the first screen paint before creating the warm web view / reading the sample.
         .task {
             try? await Task.sleep(for: .milliseconds(600))

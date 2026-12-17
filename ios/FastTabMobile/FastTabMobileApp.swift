@@ -144,7 +144,7 @@ public struct FastTabMobileApp: App {
                 open(link)
             }
             .fullScreenCover(item: $onboardingPresenter.fullScreen, onDismiss: presentDeferredWidgetReaderItem) { presentation in
-                OnboardingFlowView(route: presentation.route) { exit in
+                OnboardingFlowView(route: presentation.route, accountSession: accountSession) { exit in
                     OnboardingCompletionStore().markCompleted()
                     FastTabTips.isOnboardingCompleted = true
                     onboardingPresenter.fullScreen = nil
@@ -152,7 +152,7 @@ public struct FastTabMobileApp: App {
                 }
             }
             .sheet(item: $onboardingPresenter.sheet, onDismiss: presentDeferredWidgetReaderItem) { presentation in
-                OnboardingFlowView(route: presentation.route) { _ in
+                OnboardingFlowView(route: presentation.route, accountSession: accountSession) { _ in
                     onboardingPresenter.sheet = nil
                 }
                 .presentationDragIndicator(.visible)

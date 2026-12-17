@@ -65,10 +65,12 @@ if [ "${IOS_TEST_RESET_STOREKIT:-0}" = 1 ]; then
   pgrep -fl storekitd >> "$IOS_TEST_LOG" 2>&1 || true
   sleep 3
 fi
+# IOS_TEST_ONLY=<Target/Class>: run just that (e.g. a UI test while iterating).
+[ -n "${IOS_TEST_ONLY:-}" ] && skip=(-only-testing:"$IOS_TEST_ONLY")
 arch -arm64 xcodebuild -project FastTabMobile.xcodeproj -scheme FastTabMobile \
   -destination "id=$SIM_UDID" -derivedDataPath "$IOS_TEST_DD" "${skip[@]}" test >> "$IOS_TEST_LOG" 2>&1
 INNER
-IOS_TEST_LOG="${log}" IOS_TEST_DD="${dd}" IOS_TEST_RESET_STOREKIT="${IOS_TEST_RESET_STOREKIT:-0}" mac-sim run --label "fasttab: iOS unit tests" -- bash "${inner}"
+IOS_TEST_ONLY="${IOS_TEST_ONLY:-}" IOS_TEST_LOG="${log}" IOS_TEST_DD="${dd}" IOS_TEST_RESET_STOREKIT="${IOS_TEST_RESET_STOREKIT:-0}" mac-sim run --label "fasttab: iOS unit tests" -- bash "${inner}"
 rc=$?
 
 echo "ios tests rc=${rc} (log: ${log})"

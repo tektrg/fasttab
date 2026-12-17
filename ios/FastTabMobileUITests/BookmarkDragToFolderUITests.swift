@@ -1,7 +1,8 @@
 import XCTest
 
-/// Bookmarks tab on the demo library: long-press a bookmark, drag it onto a
-/// folder, and the bookmark lands in that folder (demo Mac applies the move).
+/// Bookmarks tab on the demo library: long-press a bookmark's drag handle,
+/// drag it onto a folder, and the bookmark lands in that folder (the demo Mac
+/// applies the move).
 final class BookmarkDragToFolderUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
@@ -19,14 +20,20 @@ final class BookmarkDragToFolderUITests: XCTestCase {
         startups.tap()
         let handle = app.descendants(matching: .any)["bookmark-drag-Do Things that Don't Scale"].firstMatch
         XCTAssertTrue(handle.waitForExistence(timeout: 5))
+        print("[uitest] handle frame \(handle.frame) research frame \(research.frame)")
 
-        // Long press on the row's drag handle lifts it; drop it on Research.
-        handle.press(forDuration: 1.0, thenDragTo: research,
-                       withVelocity: .slow, thenHoldForDuration: 1.0)
+        // Long press on the handle lifts the row; slow move, hold over Research, release.
+        let from = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let to = research.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
+        from.press(forDuration: 1.2, thenDragTo: to, withVelocity: 150, thenHoldForDuration: 1.0)
 
         let moved = NSPredicate(format: "value == '2'")
-        expectation(for: moved, evaluatedWith: research)
-        waitForExpectations(timeout: 5)
+        let result = XCTWaiter.wait(for: [expectation(for: moved, evaluatedWith: research)], timeout: 5)
+        if result != .completed {
+            print("[uitest] research value \(String(describing: research.value)) startups value \(String(describing: startups.value))")
+            print("[uitest] tree " + app.debugDescription.replacingOccurrences(of: "\n", with: " | "))
+        }
+        XCTAssertEqual(result, .completed, "Research should hold 2 bookmarks after the drop")
         XCTAssertEqual(startups.value as? String, "1")
     }
 }

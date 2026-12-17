@@ -20,6 +20,9 @@ notes_file="$(cd "${repo_root}" && realpath "${1:?usage: $0 <notes.txt>}")"
 
 APP_ID=6828689539 # FastTab Reader (app.theindie.FastTabMobile)
 TEAM_ID=56S46Y7CKN
+# iPhone Distribution cert: on the Air it is in the fasttab-signing keychain; the newer "Apple
+# Distribution" one sits in the Air's login keychain, locked outside a login → export errSecInternalComponent.
+DIST_CERT="${DIST_CERT:-199AE79B2461B2C5C50301F3E5B059067A3AB3B7}"
 export ASC_PROFILE="${ASC_PROFILE:-CraftAgentApstoreConnect}"
 ASC_KEY_ID="${ASC_KEY_ID:-U9RVTQA9CK}"
 ASC_ISSUER_ID="${ASC_ISSUER_ID:-61b86e20-5703-42b1-afc4-ecf9714f6013}"
@@ -65,6 +68,7 @@ cat > "${out}/ExportOptions.plist" <<EOF
   <key>method</key><string>app-store-connect</string>
   <key>signingStyle</key><string>automatic</string>
   <key>teamID</key><string>${TEAM_ID}</string>
+  <key>signingCertificate</key><string>${DIST_CERT}</string>
 </dict></plist>
 EOF
 echo "==> export"

@@ -6,6 +6,7 @@ What's new
 - Shuffle scrolls more smoothly, and the cards behind the top one are softly blurred.
 
 What to test
+- Sign out of iCloud and back in (Settings > your name) while the app is open or in the background: it should not crash, and your tabs should come back.
 - Open articles from the Read tab, View all, Shuffle and Search: each should zoom in from where you tapped and start at the top. Articles you opened before should appear almost instantly.
 - Scroll through lists and Shuffle: pictures should fill their frames, nothing stretched or cropped badly, and Shuffle should feel smooth.
 - Tell us anything that feels slow, confusing or broken.

@@ -533,13 +533,15 @@ public final class SyncConsumer: NSObject, ObservableObject {
     private func performFetch(visibility: TransferVisibility) async -> Bool {
         guard let syncEngine else { return false }
         beginTransfer(visibility)
-        do {
-            try await syncEngine.fetchChanges()
+        // Through the gate: callers include CKSyncEngine's own event handler, and a
+        // fetch made from inside it crashes the app (TestFlight build 9).
+        switch await fetchGate.run({ try await syncEngine.fetchChanges() }) {
+        case .success:
             endTransfer(visibility)
             markSyncSucceeded()
             logger.info("Fetched CloudKit changes on iOS")
             return true
-        } catch {
+        case .failure(let error):
             endTransfer(visibility)
             // A cancelled fetch did not fail; the next tick retries.
             if !ZoneSweepSchedule.isCancellation(error) {
@@ -553,6 +555,10 @@ public final class SyncConsumer: NSObject, ObservableObject {
     /// `sendChanges()` calls interleave their record batches and their writes to
     /// the published health properties.
     private var inFlightSend: Task<Void, Never>?
+
+    /// Single owner of `fetchChanges()`: overlapping requests share one call plus a
+    /// trailing round, and the call never runs inside an engine callback.
+    private let fetchGate = SyncEngineCallGate()
 
     private func performSend(visibility: TransferVisibility) async {
         let previousSend = inFlightSend
@@ -573,12 +579,13 @@ public final class SyncConsumer: NSObject, ObservableObject {
         guard hadQueuedWork else { return }
 
         beginTransfer(visibility)
-        do {
-            try await syncEngine.sendChanges()
+        // Detached for the same reason as fetches; ordering is kept by `inFlightSend`.
+        switch await SyncEngineCallGate.detached({ try await syncEngine.sendChanges() }) {
+        case .success:
             endTransfer(visibility)
             markSyncSucceeded()
             logger.info("Sent pending CloudKit changes on iOS")
-        } catch {
+        case .failure(let error):
             endTransfer(visibility)
             markSyncFailed(error, whileDoing: "sending changes")
         }

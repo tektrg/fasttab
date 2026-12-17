@@ -17,11 +17,11 @@ final class BookmarkDragToFolderUITests: XCTestCase {
         XCTAssertEqual(research.value as? String, "1")
 
         startups.tap()
-        let bookmark = app.descendants(matching: .any)["bookmark-row-Do Things that Don't Scale"].firstMatch
-        XCTAssertTrue(bookmark.waitForExistence(timeout: 5))
+        let handle = app.descendants(matching: .any)["bookmark-drag-Do Things that Don't Scale"].firstMatch
+        XCTAssertTrue(handle.waitForExistence(timeout: 5))
 
-        // Long press (context menu comes up), then move: iOS lifts the drag.
-        bookmark.press(forDuration: 1.0, thenDragTo: research,
+        // Long press on the row's drag handle lifts it; drop it on Research.
+        handle.press(forDuration: 1.0, thenDragTo: research,
                        withVelocity: .slow, thenHoldForDuration: 1.0)
 
         let moved = NSPredicate(format: "value == '2'")

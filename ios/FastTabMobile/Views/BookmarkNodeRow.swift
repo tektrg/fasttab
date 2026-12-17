@@ -96,6 +96,62 @@ struct BookmarkNodeRow: View {
 
     var body: some View {
         HStack(spacing: DS.Space.sm) {
+            rowContent
+            if let dragItem {
+                // Drag handle: a long press here lifts the row straight away.
+                // Kept outside the context menu, which would swallow the drag.
+                Image(systemName: "line.3.horizontal")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(DS.Style.tertiary)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+                    .onDrag(dragItem)
+                    .accessibilityLabel("Drag to folder")
+                    .accessibilityIdentifier("bookmark-drag-\(node.title)")
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            // One shared Delete shape for folders and bookmarks, so the two
+            // look identical. The folder variant still asks for confirmation
+            // first (it removes a whole subtree); a bookmark deletes directly.
+            if canDelete {
+                Button(role: .destructive) {
+                    if node.isFolder {
+                        onDeleteFolder(node)
+                    } else {
+                        onDelete(node)
+                    }
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            }
+        }
+        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+            if canCreateSubfolder {
+                Button {
+                    onNewSubfolder(node)
+                } label: {
+                    Label("Subfolder", systemImage: "folder.badge.plus")
+                }
+                .tint(DS.Tint.swipeFolder)
+            }
+            if canMove {
+                Button {
+                    if node.isFolder {
+                        onMoveFolder(node)
+                    } else {
+                        onMove(node)
+                    }
+                } label: {
+                    Label("Move", systemImage: "folder")
+                }
+                .tint(DS.Tint.action)
+            }
+        }
+    }
+
+    private var rowContent: some View {
+        HStack(spacing: DS.Space.sm) {
             // Tree indentation: each level pushes the row content right by a
             // fixed step, in place of a DisclosureGroup's native indent.
             Color.clear
@@ -143,45 +199,6 @@ struct BookmarkNodeRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(node.isFolder ? "bookmark-folder-\(node.title)" : "bookmark-row-\(node.title)")
         .accessibilityValue(node.isFolder ? "\(node.totalCount)" : "")
-        .modifier(OptionalDrag(item: dragItem))
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            // One shared Delete shape for folders and bookmarks, so the two
-            // look identical. The folder variant still asks for confirmation
-            // first (it removes a whole subtree); a bookmark deletes directly.
-            if canDelete {
-                Button(role: .destructive) {
-                    if node.isFolder {
-                        onDeleteFolder(node)
-                    } else {
-                        onDelete(node)
-                    }
-                } label: {
-                    Label("Delete", systemImage: "trash")
-                }
-            }
-        }
-        .swipeActions(edge: .leading, allowsFullSwipe: false) {
-            if canCreateSubfolder {
-                Button {
-                    onNewSubfolder(node)
-                } label: {
-                    Label("Subfolder", systemImage: "folder.badge.plus")
-                }
-                .tint(DS.Tint.swipeFolder)
-            }
-            if canMove {
-                Button {
-                    if node.isFolder {
-                        onMoveFolder(node)
-                    } else {
-                        onMove(node)
-                    }
-                } label: {
-                    Label("Move", systemImage: "folder")
-                }
-                .tint(DS.Tint.action)
-            }
-        }
         .contextMenu {
             if node.isFolder {
                 if canCreateSubfolder {
@@ -268,20 +285,6 @@ struct BookmarkNodeRow: View {
                     }
                 }
             }
-        }
-    }
-}
-
-/// `.onDrag` only when a payload exists; applied before `.contextMenu` so the
-/// system's menu-then-lift interplay starts the drag.
-private struct OptionalDrag: ViewModifier {
-    let item: (() -> NSItemProvider)?
-
-    func body(content: Content) -> some View {
-        if let item {
-            content.onDrag(item)
-        } else {
-            content
         }
     }
 }

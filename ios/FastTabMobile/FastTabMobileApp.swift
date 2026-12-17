@@ -111,6 +111,15 @@ public struct FastTabMobileApp: App {
             .task { await accountSession.restoreIfNeeded() }
             // Natural Voice subscription: the one StoreKit listener, started at launch.
             .task { NaturalVoiceAccess.shared.start() }
+            // Start the reader's web view (WebKit's process launch took seconds on the first
+            // open) once the first screen is up, so opening an article paints at once.
+            .task {
+                try? await Task.sleep(for: .milliseconds(500))
+                ReaderWebViewPool.shared.warmUp()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                ReaderWebViewPool.shared.drain()
+            }
             .onChange(of: accountSession.state) { _, state in
                 if case .signedIn = state { Task { await NaturalVoiceAccess.shared.accountDidSignIn() } }
             }

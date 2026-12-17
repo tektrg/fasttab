@@ -120,17 +120,21 @@ public struct ReaderWebView: UIViewRepresentable {
     }
 
     public func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        // Transcript pages embed a small YouTube player that must play in place (not full
-        // screen) and start from a timestamp tap.
-        config.allowsInlineMediaPlayback = true
-        // Only transcript pages: other articles keep the default (no autoplay).
-        if article.youtubeVideoID != nil { config.mediaTypesRequiringUserActionForPlayback = [] }
-        JSMessage.allCases.forEach {
-            config.userContentController.add(context.coordinator, name: $0.rawValue)
+        // Articles: the pool's warm view, so the page starts at once instead of waiting seconds
+        // for WebKit to launch a process (`ReaderWebViewPool`). Transcript pages embed a small
+        // YouTube player that must play in place and autoplay from a timestamp tap: their own
+        // configuration, a fresh view.
+        let wv: WKWebView
+        if article.youtubeVideoID != nil {
+            let config = ReaderWebViewPool.articleConfiguration()
+            config.mediaTypesRequiringUserActionForPlayback = []
+            wv = WKWebView(frame: .zero, configuration: config)
+        } else {
+            wv = ReaderWebViewPool.shared.take()
         }
-
-        let wv = WKWebView(frame: .zero, configuration: config)
+        JSMessage.allCases.forEach {
+            wv.configuration.userContentController.add(context.coordinator, name: $0.rawValue)
+        }
         wv.navigationDelegate = context.coordinator
         wv.scrollView.delegate = context.coordinator
         wv.scrollView.contentInsetAdjustmentBehavior = .automatic

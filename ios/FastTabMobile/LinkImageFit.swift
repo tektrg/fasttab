@@ -26,7 +26,7 @@ enum LinkImageFit {
     }
 
     /// Smaller than this on the short side (after trimming) = an icon, not a picture.
-    static let minSide: CGFloat = 160
+    static let minSide: CGFloat = 120
     /// Wider/taller than this ratio = a banner or strip that crops to nothing useful.
     static let maxRatio: CGFloat = 3
     /// More than this share of see-through pixels = a logo on transparency.

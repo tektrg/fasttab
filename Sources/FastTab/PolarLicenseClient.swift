@@ -46,6 +46,7 @@ enum PolarLicenseClientError: Error, LocalizedError, Equatable {
 
 @MainActor
 final class CustomerPortalPolarLicenseClient: PolarLicenseClient {
+    static let polarAPIVersion = "2026-10"
     private let apiBaseURL: URL
     private let session: URLSession
     private let decoder: JSONDecoder
@@ -97,6 +98,8 @@ final class CustomerPortalPolarLicenseClient: PolarLicenseClient {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Pin the Polar API version; unpinned requests move to 2027-01 on 2027-01-11.
+        request.setValue(Self.polarAPIVersion, forHTTPHeaderField: "Polar-Version")
         request.httpBody = try JSONEncoder.snakeCase.encode(body)
 
         let (data, response) = try await session.data(for: request)

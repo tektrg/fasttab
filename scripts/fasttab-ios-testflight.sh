@@ -12,6 +12,10 @@ set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 bash "${repo_root}/scripts/check-cloudkit-env.sh" "${repo_root}"
+# The Air keeps the iPhone Distribution cert in the fasttab-signing keychain, locked outside a
+# login session: without this, archive/export fail with errSecInternalComponent.
+source "${repo_root}/scripts/lib/signing-keychain.sh"
+unlock_signing_keychain
 notes_file="$(cd "${repo_root}" && realpath "${1:?usage: $0 <notes.txt>}")"
 
 APP_ID=6828689539 # FastTab Reader (app.theindie.FastTabMobile)

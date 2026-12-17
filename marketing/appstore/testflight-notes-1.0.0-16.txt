@@ -1,0 +1,11 @@
+What's new
+- Fixed a crash that could happen when you signed in or out of iCloud on your iPhone.
+- Opening an article zooms in from the card you tapped, showing the title right away. New and finished articles open at the top.
+- Recently opened articles appear almost instantly.
+- Link pictures now fill their frame; logos and small icons get a clean designed background instead of bars.
+- Shuffle scrolls more smoothly, and the cards behind the top one are softly blurred.
+
+What to test
+- Open articles from the Read tab, View all, Shuffle and Search: each should zoom in from where you tapped and start at the top. Articles you opened before should appear almost instantly.
+- Scroll through lists and Shuffle: pictures should fill their frames, nothing stretched or cropped badly, and Shuffle should feel smooth.
+- Tell us anything that feels slow, confusing or broken.

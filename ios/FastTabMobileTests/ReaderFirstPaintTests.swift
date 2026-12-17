@@ -92,7 +92,7 @@ final class ReaderFirstPaintTests: XCTestCase {
             web.removeFromSuperview()
             XCTAssertNotNil(t.total, "article \(index) never painted")
             if let total = t.total { XCTAssertLessThan(total, 1.0, "article \(index) took \(total)s") }
-            try await Task.sleep(for: .milliseconds(300))   // reading time; the pool refills
+            try await Task.sleep(for: .seconds(2))   // reading time; the pool refills 1 s after an open
         }
     }
 

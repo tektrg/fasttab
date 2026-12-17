@@ -267,6 +267,9 @@ public struct BookmarkTreeView: View {
                             },
                             dragItem: BookmarkDropPlanner.canDrag(row.node) ? {
                                 draggedNode = row.node
+                                #if DEBUG
+                                NSLog("[dragdbg] lift \(row.node.id)")
+                                #endif
                                 return NSItemProvider(object: row.node.id as NSString)
                             } : nil
                         )
@@ -437,6 +440,9 @@ public struct BookmarkTreeView: View {
     }
 
     private func dropTargeted(_ folder: BookmarkTreeNode, _ targeted: Bool) {
+        #if DEBUG
+        NSLog("[dragdbg] targeted \(folder.id) \(targeted)")
+        #endif
         if targeted {
             dropTargetID = folder.id
             if case .move = dropPlan(onto: folder) { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
@@ -459,6 +465,9 @@ public struct BookmarkTreeView: View {
 
     private func drop(_ ids: [String], onto folder: BookmarkTreeNode) -> Bool {
         defer { draggedNode = nil; dropTargetID = nil }
+        #if DEBUG
+        NSLog("[dragdbg] drop \(ids) onto \(folder.id) dragged=\(draggedNode?.id ?? "nil")")
+        #endif
         guard let id = ids.first, let dragged = node(withID: id) ?? draggedNode, dragged.id == id else { return false }
         switch BookmarkDropPlanner.plan(dragging: dragged, onto: folder) {
         case .move(let destination):

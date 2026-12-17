@@ -23,7 +23,7 @@ if [ -f /tmp/ios-test-pro.log ]; then
   grep -E "Test skipped|' skipped \(" /tmp/ios-test-pro.log | sort -u | cut -c1-400 | head -20
 fi
 # Diagnostics UI tests print (lines starting [uitest]).
-[ -f /tmp/ios-test-pro.log ] && grep -h "\[uitest\]" /tmp/ios-test-pro.log | cut -c1-2000 | head -60
+[ -f /tmp/ios-test-pro.log ] && grep -h "\[uitest\]\|\[dragdbg\]" /tmp/ios-test-pro.log | cut -c1-20000 | head -60
 # Before/after numbers some tests print (e.g. TranscriptPipelineCostTests).
 [ -f /tmp/ios-test-pro.log ] && grep -h "\[measure\]" /tmp/ios-test-pro.log | sed 's/^.*\[measure\]/[measure]/' | sort -u | head -40
 rm -rf "${IOS_TEST_DD}"

@@ -59,13 +59,102 @@ struct ArdiaControlTests {
         #expect(ArdiaTabLayout(json: Data(#"{"windows":[]}"#.utf8))?.tabs.isEmpty == true)
     }
 
-    @Test func activatePrefersTheCopyInTheFrontWindow() {
+    @Test func activatePrefersAWindowAlreadyOnTheProfile() {
         let home = layout.tabs.last!
-        #expect(layout.tabToActivate(for: row(home.url, profile: "Home", window: home.window, tab: home.index)) == "a-home1")
-        #expect(layout.tabToActivate(for: row("https://only-b.test/")) == "b-only")
+        #expect(layout.tabToActivate(for: row(home.url, profile: "Home", window: home.window, tab: home.index))?.id == "b-home1")
+        #expect(layout.tabToActivate(for: row(home.url))?.id == "b-home1")
+        #expect(layout.tabToActivate(for: row("https://two.test/", profile: "Work"))?.id == "a-work2")
+        // Only in a window on another profile: that copy is all there is.
+        #expect(layout.tabToActivate(for: row("https://only-b.test/"))?.id == "b-only")
         #expect(layout.tabToActivate(for: row("https://gone.test/")) == nil)
         let dup = layout.tabs[3]
-        #expect(layout.tabToActivate(for: row(dup.url, window: 1, tab: dup.index)) == "a-dup2")
+        #expect(layout.tabToActivate(for: row(dup.url, window: 1, tab: dup.index))?.id == "a-dup2")
+    }
+
+    @Test func activateUsesTheFrontWindowWhenNoWindowShowsTheProfile() {
+        let hidden = sample.replacingOccurrences(of: #""profileName":"Home","shown":true"#, with: #""profileName":"Home","shown":false"#)
+        let layout = ArdiaTabLayout(json: Data(hidden.utf8))!
+        #expect(layout.tabToActivate(for: row("https://home.test/", profile: "Home"))?.id == "a-home1")
+        let calls = Calls()
+        #expect(!control(calls, tabs: hidden).open(row("https://new.test/", profile: "Home"), folderProfileName: "Home"))
+        #expect(calls.list == [["tabs", "--json"]])
+        // Home has no folder of its own: launching can't name it, so the front window switches.
+        #expect(control(calls, tabs: hidden).open(row("https://new.test/", profile: "Home"), folderProfileName: nil))
+        #expect(calls.list.contains(["tabs", "open", "--window", "w-a", "--profile", "p-2", "--activate", "https://new.test/"]))
+    }
+
+    @Test func activateRaisesTheOtherWindowBeforeShowingTheTab() {
+        let calls = Calls()
+        #expect(control(calls).activate(row("https://home.test/", profile: "Home")))
+        #expect(calls.list.dropFirst() == [["call", "windows.focus", "-p", "window=w-b"], ["tabs", "activate", "b-home1"]])
+        let front = Calls()
+        #expect(control(front).activate(row("https://two.test/", profile: "Work")))
+        #expect(front.list.dropFirst() == [["tabs", "activate", "a-work2"]])
+    }
+
+    @Test func aWindowThatCannotBeRaisedFallsBackToTheFrontCopy() {
+        let calls = Calls()
+        let ardia = ArdiaControl { arguments in
+            calls.list.append(arguments)
+            if arguments == ["tabs", "--json"] { return sample }
+            return arguments.contains("windows.focus") ? nil : ""
+        }
+        #expect(ardia.activate(row("https://home.test/", profile: "Home")))
+        #expect(calls.list.last == ["tabs", "activate", "a-home1"])
+    }
+
+    private let openInHomeWindow = [
+        ["tabs", "open", "--window", "w-b", "--profile", "p-2", "--activate", "https://new.test/"],
+        ["call", "windows.focus", "-p", "window=w-b"],
+    ]
+
+    @Test func openGoesToTheWindowShowingTheProfile() {
+        for folder in ["Home", nil] {
+            let calls = Calls()
+            #expect(control(calls).open(row("https://new.test/", profile: "home"), folderProfileName: folder))
+            #expect(Array(calls.list.dropFirst()) == openInHomeWindow)
+        }
+        // A row that stored the folder ("Profile 2") instead of the name.
+        let calls = Calls()
+        #expect(control(calls).open(row("https://new.test/", profile: "Profile 2"), folderProfileName: "Home"))
+        #expect(Array(calls.list.dropFirst()) == openInHomeWindow)
+
+        #expect(!control(Calls()).open(row("https://new.test/", profile: "Nobody"), folderProfileName: nil))
+        #expect(!control(Calls()).open(row("https://new.test/"), folderProfileName: nil))
+        #expect(!control(Calls()).open(row("--pin", profile: "Home"), folderProfileName: "Home"))
+        #expect(!control(Calls(), actions: nil).open(row("https://new.test/", profile: "Home"), folderProfileName: "Home"))
+    }
+
+    /// Windows show Home and Other; Work is hidden and shares its data with Home.
+    @Test func historyOpensInAWindowOfAProfileSharingItsData() {
+        let tabs = sample
+            .replacingOccurrences(of: #""profileName":"Work","shown":true"#, with: #""profileName":"Work","shown":false"#)
+        let calls = Calls()
+        let ardia = ArdiaControl { arguments in
+            calls.list.append(arguments)
+            if arguments == ["tabs", "--json"] { return tabs }
+            return arguments.contains("profiles.list")
+                ? #"[{"id":"default","sharesDataWith":["p-2"]},{"id":"p-2","sharesDataWith":["default"]}]"# : ""
+        }
+        let visit = BrowserSearchResult(title: "t", url: "https://new.test/", browserName: "Ardia", type: .history,
+                                        timestamp: Date(), profileName: "Work")
+        #expect(ardia.open(visit, folderProfileName: "Work"))
+        #expect(Array(calls.list.suffix(2)) == openInHomeWindow)
+        // A pinned tab of Work belongs to Work alone.
+        #expect(!ardia.open(row("https://new.test/", profile: "Work"), folderProfileName: "Work"))
+    }
+
+    @Test func anOpenThatAnsweredTooLateIsNotOpenedTwice() {
+        let calls = Calls()
+        let after = sample.replacingOccurrences(
+            of: #"{"type":"tab","id":"b-home1""#,
+            with: #"{"type":"tab","id":"b-new","url":"https://new.test/","title":"N"},{"type":"tab","id":"b-home1""#)
+        let ardia = ArdiaControl { arguments in
+            calls.list.append(arguments)
+            if arguments == ["tabs", "--json"] { return calls.list.count == 1 ? sample : after }
+            return arguments.contains("open") ? nil : ""
+        }
+        #expect(ardia.open(row("https://new.test/", profile: "Home"), folderProfileName: "Home"))
     }
 
     @Test func mirrorsAreNotAmbiguousButRealDuplicatesAre() {

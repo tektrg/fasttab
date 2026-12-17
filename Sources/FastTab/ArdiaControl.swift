@@ -33,10 +33,60 @@ struct ArdiaControl: Sendable {
         run(["tabs", "--json"]).flatMap { ArdiaTabLayout(json: Data($0.utf8)) }
     }
 
-    /// Shows the tab in its window. Ardia does not raise the window: the caller activates the app.
+    /// Shows the tab, in a window already on its profile when there is one, and brings that window
+    /// forward inside Ardia. The caller activates the app.
     func activate(_ result: BrowserSearchResult) -> Bool {
-        guard let id = layout()?.tabToActivate(for: result) else { return false }
-        return run(["tabs", "activate", id]) != nil
+        guard let layout = layout(), var tab = layout.tabToActivate(for: result) else { return false }
+        if tab.window != 1, !focus(tab.windowID) {
+            // That window can't be raised: the front window's copy is at least visible.
+            tab = layout.copies.first {
+                $0.window == 1 && $0.url == tab.url && $0.profileName == tab.profileName
+            } ?? tab
+        }
+        return run(["tabs", "activate", tab.id]) != nil
+    }
+
+    /// Opens the row's address in a window already showing its profile. False when there is none, so
+    /// the caller launches Ardia with the profile folder, which switches a window's profile.
+    ///
+    /// `folderProfileName` names the row's Chromium folder. Profiles can share one folder (Ardia's
+    /// "shares data with"), and then only the first has it: a tab row of another one has none, and a
+    /// bookmark or history row of the folder belongs to all of them.
+    func open(_ result: BrowserSearchResult, folderProfileName: String?) -> Bool {
+        // Ardia 0.2.51 rejects a "--" separator, so an address that reads as an option is left out.
+        guard !result.url.hasPrefix("-"), let layout = layout(),
+              let profile = layout.profile(named: result.profileName) ?? layout.profile(named: folderProfileName)
+        else { return false }
+
+        var windowID = layout.window(showing: [profile.id])
+        if windowID == nil, result.type != .tab {
+            windowID = layout.window(showing: profilesSharingData(with: profile.id))
+        }
+        // No folder to launch with: switch the front window here, or the page lands on any profile.
+        if windowID == nil, folderProfileName == nil { windowID = layout.windows.first?.id }
+        guard let windowID else { return false }
+        let shown = layout.windows.first { $0.id == windowID }?.shownProfileID
+        let target = folderProfileName == nil ? profile.id : shown ?? profile.id
+
+        if run(["tabs", "open", "--window", windowID, "--profile", target, "--activate", result.url]) == nil {
+            // Refused, or opened but answered too late: opening it again would leave two.
+            let before = Set(layout.copies.map(\.id))
+            guard let now = self.layout(), now.copies.contains(where: { !before.contains($0.id) && $0.url == result.url })
+            else { return false }
+        }
+        _ = focus(windowID)
+        return true
+    }
+
+    private func profilesSharingData(with id: String) -> [String] {
+        struct Profile: Decodable { let id: String; let sharesDataWith: [String]? }
+        guard let json = run(["call", "profiles.list", "--json"]),
+              let all = try? JSONDecoder().decode([Profile].self, from: Data(json.utf8)) else { return [] }
+        return all.first { $0.id == id }?.sharesDataWith ?? []
+    }
+
+    private func focus(_ windowID: String) -> Bool {
+        run(["call", "windows.focus", "-p", "window=\(windowID)"]) != nil
     }
 
     /// Nil when Ardia could not be asked at all.
@@ -74,6 +124,9 @@ struct ArdiaTabLayout: Equatable, Sendable {
         let profileName: String
         /// 1 = the window Ardia last had focused.
         let window: Int
+        let windowID: String
+        /// Its window is on this tab's profile now, so showing it switches no profile.
+        let isProfileShown: Bool
         let index: Int
         let isActive: Bool
         let isPinned: Bool
@@ -85,12 +138,24 @@ struct ArdiaTabLayout: Equatable, Sendable {
 
     enum CloseTarget: Equatable { case tab(String), notFound, ambiguous }
 
+    struct OpenWindow: Equatable, Sendable { let id: String; let shownProfileID: String? }
+    struct Profile: Equatable, Sendable { let id: String; let name: String }
+
     let tabs: [Tab]
     let copies: [Tab]
+    /// Last focused window first.
+    let windows: [OpenWindow]
+    let profiles: [Profile]
 
     init?(json: Data) {
         guard let file = try? JSONDecoder().decode(File.self, from: json) else { return nil }
         let windows = file.windows.filter(\.focused) + file.windows.filter { !$0.focused }
+        self.windows = windows.map { OpenWindow(id: $0.id, shownProfileID: $0.spaces.first(where: \.shown)?.profile) }
+        var profiles: [Profile] = []
+        for space in windows.flatMap(\.spaces) where !profiles.contains(where: { $0.id == space.profile }) {
+            profiles.append(Profile(id: space.profile, name: space.profileName))
+        }
+        self.profiles = profiles
 
         var spaces: [(profile: String, shown: Bool, tabs: [Tab])] = []
         for (offset, window) in windows.enumerated() {
@@ -105,7 +170,7 @@ struct ArdiaTabLayout: Equatable, Sendable {
                     guard let id = item.id, let url = item.url, !url.isEmpty else { continue }
                     found.append(Tab(
                         id: id, url: url, title: item.title ?? "", profileName: space.profileName,
-                        window: offset + 1, index: index,
+                        window: offset + 1, windowID: window.id, isProfileShown: space.shown, index: index,
                         isActive: space.shown && id == space.activeTab,
                         isPinned: position < pins.count,
                         mirrorKey: position < pins.count ? pins[position] : url, windowTitle: ""))
@@ -136,12 +201,26 @@ struct ArdiaTabLayout: Equatable, Sendable {
         tabs = merged.sorted { ($0.window, $0.index) < ($1.window, $1.index) }
     }
 
-    /// Prefers the copy in the front window: activating Ardia raises that one, and Ardia has no
-    /// way to raise another.
-    func tabToActivate(for result: BrowserSearchResult) -> String? {
-        let matches = matches(for: result)
-        if let exact = exactMatch(for: result, in: matches), exact.window == 1 { return exact.id }
-        return (matches.first { $0.window == 1 } ?? exactMatch(for: result, in: matches) ?? matches.first)?.id
+    /// A copy in a window already on the tab's profile, so no window has to switch; else the front
+    /// window's copy.
+    func tabToActivate(for result: BrowserSearchResult) -> Tab? {
+        var matches = matches(for: result)
+        let exact = exactMatch(for: result, in: matches)
+        if let exact { matches = matches.filter { $0.profileName == exact.profileName } }
+        let shown = matches.filter(\.isProfileShown)
+        let candidates = shown.isEmpty ? matches : shown
+        guard let window = candidates.map(\.window).min() else { return nil }
+        if let exact, exact.window == window { return exact }
+        return candidates.first { $0.window == window }
+    }
+
+    func profile(named name: String?) -> Profile? {
+        guard let wanted = ProfileNames.key(name) else { return nil }
+        return profiles.first { ProfileNames.key($0.name) == wanted }
+    }
+
+    func window(showing profileIDs: [String]) -> String? {
+        windows.first { $0.shownProfileID.map(profileIDs.contains) ?? false }?.id
     }
 
     /// Closing one copy closes its mirrors too, so mirrors are not an ambiguity; two tabs with
@@ -171,7 +250,7 @@ struct ArdiaTabLayout: Equatable, Sendable {
     // MARK: - JSON
 
     private struct File: Decodable { let windows: [Window] }
-    private struct Window: Decodable { let focused: Bool; let spaces: [Space] }
+    private struct Window: Decodable { let id: String; let focused: Bool; let spaces: [Space] }
     private struct Space: Decodable {
         let profile: String
         let profileName: String

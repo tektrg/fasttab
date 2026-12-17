@@ -861,6 +861,15 @@ struct ChromiumBackend: BrowserBackend {
     }
 
     func openURL(_ result: BrowserSearchResult) {
+        // Two Ardia windows on two profiles: use the one already on the row's profile. The launch
+        // below lets Ardia pick the window and switch its profile.
+        if let ardia, ardia.open(result, folderProfileName: launchDirectory(for: result).flatMap { folder in
+            profiles().first { $0.name == folder }?.displayName
+        }) {
+            runAppleScript("tell application id \"\(bundleIdentifier)\" to activate", logger: logger, action: "openURL")
+            return
+        }
+
         // Ghost pins remember their window. Reopen there first — the profile
         // launch below only reaches the profile's last-used window.
         if result.isGhost, let win = result.windowIndex, ghostWindowStillMatches(result, windowIndex: win) {

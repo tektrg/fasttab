@@ -727,7 +727,7 @@ private struct BookmarkDropTarget: ViewModifier {
 
     func body(content: Content) -> some View {
         if isEnabled {
-            content.onDrop(of: [.item], delegate: Delegate(onTargetChange: onTargetChange, onDrop: onDrop))
+            content.onDrop(of: [.utf8PlainText, .plainText, .text], delegate: Delegate(onTargetChange: onTargetChange, onDrop: onDrop))
         } else {
             content
         }

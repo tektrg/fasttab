@@ -7,8 +7,8 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Arg `reset-storekit`: restart the simulator's storekitd inside the lease before testing.
 [ "${1:-}" = reset-storekit ] && export IOS_TEST_RESET_STOREKIT=1
-# Arg `only:<Target/Class>`: run just those tests, e.g. only:FastTabMobileUITests
-case "${1:-}" in only:*) export IOS_TEST_ONLY="${1#only:}" ;; esac
+# Arg `ui`: run just the UI tests (FastTabMobileUITests). Plain word: air-gate allows no `:`.
+[ "${1:-}" = ui ] && export IOS_TEST_ONLY=FastTabMobileUITests
 export IOS_TEST_ANY_HOST=1 IOS_TEST_DD="${root}/build/DerivedData-ios-air"
 bash "${root}/scripts/ios-test-pro.sh" "${root}"; rc=$?
 # The full log stays on the Air; print the failing assertions so the caller can see why.

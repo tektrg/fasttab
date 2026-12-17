@@ -83,10 +83,11 @@ enum LinkCardImageLoader {
     static func fittedCardImage(_ image: UIImage) -> UIImage? {
         let longSide = max(image.size.width, image.size.height) * image.scale
         let target = longSide > cardMaxPixelSize ? cardMaxPixelSize / longSide : 1
+        // Both calls decode now (we are off the main thread), so a view never decodes on draw.
         let small = target < 1
             ? image.preparingThumbnail(of: CGSize(width: image.size.width * image.scale * target,
                                                   height: image.size.height * image.scale * target))
-            : image
+            : image.preparingForDisplay()
         guard let cg = (small ?? image).cgImage, let out = fitted(cg) else { return nil }
         return UIImage(cgImage: out)
     }

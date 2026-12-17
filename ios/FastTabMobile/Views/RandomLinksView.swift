@@ -696,7 +696,9 @@ private struct RandomCardView: View {
         .background(DS.Palette.surface)
         .overlay(DS.Palette.canvasTop.opacity(dim).allowsHitTesting(false))
         .clipShape(cardShape)
-        .dsShadow(.floating)
+        // Shadow from the plain shape, not the photo: a content shadow is re-rendered offscreen
+        // every frame the card moves or leans.
+        .background(cardShape.fill(DS.Palette.surface).dsShadow(.floating))
     }
 
     private var cardText: some View {

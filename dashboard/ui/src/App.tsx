@@ -147,7 +147,7 @@ export default function App() {
           ref={searchRef}
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
-          placeholder="Filter agents by name, machine, folder, status… ( / to focus )"
+          placeholder="Filter agents by name, machine, folder, status, pane id… ( / to focus )"
           size="xs"
           rightSection={
             query ? (

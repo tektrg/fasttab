@@ -123,6 +123,7 @@ enum LiveAgentMapper {
             promptExcerpt: questionText ?? StatusTextCleaner.singleLine(agent.screenSignal, maxLength: promptExcerptMaxLength),
             canFocus: true,
             hasHookData: agent.hasHookData ?? false,
+            tabId: host.isHerdr ? agent.tabId : nil,
             rowId: agent.rowId,
             sessionId: sessionId,
             // Status-only rows: the dashboard refuses stop/close on them; never offer Done.

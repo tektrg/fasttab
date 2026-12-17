@@ -35,6 +35,8 @@ struct AgentSnapshot: Identifiable, Equatable, Sendable {
     /// False for non-Claude panes (plain shells, other CLIs) and for Claude panes on another machine (the
     /// hook cache is this Mac's only): their section is read off the screen. "Is it Claude?" is `isClaude`.
     let hasHookData: Bool
+    /// herdr tab id ("w6:t2"; a remote row's comes without its machine). Search only (`PaneIdSearch`).
+    var tabId: String? = nil
     /// The dashboard's row id (the session id): what stop/close are addressed to.
     /// Nil when the dashboard gave none.
     var rowId: String? = nil

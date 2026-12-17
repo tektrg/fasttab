@@ -143,6 +143,8 @@ struct DashboardQuestionOption: Decodable {
 
 struct DashboardAgent: Decodable {
     let paneId: String?
+    /// herdr tab id ("w6:t2", no machine prefix); absent on status-only rows and older dashboards.
+    let tabId: String?
     let label: String?
     let cwd: String?
     let hookState: String?
@@ -203,7 +205,7 @@ struct DashboardAgent: Decodable {
 
     private enum CodingKeys: String, CodingKey {
         case limitWall, account, section, reason, pinKey, feedStale, screenDraft, answerMode, screenSuggestion
-        case paneId, label, cwd, hookState, hookSinceSec, screenActivitySec, hasHookData, residue
+        case paneId, tabId, label, cwd, hookState, hookSinceSec, screenActivitySec, hasHookData, residue
         case agentSession, hookReason, screenState, screenSignal, screenQuestion, rowId, actions
         case source, openUrl, tmuxTarget, messageVia, agentKind, messageRefusal, acceptsImages, hookRequest, transcriptQuestion
         case wrapUpQuestion
@@ -212,6 +214,7 @@ struct DashboardAgent: Decodable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         paneId = container.lenient(.paneId)
+        tabId = container.lenient(.tabId)
         label = container.lenient(.label)
         cwd = container.lenient(.cwd)
         hookState = container.lenient(.hookState)

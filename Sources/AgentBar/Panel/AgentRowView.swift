@@ -23,6 +23,9 @@ struct AgentRowView: View {
     var highlightedButton: RowButton?
     /// This row's details were just copied (its copy icon shows a check).
     var isCopied = false
+    /// The pane id the search matched on ("oracle:w4:p6"), shown as a small tag so the user sees why the
+    /// row is listed; nil when the search did not match an id (`PaneIdSearch.matchedIdLabel`).
+    var matchedPaneId: String?
     /// "Report to…"/"Stop reporting" for this row (`TreeRowActions`), merged into the ⋯ menu
     /// alongside Done/Close pane/Compact/Clear.
     var treeMenuItems: [RowButtonSpec] = []
@@ -73,6 +76,7 @@ struct AgentRowView: View {
                     .lineLimit(1)
             }
             if let hostBadge = agent.host.badgeText { MachineBadgeView(text: hostBadge) }
+            if let matchedPaneId { MachineBadgeView(text: matchedPaneId).help("Matched its pane id") }
             accountTags
             nestingDecorations
             if agent.hasUnpushedCommits {

@@ -9,6 +9,7 @@ import { ChiefCheckinsCard } from "../ChiefCheckinsCard";
 import { groupByFolder, persistGroupBy, readGroupBy } from "./folderGrouping";
 import {
   agentSearchable,
+  matchedPaneChip,
   agentSections,
   agentsEmptyText,
   filterCounts,
@@ -67,10 +68,12 @@ export function AgentsTab({
   };
 
   const row = (a: PhoneAgent) => {
+    const paneChip = matchedPaneChip(a, query);
+    const chipList = [a.machine !== "local" ? a.machine : null, paneChip].filter((c): c is string => !!c);
     const props = {
       initials: initialsOf(a.name),
       name: a.name,
-      chips: a.machine !== "local" ? [a.machine] : undefined,
+      chips: chipList.length ? chipList : undefined,
       age: fmtAge(a.ageSec),
       status: a.ui,
       pinned: !!isPinned?.(a.pinKey),
@@ -102,7 +105,7 @@ export function AgentsTab({
         <TextInput
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
-          placeholder="Search agents, folders"
+          placeholder="Search agents, folders, pane ids"
           aria-label="Search agents"
           enterKeyHint="search"
           className="phone-search-input"

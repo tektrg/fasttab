@@ -136,25 +136,44 @@ enum AgentListBuilder {
     /// in one of them (accent- and case-insensitive).
     /// A sleeping row's status text is only its age ("Sleeping · 2d ago"), so just "Sleeping"
     /// is searched: otherwise "ag" (…agentbar) or "d" would match every sleeping session via "ago".
+    /// A word naming the row's herdr pane or tab id ("w4:p6", "p6", "oracle:w4:p6") counts as found
+    /// (`PaneIdSearch`); the other words still match the texts above.
     static func agents(_ agents: [AgentSnapshot], matching query: String) -> [AgentSnapshot] {
         let searchQuery = SearchBoxQuery(query)
         guard !searchQuery.isEverything else { return agents }
-        return agents.filter { searchQuery.matches(searchTexts(of: $0)) }
+        guard PaneIdSearch.mayNameAnId(query) else { return agents.filter { searchQuery.matches(searchTexts(of: $0)) } }
+        return agents.filter { agent in
+            let paneMatch = PaneIdSearch.match(query, agent: agent)
+            guard paneMatch.fit != nil else { return searchQuery.matches(searchTexts(of: agent)) }
+            return SearchBoxQuery(paneMatch.rest).matches(searchTexts(of: agent))
+        }
     }
 
     /// Per matching agent, how well it fits the typed words (IndieSearch `SearchRelevance`; the label
     /// is the "title"). Empty for blank, wildcard and regex queries: they keep the usual order.
+    /// A row found by its pane id outranks every text match (`paneFitBonus`); an exact id ("w4:p6")
+    /// outranks a partial one ("p6").
     static func relevance(of agents: [AgentSnapshot], matching query: String) -> [String: Int] {
         let searchQuery = SearchBoxQuery(query)
         guard case .words = searchQuery.kind else { return [:] }
+        let readsIds = PaneIdSearch.mayNameAnId(query)
         return Dictionary(agents.map { agent in
-            (agent.id, searchQuery.relevance(foldedKeys: searchTexts(of: agent).compactMap { $0 }.map(foldForMatching)))
+            let keys = searchTexts(of: agent).compactMap { $0 }.map(foldForMatching)
+            let paneMatch = readsIds ? PaneIdSearch.match(query, agent: agent) : nil
+            guard let paneMatch, let fit = paneMatch.fit else { return (agent.id, searchQuery.relevance(foldedKeys: keys)) }
+            return (agent.id, paneFitBonus * fit.rawValue + SearchBoxQuery(paneMatch.rest).relevance(foldedKeys: keys))
         }, uniquingKeysWith: max)
     }
 
+    /// Above any text score (`SearchRelevance` gives at most ~125 per word).
+    static let paneFitBonus = 10_000
+
+    /// The texts a query word may match. A row on another machine adds that machine's name (the prefix of
+    /// its pane id, e.g. "oracle"), so "oracle w4:p6" finds it.
     private static func searchTexts(of agent: AgentSnapshot) -> [String?] {
         let statusKey = agent.section == .sleeping ? SleepingSessionMapper.statusPrefix : agent.statusText
-        return [agent.label, agent.projectName, agent.cwd, agent.promptExcerpt, statusKey]
+        let machine = PaneIdSearch.Ids(paneId: agent.paneId, tabId: nil).machine
+        return [agent.label, agent.projectName, agent.cwd, agent.promptExcerpt, statusKey, machine]
     }
 
     /// While searching, or before a non-empty tree has loaded: the old flat status sections

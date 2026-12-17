@@ -1,0 +1,26 @@
+{
+  "about": "Search by herdr pane id: shared by AgentBarTests PaneIdSearchTests (Swift) and dashboard/ui agentmatch-paneid.test.ts (byte copy; the web test fails on drift). `matches` lists the rows found, best first; the value is the pane-id fit (exact | partial) or null when only the row's text matched.",
+  "rows": [
+    { "name": "alpha", "machine": "local", "paneId": "w4:p6", "tabId": "w4:t6", "latestLine": "idle" },
+    { "name": "beta", "machine": "oracle", "paneId": "oracle:w4:p6", "tabId": "w4:t6", "latestLine": "idle" },
+    { "name": "gamma", "machine": "local", "paneId": "w1:p61", "tabId": "w1:t9", "latestLine": "idle" },
+    { "name": "delta", "machine": "oracle", "paneId": "oracle:w2:pSP", "tabId": "w2:tSJ", "latestLine": "idle" },
+    { "name": "zeta", "machine": "local", "paneId": "w9:p2", "tabId": "w9:t2", "latestLine": "fixing p6 crash" },
+    { "name": "desktop", "machine": "local", "paneId": null, "tabId": null, "latestLine": "idle" }
+  ],
+  "cases": [
+    { "query": "w4:p6", "matches": [["alpha", "exact"], ["beta", "exact"]] },
+    { "query": "W4:P6", "matches": [["alpha", "exact"], ["beta", "exact"]] },
+    { "query": "p6", "matches": [["alpha", "partial"], ["beta", "partial"], ["zeta", null]] },
+    { "query": "oracle:w4:p6", "matches": [["beta", "exact"]] },
+    { "query": "oracle w4:p6", "matches": [["beta", "exact"]] },
+    { "query": "oracle p6", "matches": [["beta", "partial"]] },
+    { "query": "alpha p6", "matches": [["alpha", "partial"]] },
+    { "query": "psp", "matches": [["delta", "partial"]] },
+    { "query": "w4:t6", "matches": [["alpha", "exact"], ["beta", "exact"]] },
+    { "query": "t9", "matches": [["gamma", "partial"]] },
+    { "query": "p61", "matches": [["gamma", "partial"]] },
+    { "query": "w4:p", "matches": [] },
+    { "query": "gamma", "matches": [["gamma", null]] }
+  ]
+}

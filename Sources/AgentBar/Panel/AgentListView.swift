@@ -65,6 +65,7 @@ struct AgentListView: View {
                 sentLabel: model.sentLabel(for: agent),
                 highlightedButton: isSelected ? model.highlightedButton : nil,
                 isCopied: model.copier.copiedAgentID == agent.id,
+                matchedPaneId: PaneIdSearch.matchedIdLabel(model.query, agent: agent),
                 treeMenuItems: TreeRowActions.menuItems(forAgentID: agent.id, tree: model.treeModel.tree),
                 reportTargets: model.treeModel.tree?.reportTargets(for: agent.id) ?? ([], []),
                 onPress: { model.press($0, on: agent.id) },

@@ -3,7 +3,7 @@
 import type { BoardRow, NeedsYouRow, SleepingSession } from "../../types";
 import { rowLabel } from "../../sessionActions";
 import type { UiStatus } from "../../ui/status";
-import type { SearchableAgent } from "../../agentMatch";
+import { paneIdFit, type SearchableAgent } from "../../agentMatch";
 import { folderBasename, type FolderGroupable } from "./folderGrouping";
 
 export type PhoneTab = "inbox" | "agents" | "feedback" | "settings";
@@ -96,7 +96,7 @@ export function needsYouUiStatus(kind: NeedsYouRow["kind"], reason?: NeedsYouRow
 }
 
 export function needsYouSearchable(n: NeedsYouRow): SearchableAgent {
-  return { name: n.label, machine: n.machine || "local", status: n.detail, latestLine: n.detail };
+  return { name: n.label, machine: n.machine || "local", status: n.detail, latestLine: n.detail, paneId: n.paneId };
 }
 
 export function initialsOf(name: string): string {
@@ -153,7 +153,18 @@ export function agentSearchable(a: PhoneAgent): SearchableAgent {
     project: a.cwd,
     status: a.bucket,
     latestLine: a.subtitle,
+    paneId: a.row?.derived.paneId ?? null,
+    tabId: a.row?.derived.tabId ?? null,
   };
+}
+
+/** The pane id chip of a row the search found by its pane id ("w4:p6", "p6"),
+ *  so the user sees why it is listed; null otherwise. A remote row already
+ *  carries its machine chip, so the id drops the machine. */
+export function matchedPaneChip(a: PhoneAgent, query: string): string | null {
+  const paneId = a.row?.derived.paneId;
+  if (!paneId || !query.trim() || !paneIdFit(agentSearchable(a), query)) return null;
+  return paneId.startsWith(a.machine + ":") ? paneId.slice(a.machine.length + 1) : paneId;
 }
 
 export interface BuildAgentsOptions {

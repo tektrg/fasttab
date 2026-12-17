@@ -350,8 +350,38 @@ extension ContentView {
         case .history:
             appendChip(.init(kind: .history(nil)))
             triggerFetch()
-        case .commandbar, .highlights, .settings:
+        case .reader:
+            appState.hideCommandBar()
+            let article = MacDemoData.articles[0]
+            MacReaderWindowRouter.shared.open(url: article.url, title: article.title)
+        case .commandbar:
+            let queries = MacDemoScreen.typedQueriesAtLaunch
+            if !queries.isEmpty { Task { @MainActor in await playDemoTyping(queries) } }
+        case .highlights, .settings:
             break
+        }
+    }
+
+    /// Demo screen recordings only: types each query a letter at a time, opens the top result
+    /// (the demo browser logs the jump, `DemoBrowserBackend.activateTab`), then reopens the bar.
+    @MainActor
+    func playDemoTyping(_ queries: [String]) async {
+        func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
+        for (step, query) in queries.enumerated() {
+            if step > 0 {
+                await pause(2.4)
+                appState.showCommandBar(openedBy: .mouse)
+                await pause(0.9)
+            } else {
+                await pause(1.2)
+            }
+            for count in 1...query.count {
+                searchText = String(query.prefix(count))
+                await pause(0.28)
+            }
+            await pause(1.1)
+            if appState.selectedIndex < 0, !displayedItems.isEmpty { appState.selectedIndex = 0 }
+            activateSelectedDisplayItem()
         }
     }
 

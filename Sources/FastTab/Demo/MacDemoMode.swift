@@ -53,6 +53,22 @@ enum MacDemoMode {
         isEnabled ? (UserDefaults(suiteName: defaultsSuiteName) ?? .standard) : .standard
     }
 
+    /// One line per tab the bar opened in demo mode: `<browser>\t<url>`. Recording scripts
+    /// watch it to switch the real (demo-profile) browser window. Wiped with the demo folder.
+    static var jumpLog: URL { demoSupportDirectory.appendingPathComponent("jumps.tsv") }
+
+    static func logJump(browser: String, url: String, to file: URL = jumpLog) {
+        let line = Data("\(browser)\t\(url)\n".utf8)
+        if let handle = try? FileHandle(forWritingTo: file) {
+            defer { try? handle.close() }
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: line)
+        } else {
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? line.write(to: file)
+        }
+    }
+
     // MARK: - Seeding
 
     /// Wipes and re-seeds the demo folder and settings. Call once at launch, before any store

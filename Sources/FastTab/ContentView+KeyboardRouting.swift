@@ -19,7 +19,7 @@ extension ContentView {
         appState.hideCommandBar()
     }
 
-    private func activateSelectedDisplayItem() {
+    func activateSelectedDisplayItem() {
         let items = displayedItems
         guard items.indices.contains(appState.selectedIndex) else {
             // No selection to activate — typically because the fetch for this

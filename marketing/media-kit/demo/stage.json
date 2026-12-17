@@ -1,0 +1,55 @@
+{
+  "_doc": "Demo data for the media kit. Every URL/title here must match Sources/FastTab/Demo/MacDemoData.swift (the app shows those tabs; the browsers show these pages). Made-up sites only. Chrome forces https on .dev (HSTS preload), so the .dev demo tab is left out of the browser stage.",
+  "queries": [
+    "lis",
+    "din"
+  ],
+  "chrome": [
+    {
+      "url": "https://boards.example.com/q4-planning",
+      "title": "Q4 planning board",
+      "site": "Boards"
+    },
+    {
+      "url": "https://quietkitchen.co/one-pot-weeknight-dinners",
+      "title": "Ten one-pot dinners for busy weeknights",
+      "site": "Quiet Kitchen"
+    },
+    {
+      "url": "https://deepsky.science/why-we-should-look-up-more",
+      "title": "Why we should look up more often",
+      "site": "Deep Sky"
+    }
+  ],
+  "safari": [
+    {
+      "url": "https://slowpage.blog/the-art-of-the-unhurried-read",
+      "title": "The art of the unhurried read",
+      "site": "Slow Page"
+    },
+    {
+      "url": "https://studiomargin.com/a-field-guide-to-good-typography",
+      "title": "A field guide to good typography",
+      "site": "Studio Margin"
+    },
+    {
+      "url": "https://northwindtravel.com/walking-lisbon-in-a-day",
+      "title": "Walking Lisbon in a day",
+      "site": "Northwind Travel"
+    },
+    {
+      "url": "https://fieldnotesdaily.com/how-to-take-a-real-break",
+      "title": "How to take a real break",
+      "site": "Field Notes Daily"
+    }
+  ],
+  "start_front": "chrome",
+  "chrome_start_tab": "https://boards.example.com/q4-planning",
+  "safari_start_tab": "https://slowpage.blog/the-art-of-the-unhurried-read",
+  "body": "A made-up page for the Fast Tab demo. Nothing here is real: the site, the author and the words were written for screenshots.",
+  "recording": {
+    "seconds": 17,
+    "trim_start": 1.5,
+    "trim_length": 13.5
+  }
+}

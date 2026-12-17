@@ -457,7 +457,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 AppState.shared.showCommandBar(openedBy: .mouse)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { openDemoScreen() }
-            if demoScreen.settingsTab == nil {
+            // The reader screen hides the bar on purpose: don't reopen it.
+            if demoScreen.settingsTab == nil, demoScreen != .reader {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                     if !AppState.shared.isVisible { openDemoScreen() }
                 }

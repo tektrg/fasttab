@@ -29,4 +29,19 @@ struct MacDemoScreenTests {
     @Test func offInTestProcess() {
         #expect(MacDemoScreen.atLaunch == nil)
     }
+
+    @Test func typedQueriesParse() {
+        #expect(MacDemoScreen.typedQueries(arguments: ["FastTab", "-FastTabDemoType", "lis, not,"], demoEnabled: true) == ["lis", "not"])
+        #expect(MacDemoScreen.typedQueries(arguments: ["FastTab", "-FastTabDemoType", "lis"], demoEnabled: false).isEmpty)
+        #expect(MacDemoScreen.typedQueries(arguments: ["FastTab", "-FastTabDemoType"], demoEnabled: true).isEmpty)
+        #expect(MacDemoScreen.reader.settingsTab == nil)
+    }
+
+    @Test func jumpLogAppendsLines() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("jumps-\(UUID().uuidString).tsv")
+        defer { try? FileManager.default.removeItem(at: file) }
+        MacDemoMode.logJump(browser: "Safari", url: "https://a.example", to: file)
+        MacDemoMode.logJump(browser: "Google Chrome", url: "https://b.example", to: file)
+        #expect(try String(contentsOf: file, encoding: .utf8) == "Safari\thttps://a.example\nGoogle Chrome\thttps://b.example\n")
+    }
 }

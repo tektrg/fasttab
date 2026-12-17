@@ -1,0 +1,12 @@
+{
+  "_doc": "Cover copy (16:9). Edit and run ./render.sh cover; no re-shoot needed. Colors are Indie design token names (IndieLibKit ts/design-tokens/dist/tokens.json, dark mode).",
+  "headline": "Type 3 letters. Land on the tab.",
+  "subline": "Fast Tab for Mac: every Safari and Chrome tab in one bar",
+  "background": "color.ink.750",
+  "text": "color.paper.0",
+  "accent": "accent-preset.cobalt.default",
+  "captions": [
+    "Mac",
+    "iPhone"
+  ]
+}

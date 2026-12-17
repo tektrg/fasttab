@@ -79,7 +79,11 @@ struct DemoBrowserBackend: BrowserBackend {
         return .closed
     }
 
-    func activateTab(_ result: BrowserSearchResult) {}
+    /// No browser is driven; the jump is appended to `MacDemoMode.jumpLog` so a recording
+    /// script can bring the matching (demo-only) browser window forward.
+    func activateTab(_ result: BrowserSearchResult) {
+        MacDemoMode.logJump(browser: appName, url: result.url)
+    }
     func openURL(_ result: BrowserSearchResult) {}
     func deleteHistoryItem(_ result: BrowserSearchResult) {}
 

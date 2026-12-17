@@ -31,9 +31,9 @@ final class ReaderFirstPaintTests: XCTestCase {
             var __ftStartEpoch = Date.now();
             document.addEventListener('DOMContentLoaded', function(){
               var t = performance.timing;
-              window.webkit.messageHandlers.probeDOM.postMessage({
+              window.webkit.messageHandlers.probeDOM.postMessage(JSON.stringify({
                 scriptStartEpoch: __ftStartEpoch, navStart: t.navigationStart, responseEnd: t.responseEnd,
-                domLoading: t.domLoading, domInteractive: t.domInteractive, dclEpoch: Date.now() });
+                domLoading: t.domLoading, domInteractive: t.domInteractive, dclEpoch: Date.now() }));
             });
             """,
             injectionTime: .atDocumentStart, forMainFrameOnly: true))

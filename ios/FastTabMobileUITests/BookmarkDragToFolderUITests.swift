@@ -31,6 +31,7 @@ final class BookmarkDragToFolderUITests: XCTestCase {
         let result = XCTWaiter.wait(for: [expectation(for: moved, evaluatedWith: research)], timeout: 5)
         if result != .completed {
             print("[uitest] research value \(String(describing: research.value)) startups value \(String(describing: startups.value))")
+            print("[uitest] drag steps: " + app.descendants(matching: .any)["bookmark-drag-debug"].firstMatch.label)
             print("[uitest] tree " + app.debugDescription.replacingOccurrences(of: "\n", with: " | "))
         }
         XCTAssertEqual(result, .completed, "Research should hold 2 bookmarks after the drop")

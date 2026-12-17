@@ -126,4 +126,19 @@ final class ShuffleCardStackTests: XCTestCase {
         let pose = ShuffleStackLayout.pose(depth: 1, dragProgress: 0, seed: "item-a", reduceMotion: true)
         XCTAssertEqual(pose.rotation, 0)
     }
+
+    // MARK: - Depth blur
+
+    func testBackCardsBlurMoreWithDepthTopIsSharp() {
+        XCTAssertEqual(ShuffleStackLayout.blurRadius(depth: 0, reduceTransparency: false), 0)
+        let one = ShuffleStackLayout.blurRadius(depth: 1, reduceTransparency: false)
+        let two = ShuffleStackLayout.blurRadius(depth: 2, reduceTransparency: false)
+        XCTAssertGreaterThan(one, 0)
+        XCTAssertGreaterThan(two, one)
+        XCTAssertLessThanOrEqual(two, 4, "soft, not smeared")
+    }
+
+    func testNoBlurWithReduceTransparency() {
+        XCTAssertEqual(ShuffleStackLayout.blurRadius(depth: 2, reduceTransparency: true), 0)
+    }
 }

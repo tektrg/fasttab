@@ -99,6 +99,14 @@ enum ShuffleStackLayout {
                     rotation: askew ? mess.rotation : 0, xOffset: askew ? mess.x : 0)
     }
 
+    /// Soft depth-of-field on the cards behind: 2 pt at depth 1, 3 pt at depth 2; the top card is
+    /// sharp. A fixed radius per depth (not tied to the drag), so the blur filter only changes when
+    /// a card moves up. None with Reduce Transparency.
+    static func blurRadius(depth: Int, reduceTransparency: Bool) -> CGFloat {
+        guard depth > 0, !reduceTransparency else { return 0 }
+        return 1 + CGFloat(depth)
+    }
+
     /// Lean and nudge from a stable hash of the id (FNV-1a; `hashValue` changes every launch).
     private static func mess(seed: String, reduceMotion: Bool) -> (rotation: Double, x: CGFloat) {
         var hash: UInt64 = 0xcbf29ce484222325

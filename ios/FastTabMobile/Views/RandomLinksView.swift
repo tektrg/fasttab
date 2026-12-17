@@ -157,6 +157,7 @@ struct RandomLinksView: View {
     /// The top card's horizontal drag; the cards behind rise with it (header-card look).
     @State private var topDragWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private static let maxDeckSize = 40
     private static let visibleCardCount = 3
@@ -266,6 +267,7 @@ struct RandomLinksView: View {
                     let pose = ShuffleStackLayout.pose(depth: index, dragProgress: progress,
                                                        seed: item.id, reduceMotion: reduceMotion)
                     card(item, isTop: isTop, cardSize: cardSize, dim: pose.dim)
+                        .blur(radius: ShuffleStackLayout.blurRadius(depth: index, reduceTransparency: reduceTransparency))
                         .scaleEffect(pose.scale, anchor: .top)
                         .rotationEffect(.degrees(pose.rotation))
                         .offset(x: pose.xOffset, y: peekRoom + pose.yOffset)
@@ -711,8 +713,7 @@ private struct RandomCardView: View {
                         .foregroundStyle(DS.Palette.onImage.opacity(0.8))
                         .lineLimit(1)
                 }
-                Spacer(minLength: DS.Space.sm)
-                actionButton
+                Spacer(minLength: 0)
             }
             Text(item.title)
                 .font(DS.Font.sectionTitle)
@@ -752,22 +753,6 @@ private struct RandomCardView: View {
         .frame(width: DS.Shuffle.avatar, height: DS.Shuffle.avatar)
         .background(DS.Palette.surfaceMuted, in: Circle())
         .clipShape(Circle())
-    }
-
-    /// The right-swipe action as a button: open (highlight, saved link), else move or save.
-    private var actionButton: some View {
-        let opens = item.source.opensOnSwipeRight
-        return Button {
-            animateOff(.moveTo)
-        } label: {
-            Image(systemName: opens ? "arrow.up.right" : "plus")
-                .font(DS.Font.control)
-                .foregroundStyle(DS.Palette.toastText)
-                .frame(width: DS.Shuffle.actionButton, height: DS.Shuffle.actionButton)
-                .background(DS.Palette.toastBackground, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(opens ? "Open" : (item.source.isWritableBookmark ? "Move to folder" : "Save to folder"))
     }
 
     private var recapText: String? {

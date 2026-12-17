@@ -88,12 +88,13 @@ public final class LinkPreviewLoader {
         let isShort = if case .youtubeVideo(_, let isShort) = match.target { isShort } else { false }
         let crop: LinkCardImageLoader.Crop = metadata.site != .youtube ? .none : (isShort ? .portrait : .widescreen)
         async let image = LinkCardImageLoader.image(
-            from: metadata.imageURL, maxPixelSize: LinkCardImageLoader.cardMaxPixelSize, crop: crop
+            from: metadata.imageURL, maxPixelSize: LinkCardImageLoader.cardMaxPixelSize, crop: crop,
+            fit: metadata.site != .github
         )
         // The avatar only shows on an X post's text tile, i.e. when there is no media image.
         async let avatar = LinkCardImageLoader.image(
             from: metadata.usesAvatarAsPicture ? metadata.avatarURL : nil,
-            maxPixelSize: LinkCardImageLoader.avatarMaxPixelSize
+            maxPixelSize: LinkCardImageLoader.avatarMaxPixelSize, fit: false
         )
         return LinkPreview(metadata: metadata, image: await image, avatar: await avatar, isYouTubeShort: isShort)
     }
@@ -111,7 +112,8 @@ public final class LinkPreviewLoader {
         guard let itemProvider, itemProvider.canLoadObject(ofClass: UIImage.self) else { return nil }
         return await withCheckedContinuation { continuation in
             itemProvider.loadObject(ofClass: UIImage.self) { object, _ in
-                continuation.resume(returning: object as? UIImage)
+                // Off the main thread (item-provider queue): downsample + fit before it reaches a view.
+                continuation.resume(returning: (object as? UIImage).flatMap(LinkCardImageLoader.fittedCardImage))
             }
         }
     }

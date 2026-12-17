@@ -23,13 +23,21 @@ struct LinkThumbnailContent: View {
                     ProgressView()
                         .controlSize(.small)
                 } else {
-                    VStack(spacing: DS.Space.xs) {
-                        Text(domain.prefix(1).uppercased())
-                            .font(.title.weight(.bold))
-                            .foregroundStyle(DS.Style.tertiary)
-                        Image(systemName: "doc.plaintext")
-                            .font(.caption)
-                            .foregroundStyle(DS.Style.tertiary)
+                    // Designed fallback (no picture, or one that can't fill: favicon, logo,
+                    // strip): the site's letter and name, scaled to the frame, never a tiny icon.
+                    GeometryReader { geo in
+                        VStack(spacing: DS.Space.xs) {
+                            Text(domain.prefix(1).uppercased())
+                                .font(.system(size: max(18, min(geo.size.width, geo.size.height) * 0.38), weight: .bold, design: .rounded)) // indie-design: allow (scales with the tile)
+                                .foregroundStyle(DS.Style.tertiary)
+                            if geo.size.width > 140 {
+                                Text(domain)
+                                    .font(DS.Font.meta)
+                                    .foregroundStyle(DS.Style.tertiary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .frame(width: geo.size.width, height: geo.size.height)
                     }
                     .accessibilityHidden(true)
                 }

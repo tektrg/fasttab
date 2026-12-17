@@ -235,8 +235,6 @@ public enum DS {
     /// `.claude/screens/shuffle-ref`). 1.0.0: full-bleed picture cards stacked below.
     public enum Shuffle {
         public static let headerCards = IndieLook.isOn
-        /// Round action button in a card header.
-        public static let actionButton: CGFloat = 34
         /// Site icon / avatar in a card header.
         public static let avatar: CGFloat = 32
         /// Card height / width (was 1.7; owner 2026-12-14: a bit shorter).

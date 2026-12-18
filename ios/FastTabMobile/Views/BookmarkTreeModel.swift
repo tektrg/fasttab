@@ -350,45 +350,9 @@ public enum FolderDeletePlanner {
     }
 }
 
-/// Drag a bookmark row onto a folder row (Bookmarks tab). Decides whether the
-/// drop is a move, and where to: the folder's path *in the bookmark's own
-/// browser profile*, since a merged phone folder can span profiles and Macs and
-/// a move never leaves the bookmark's profile. The move itself is the same
-/// `moveBookmark` command the row menu's Move sends.
-enum BookmarkDropPlanner {
-    enum Rejection: Equatable {
-        /// Dropped on a bookmark, itself, or the synthetic "Other Bookmarks" group.
-        case notAFolder
-        /// Already lives directly in that folder.
-        case alreadyThere
-        /// Safari bookmarks (or rows with no synced source) can't be changed.
-        case readOnly
-        /// That folder has nothing from the bookmark's browser profile.
-        case notInSameProfile
-    }
-
-    enum Plan: Equatable {
-        case move(BookmarkMoveDestination)
-        case rejected(Rejection)
-    }
-
-    static func canDrag(_ node: BookmarkTreeNode) -> Bool {
-        guard !node.isFolder, node.bookmarkItem != nil, let source = node.source else { return false }
-        return !FolderDeletePlanner.isSafari(source.browserName)
-    }
-
-    static func plan(dragging node: BookmarkTreeNode, onto target: BookmarkTreeNode) -> Plan {
-        guard canDrag(node), let source = node.source, let bookmark = node.bookmarkItem else { return .rejected(.readOnly) }
-        let targetPath = BookmarkTreeBuilder.folderPathComponents(of: target)
-        guard target.isFolder, !targetPath.isEmpty, !targetPath[0].hasPrefix("$") else { return .rejected(.notAFolder) }
-        if BookmarkTreeBuilder.splitPath(bookmark.folderPath ?? "") == targetPath { return .rejected(.alreadyThere) }
-        let inSameProfile = BookmarkTreeBuilder.collectLeaves(from: target).contains { $0.source?.blobID == source.blobID }
-        guard inSameProfile else { return .rejected(.notInSameProfile) }
-        return .move(BookmarkMoveDestination(browserName: source.browserName, profileName: source.profileName, folderPath: targetPath))
-    }
-
-    /// What the demo Mac does with a move (sync is off in demo mode): the
-    /// bookmark's folder rewritten in place, every other bookmark untouched.
+/// What the demo Mac does with a bookmark move (sync is off in demo mode):
+/// the bookmark's folder rewritten in place, every other bookmark untouched.
+enum DemoBookmarkMove {
     static func blobs(_ blobs: [SyncedBookmarkBlob], moving bookmarkID: String, inBlob blobID: String, to folderPath: [String]) -> [SyncedBookmarkBlob] {
         blobs.map { blob in
             let key = BookmarkSource(deviceID: blob.deviceID, browserName: blob.browserName, profileName: blob.profileName).blobID

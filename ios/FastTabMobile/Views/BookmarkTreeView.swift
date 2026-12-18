@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 import FastTabSync
 
 
@@ -28,14 +27,6 @@ public struct BookmarkTreeView: View {
     /// delete it asks first.
     @State private var pendingDeleteFolder: BookmarkTreeNode?
     @State private var newFolderContext: TreeNewFolderContext?
-    /// Drag a bookmark row onto a folder row to move it (`BookmarkDropPlanner`).
-    /// The row being dragged, and the folder row the finger is over.
-    @State private var draggedNode: BookmarkTreeNode?
-    @State private var dropTargetID: String?
-    #if DEBUG
-    /// Drag steps seen so far, read by the drag UI test (`bookmark-drag-debug`).
-    @State private var dragDebug = ""
-    #endif
 
     private struct TreeNewFolderContext: Identifiable {
         let id = UUID()
@@ -269,22 +260,10 @@ public struct BookmarkTreeView: View {
                                 let devID = leafSource?.deviceID ?? device?.id ?? localCache.state.connectedMac?.id ?? ""
                                 let profKey = leafSource.map { "\($0.browserName)|\($0.profileName)" }
                                 newFolderContext = TreeNewFolderContext(profileKey: profKey, parentPath: path, deviceID: devID)
-                            },
-                            dragItem: BookmarkDropPlanner.canDrag(row.node) ? {
-                                draggedNode = row.node
-                                #if DEBUG
-                                dragDebug += " " + "lift \(row.node.id)"
-                                #endif
-                                return NSItemProvider(object: row.node.id as NSString)
-                            } : nil
+                            }
                         )
-                        .modifier(BookmarkDropTarget(isEnabled: row.node.isFolder, onTargetChange: { targeted in
-                            dropTargeted(row.node, targeted)
-                        }, onDrop: {
-                            drop(onto: row.node)
-                        }))
-                        .listRowBackground(dropRowBackground(for: row.node))
                     }
+                    .dsListRow()
                 }
                 .listStyle(.insetGrouped)
                 .dsListStyle()
@@ -294,16 +273,6 @@ public struct BookmarkTreeView: View {
             }
         }
         .dsCanvas()
-        #if DEBUG
-        .overlay(alignment: .bottomLeading) {
-            if AppStoreDemo.isEnabled {
-                Text(dragDebug.isEmpty ? "-" : dragDebug)
-                    .font(.system(size: 2))
-                    .opacity(0.02)
-                    .accessibilityIdentifier("bookmark-drag-debug")
-            }
-        }
-        #endif
         .searchable(text: $filterText, prompt: "Filter bookmarks...")
         .onChange(of: liveBookmarkIdentity) {
             pruneFinishedActions()
@@ -443,63 +412,8 @@ public struct BookmarkTreeView: View {
         showToast(message: actionAcknowledgement(for: node.source?.deviceID ?? "", verb: "Delete"))
     }
 
-    // MARK: - Drag a bookmark onto a folder
-
-    private func dropPlan(onto folder: BookmarkTreeNode) -> BookmarkDropPlanner.Plan? {
-        guard let draggedNode else { return nil }
-        return BookmarkDropPlanner.plan(dragging: draggedNode, onto: folder)
-    }
-
-    private func dropTargeted(_ folder: BookmarkTreeNode, _ targeted: Bool) {
-        #if DEBUG
-        dragDebug += " " + "targeted \(folder.id) \(targeted)"
-        #endif
-        if targeted {
-            dropTargetID = folder.id
-            if case .move = dropPlan(onto: folder) { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-        } else if dropTargetID == folder.id {
-            dropTargetID = nil
-        }
-    }
-
-    /// Highlights the folder under the finger only when dropping there would move.
-    private func dropRowBackground(for node: BookmarkTreeNode) -> some View {
-        let valid: Bool = {
-            guard dropTargetID == node.id, case .move = dropPlan(onto: node) else { return false }
-            return true
-        }()
-        return ZStack {
-            DS.Palette.surface
-            if valid { DS.Tint.bookmark.opacity(DS.tintFillOpacity * 2) }
-        }
-    }
-
-    private func drop(onto folder: BookmarkTreeNode) -> Bool {
-        defer { draggedNode = nil; dropTargetID = nil }
-        #if DEBUG
-        dragDebug += " drop onto \(folder.id) dragged=\(draggedNode?.id ?? "nil")"
-        #endif
-        guard let dragged = draggedNode else { return false }
-        switch BookmarkDropPlanner.plan(dragging: dragged, onto: folder) {
-        case .move(let destination):
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            requestMove(of: dragged, to: destination)
-            return true
-        case .rejected(let reason):
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
-            switch reason {
-            case .alreadyThere: showToast(message: "'\(dragged.title)' is already in '\(folder.title)'")
-            case .notInSameProfile: showToast(message: "'\(folder.title)' is in another browser — use Move to pick a folder")
-            case .readOnly: showToast(message: FolderDeletePlanner.safariReason)
-            case .notAFolder: break
-            }
-            return false
-        }
-    }
-
     /// Asks the owning Mac to move a bookmark into a different profile/folder
-    /// on that same Mac. Mirrors `requestDelete(of:)` above. Used by the row
-    /// menu's Move and by drag-onto-folder.
+    /// on that same Mac. Mirrors `requestDelete(of:)` above.
     private func requestMove(of node: BookmarkTreeNode, to destination: BookmarkMoveDestination) {
         #if DEBUG
         if AppStoreDemo.isEnabled, let bookmark = node.bookmarkItem, let source = node.source,
@@ -716,33 +630,5 @@ public struct BookmarkTreeView: View {
         }
         let deviceName = localCache.state.devices.first { $0.id == deviceID }?.name ?? "your Mac"
         return "\(verb) queued for \(deviceName)"
-    }
-}
-
-/// Folder rows accept a dragged bookmark id.
-private struct BookmarkDropTarget: ViewModifier {
-    let isEnabled: Bool
-    let onTargetChange: (Bool) -> Void
-    let onDrop: () -> Bool
-
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content.onDrop(of: [.utf8PlainText, .plainText, .text], delegate: Delegate(onTargetChange: onTargetChange, onDrop: onDrop))
-        } else {
-            content
-        }
-    }
-
-    /// Accepts any in-app drag; the row being dragged is already known
-    /// (`draggedNode`, set when the handle lifts), so the payload isn't read.
-    private struct Delegate: DropDelegate {
-        let onTargetChange: (Bool) -> Void
-        let onDrop: () -> Bool
-
-        func validateDrop(info: DropInfo) -> Bool { true }
-        func dropEntered(info: DropInfo) { onTargetChange(true) }
-        func dropExited(info: DropInfo) { onTargetChange(false) }
-        func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
-        func performDrop(info: DropInfo) -> Bool { onDrop() }
     }
 }

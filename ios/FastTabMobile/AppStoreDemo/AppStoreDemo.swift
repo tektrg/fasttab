@@ -324,10 +324,10 @@ enum AppStoreDemo {
 
     @MainActor static func deleteBookmarkOnDemoMac(id: String) { LocalCache.shared.removeBookmark(id: id) }
 
-    /// Bookmark move (row menu or drag onto a folder): the demo Mac rewrites its folder at once.
+    /// Bookmark move (row menu): the demo Mac rewrites its folder at once.
     @MainActor static func moveBookmarkOnDemoMac(id: String, blobID: String, to folderPath: [String]) {
         let before = LocalCache.shared.state.bookmarkBlobs
-        let after = BookmarkDropPlanner.blobs(before, moving: id, inBlob: blobID, to: folderPath)
+        let after = DemoBookmarkMove.blobs(before, moving: id, inBlob: blobID, to: folderPath)
         for (old, new) in zip(before, after) where old.bookmarks != new.bookmarks { LocalCache.shared.updateBookmarkBlob(new) }
     }
 

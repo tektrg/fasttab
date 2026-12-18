@@ -236,7 +236,7 @@ struct NaturalVoicePaywallView: View {
     }
 
     private static var demoSignedIn: Bool {
-        #if DEBUG
+        #if DEMO_MODE
         return AppStoreDemo.isEnabled
         #else
         return false
@@ -244,7 +244,7 @@ struct NaturalVoicePaywallView: View {
     }
 
     private static func loadPricing() async -> NaturalVoicePricing {
-        #if DEBUG
+        #if DEMO_MODE
         // App Store screenshots run without a StoreKit session: show the US catalog.
         if AppStoreDemo.isEnabled {
             return NaturalVoicePricing(monthly: .init(displayPrice: "$4.99", price: Decimal(string: "4.99")!),

@@ -22,7 +22,7 @@ public struct DataFreshnessBanner: View {
     }
 
     private var healthBadge: SyncStatusCopy.HealthBadge? {
-        #if DEBUG
+        #if DEMO_MODE
         SyncStatusCopy.healthBadge(for: syncConsumer.syncHealth, appStoreDemo: AppStoreDemo.isEnabled)
         #else
         SyncStatusCopy.healthBadge(for: syncConsumer.syncHealth)

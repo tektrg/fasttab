@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEMO_MODE
 import Foundation
 import FastTabSync
 import IndieMetrics

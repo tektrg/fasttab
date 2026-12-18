@@ -22,7 +22,7 @@ public struct FastTabMobileApp: App {
     @State private var showsHomeShuffle = false
     /// An article a widget tap asked to open (`WidgetDeepLink.read`).
     @State private var widgetReaderItem: ReaderNavigationItem?
-    #if DEBUG
+    #if DEMO_MODE
     @State private var showsDemoPaywall = false
     #endif
     /// A widget article that arrived while the guide was up. SwiftUI shows one
@@ -34,7 +34,7 @@ public struct FastTabMobileApp: App {
     public init() {
         // Freeze log: main-thread stalls >250 ms → Library/Logs/hangs.log (tests: stderr, fails ios-test-pro.sh).
         HangWatchdog.start(logURL: HangWatchdog.defaultLogURL(app: "FastTab"))
-        #if DEBUG
+        #if DEMO_MODE
         if AppStoreDemo.isEnabled { AppStoreDemo.hideTips() }
         #endif
         FastTabTips.configure(onboardingCompleted: OnboardingCompletionStore().isCompleted)
@@ -79,7 +79,7 @@ public struct FastTabMobileApp: App {
                 .tag(AppTab.highlights)
 
                 NavigationStack {
-                    #if DEBUG
+                    #if DEMO_MODE
                     if AppStoreDemo.isEnabled && AppStoreDemo.screen == .bookmarks {
                         BookmarkTreeView(device: nil)
                             .navigationTitle("Bookmarks")
@@ -130,7 +130,7 @@ public struct FastTabMobileApp: App {
                 if let link = ReaderScrollSoak.launchLink { open(link) }
             }
             #endif
-            #if DEBUG
+            #if DEMO_MODE
             .sheet(isPresented: $showsDemoPaywall) { NaturalVoicePaywallView().environment(accountSession) }
             #endif
             .readerPresentation(item: $widgetReaderItem, zoom: false) { item in
@@ -158,7 +158,7 @@ public struct FastTabMobileApp: App {
                 .presentationDragIndicator(.visible)
             }
             .onAppear {
-                #if DEBUG
+                #if DEMO_MODE
                 if AppStoreDemo.isEnabled {
                     startAppStoreDemo()
                     return
@@ -231,7 +231,7 @@ private extension FastTabMobileApp {
 
     var visibleTabs: [AppTab] { AppTab.visible(for: appMode.mode) }
 
-    #if DEBUG
+    #if DEMO_MODE
     /// App Store screenshots (`AppStoreDemo`): demo library, no sync, no guide.
     private func startAppStoreDemo() {
         AppStoreDemo.seed()
@@ -265,7 +265,7 @@ private extension FastTabMobileApp {
     #endif
 
     func presentOnboardingOnFirstLaunch() {
-        #if DEBUG
+        #if DEMO_MODE
         // Screenshots/QA: `-FastTabShowGuide YES` opens the guide even on a set-up device.
         if UserDefaults.standard.bool(forKey: "FastTabShowGuide") {
             onboardingPresenter.present(.fullGuide)

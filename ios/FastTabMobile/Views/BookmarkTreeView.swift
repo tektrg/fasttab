@@ -398,7 +398,7 @@ public struct BookmarkTreeView: View {
     /// `TabListView.requestClose(of:)` — see that comment for why the command id
     /// has to be recovered by diffing `sentCommands` rather than returned directly.
     private func requestDelete(of node: BookmarkTreeNode) {
-        #if DEBUG
+        #if DEMO_MODE
         if AppStoreDemo.isEnabled, let bookmark = node.bookmarkItem {
             withAnimation(.easeInOut(duration: 0.2)) { AppStoreDemo.deleteBookmarkOnDemoMac(id: bookmark.id) }
             showToast(message: AppStoreDemo.macResult(.deleteBookmark))
@@ -415,7 +415,7 @@ public struct BookmarkTreeView: View {
     /// Asks the owning Mac to move a bookmark into a different profile/folder
     /// on that same Mac. Mirrors `requestDelete(of:)` above.
     private func requestMove(of node: BookmarkTreeNode, to destination: BookmarkMoveDestination) {
-        #if DEBUG
+        #if DEMO_MODE
         if AppStoreDemo.isEnabled, let bookmark = node.bookmarkItem, let source = node.source,
            source.browserName == destination.browserName, source.profileName == destination.profileName {
             withAnimation(.easeInOut(duration: 0.2)) {

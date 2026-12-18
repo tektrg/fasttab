@@ -132,7 +132,7 @@ public final class EmergingContentProvider: ObservableObject {
     }
 
     public func refresh() {
-        #if DEBUG
+        #if DEMO_MODE
         if AppStoreDemo.isEnabled {
             items = AppStoreDemo.emergingItems()
             isProcessing = false

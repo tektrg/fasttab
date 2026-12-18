@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEMO_MODE
 import Foundation
 import FastTabSync
 import IndieTranscripts
@@ -159,10 +159,14 @@ enum AppStoreDemo {
         )
     ]
 
-    // MARK: YouTube transcript (fictional talk; the video id is not a real video)
+    // MARK: YouTube transcript: a real, public, timeless talk (opening lines only, like the essays)
+    // Steve Jobs, 2005 Stanford commencement address, on Stanford's own channel. Timestamps
+    // point at the real video, so a timestamp tap shows its thumbnail and plays it.
 
-    static let transcriptURL = URL(string: "https://www.youtube.com/watch?v=FtDemo00001")!
-    static let transcriptTitle = "How I Read 50 Books a Year Without Trying"
+    static let transcriptVideoID = "UF8uR6Z6KLc"
+    static let transcriptURL = URL(string: "https://www.youtube.com/watch?v=\(transcriptVideoID)")!
+    static let transcriptTitle = "Steve Jobs' 2005 Stanford Commencement Address"
+    static let transcriptChannel = "Stanford"
 
     /// Fixed drag for the `swipe` screen: far enough right to show the MOVE TO stamp.
     static let swipeOffset = CGSize(width: 130, height: 14)
@@ -170,34 +174,33 @@ enum AppStoreDemo {
     /// The `listen` screen plays a different article than the `reader` screen.
     static var listenArticle: DemoArticle { articles[1] }
 
+    /// Opening of the talk, as (start seconds, line). Chapters follow the talk's own structure.
+    static let transcriptLines: [(Double, String)] = [
+        (7, "Thank you. I am honored to be with you today at your commencement"),
+        (12, "from one of the finest universities in the world."),
+        (16, "I never graduated from college."),
+        (20, "Truth be told, this is the closest I've ever gotten to a college graduation."),
+        (27, "Today I want to tell you three stories from my life."),
+        (31, "That's it. No big deal. Just three stories."),
+        (36, "The first story is about connecting the dots."),
+        (40, "I dropped out of Reed College after the first 6 months,"),
+        (44, "but then stayed around as a drop-in for another 18 months or so before I really quit."),
+        (50, "So why did I drop out?"),
+    ]
+
     static func transcriptArticle() -> ReaderArticle {
-        let sentences = [
-            "So the question I get most is how I find the time to read.",
-            "And the honest answer is that I stopped trying to find time.",
-            "Instead, I made reading the easiest thing to reach for.",
-            "Every article I want to read goes into one list, the moment I see it.",
-            "Not a dozen tabs, not a note to self, one list.",
-            "Then, when I have ten minutes in a queue or on the train, I open that list.",
-            "The second habit is marking the lines that matter.",
-            "I highlight maybe one or two sentences per piece.",
-            "Once a week I scroll through those highlights, and that is where the ideas stick.",
-            "The third habit sounds strange, but I listen to a lot of my reading.",
-            "Long essays become something I can finish on a walk.",
-            "And videos like this one, I usually read as a transcript instead of watching.",
-            "It is faster, and I can skim to the part I came for.",
-            "None of this needs willpower.",
-            "It just needs the next good thing to read to be one tap away.",
-        ]
-        var lines: [TranscriptLine] = []
-        var ms = 0
-        for sentence in sentences {
-            lines.append(TranscriptLine(startMs: ms, durationMs: 4_500, text: sentence))
-            ms += 4_500
+        let lines = transcriptLines.enumerated().map { index, entry in
+            let next = index + 1 < transcriptLines.count ? transcriptLines[index + 1].0 : entry.0 + 4
+            return TranscriptLine(startMs: Int(entry.0 * 1000), durationMs: Int((next - entry.0) * 1000), text: entry.1)
         }
-        let transcript = Transcript(videoId: "FtDemo00001", title: transcriptTitle, lang: "en",
-                                    kind: .manual, availableLangs: ["en"], lines: lines)
-        return TranscriptArticleBuilder.article(from: transcript, url: transcriptURL, videoID: "FtDemo00001",
-                                                title: transcriptTitle, channel: "The Quiet Shelf")
+        let chapters = [
+            TranscriptChapter(startMs: 0, title: "Introduction"),
+            TranscriptChapter(startMs: 36_000, title: "Connecting the dots"),
+        ]
+        let transcript = Transcript(videoId: transcriptVideoID, title: transcriptTitle, lang: "en",
+                                    kind: .manual, availableLangs: ["en"], lines: lines, chapters: chapters)
+        return TranscriptArticleBuilder.article(from: transcript, url: transcriptURL, videoID: transcriptVideoID,
+                                                title: transcriptTitle, channel: transcriptChannel)
     }
 
     /// Card thumbnail for a demo article: `demo-thumb-<index>.png`, bundled in Debug builds only

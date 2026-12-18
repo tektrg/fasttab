@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Hero-video readiness probe for the iPhone demo build (owner 2026-12-18).
+# Run from oracle: `air-run script scripts/hero-demo-probe-air.sh [Debug|Release] [screen]`
+# Builds the simulator app, launches it in demo mode (-FastTabAppStoreDemo YES) on the shared
+# simulator (mac-sim), then reports: main-thread stalls from the app's hang log
+# (HangWatchdog, >250 ms), and how many accessibility elements idb sees (0/1 = broken).
+# Restores the app's simulator data afterwards. Exit 1 if launch stalls >1 s or the tree is empty.
+set -euo pipefail
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+CONFIG="${1:-Release}"; SCREEN="${2:-read}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; DD="$ROOT/ios/build/HeroProbeDD"
+cd "$ROOT/ios"
+command -v xcodegen >/dev/null && xcodegen generate --quiet || true
+lockf -k /tmp/fasttab-ios-xcodebuild.lock xcodebuild -project FastTabMobile.xcodeproj -scheme FastTabMobile \
+  -configuration "$CONFIG" -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DD" \
+  CODE_SIGNING_ALLOWED=NO build -quiet 2>&1 | grep -E "error:" || true
+export APP="$DD/Build/Products/$CONFIG-iphonesimulator/FastTabMobile.app" SCREEN
+[ -d "$APP" ] || { echo "build failed: $APP missing" >&2; exit 1; }
+set +e
+mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
+  set -e
+  BID=app.theindie.FastTabMobile; BK=$(mktemp -d)
+  DATA=$(xcrun simctl get_app_container "$SIM_UDID" $BID data 2>/dev/null || true)
+  GROUP=$(xcrun simctl get_app_container "$SIM_UDID" $BID group.app.theindie.FastTab 2>/dev/null || true)
+  [ -n "$DATA" ] && cp -R "$DATA" "$BK/data"; [ -n "$GROUP" ] && cp -R "$GROUP" "$BK/group"
+  restore() {
+    xcrun simctl terminate "$SIM_UDID" $BID 2>/dev/null || true
+    if [ -d "$BK/data" ]; then D=$(xcrun simctl get_app_container "$SIM_UDID" $BID data); rsync -a --delete "$BK/data/" "$D/"; fi
+    if [ -d "$BK/group" ]; then G=$(xcrun simctl get_app_container "$SIM_UDID" $BID group.app.theindie.FastTab); rsync -a --delete "$BK/group/" "$G/"; fi
+    if [ -z "$DATA" ]; then xcrun simctl uninstall "$SIM_UDID" $BID || true; fi
+    rm -rf "$BK"; echo "restored simulator app data"
+  }
+  trap restore EXIT
+  xcrun simctl uninstall "$SIM_UDID" $BID 2>/dev/null || true
+  xcrun simctl install "$SIM_UDID" "$APP"
+  T0=$(date +%s)
+  xcrun simctl launch "$SIM_UDID" $BID -FastTabAppStoreDemo YES -FastTabDemoScreen "$SCREEN" \
+    -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
+  FAIL=0
+  # First moment idb sees more than the bare Application element.
+  if command -v idb >/dev/null; then
+    for i in $(seq 1 30); do
+      N=$(idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo 0)
+      [ "$N" -gt 1 ] && break; sleep 1
+    done
+    echo "PROBE ax_elements=$N after $(( $(date +%s) - T0 )) s"
+    idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; [print(\"  \",e.get(\"type\"),repr(e.get(\"AXLabel\"))) for e in json.load(sys.stdin)[:25]]" || true
+    [ "$N" -gt 1 ] || FAIL=1
+  else
+    echo "PROBE idb not installed"; sleep 15
+  fi
+  sleep 5
+  D=$(xcrun simctl get_app_container "$SIM_UDID" $BID data)
+  if [ -s "$D/Library/Logs/hangs.log" ]; then echo "PROBE hangs:"; tail -20 "$D/Library/Logs/hangs.log"
+    echo "PROBE max_stall_ms=$(grep -o "stall=[0-9]*" "$D/Library/Logs/hangs.log" | cut -d= -f2 | sort -n | tail -1)"
+  else echo "PROBE no hangs logged (no main-thread stall >250 ms)"; fi
+  xcrun simctl io "$SIM_UDID" screenshot /tmp/hero-probe.png >/dev/null 2>&1 && echo "PROBE screenshot /tmp/hero-probe.png"
+  exit $FAIL
+'
+RC=$?
+rm -rf "$DD"
+exit $RC

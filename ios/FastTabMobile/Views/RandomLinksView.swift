@@ -660,7 +660,7 @@ private struct RandomCardView: View {
                     menuContent
                 }
             }
-            #if DEBUG
+            #if DEMO_MODE
             .onAppear {
                 // App Store screenshots: the `swipe` screen freezes the top card mid-swipe.
                 if isTop, AppStoreDemo.isEnabled, AppStoreDemo.screen == .swipe { dragOffset = AppStoreDemo.swipeOffset }

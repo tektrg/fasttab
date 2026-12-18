@@ -728,7 +728,7 @@ public struct TabListView: View {
     /// encoded, which is why the row is never hidden before an id is in hand.
     private func requestClose(of tab: SyncedTab) {
         swipeToCloseTabTip.invalidate(reason: .actionPerformed)
-        #if DEBUG
+        #if DEMO_MODE
         if AppStoreDemo.isEnabled {
             withAnimation(.easeInOut(duration: 0.2)) { AppStoreDemo.closeTabOnDemoMac(id: tab.id) }
             showToastHUD(message: AppStoreDemo.macResult(.closeTab))

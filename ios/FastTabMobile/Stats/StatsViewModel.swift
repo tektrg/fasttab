@@ -83,7 +83,7 @@ final class StatsViewModel: ObservableObject {
             logger.error("Reading log unreadable: \(error.localizedDescription, privacy: .public)")
             readingEvents = []
         }
-        #if DEBUG
+        #if DEMO_MODE
         if StatsDemoFixture.isEnabled { readingEvents = StatsDemoFixture.readingEvents(now: Date()) }
         #endif
         recomputeReading()
@@ -91,7 +91,7 @@ final class StatsViewModel: ObservableObject {
     }
 
     private func recomputeReading() {
-        #if DEBUG
+        #if DEMO_MODE
         if StatsDemoFixture.isEnabled {
             reading = ReadingStatsSummary.make(
                 from: readingEvents, topicsByArticle: StatsDemoFixture.topicsByArticle, now: Date(), calendar: calendar
@@ -108,7 +108,7 @@ final class StatsViewModel: ObservableObject {
 
     private func recomputeTabs(from tabStats: [String: SyncedTabStats]) {
         var digests = Array(tabStats.values)
-        #if DEBUG
+        #if DEMO_MODE
         if StatsDemoFixture.isEnabled { digests = StatsDemoFixture.tabDigests(now: Date(), calendar: calendar) }
         #endif
         tabs = TabStatsSummary.make(from: digests, now: Date(), calendar: calendar)

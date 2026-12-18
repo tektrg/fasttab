@@ -14,7 +14,7 @@ struct ReadAloudButton: View {
                 .readerBarTapTarget()
         }
         .accessibilityLabel(isPlaying ? "Pause reading aloud" : "Read aloud")
-        #if DEBUG
+        #if DEMO_MODE
         .task {
             // App Store screenshots: the `listen` screen opens with Read Aloud already playing.
             guard AppStoreDemo.isEnabled, AppStoreDemo.screen == .listen else { return }

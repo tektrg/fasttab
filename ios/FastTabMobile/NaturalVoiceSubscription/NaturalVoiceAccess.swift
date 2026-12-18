@@ -24,7 +24,7 @@ final class NaturalVoiceAccess {
     @ObservationIgnored private var started = false
 
     var isEntitled: Bool {
-        #if DEBUG
+        #if DEMO_MODE
         if AppStoreDemo.isEnabled { return false } // paywall screenshots
         #endif
         return NaturalVoiceGate.isEntitled(state: manager.state, ownsOnDevice: ownsOnDevice, now: Date())

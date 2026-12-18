@@ -206,7 +206,7 @@ public struct ReaderView: View {
             viewModel.loadInitialState()
             viewModel.readerDidOpen()
             await viewModel.extractIfNeeded()
-            #if DEBUG
+            #if DEMO_MODE
             // App Store screenshots: the `listenSettings` screen opens the Read Aloud settings sheet.
             if AppStoreDemo.isEnabled, AppStoreDemo.screen == .listenSettings {
                 try? await Task.sleep(for: .seconds(1.5))

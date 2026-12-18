@@ -14,7 +14,7 @@ final class AppModeModel: ObservableObject {
 
     init(store: AppModeStore = AppModeStore()) {
         self.store = store
-        #if DEBUG
+        #if DEMO_MODE
         // Screenshots/QA: `-FastTabAppMode standalone|mac` (launch argument) forces the mode.
         if let forced = UserDefaults.standard.string(forKey: "FastTabAppMode").flatMap(AppMode.init(rawValue:)) {
             store.mode = forced

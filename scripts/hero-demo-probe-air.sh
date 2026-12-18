@@ -33,8 +33,31 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
   trap restore EXIT
   xcrun simctl uninstall "$SIM_UDID" $BID 2>/dev/null || true
   xcrun simctl install "$SIM_UDID" "$APP"
-  T0=$(date +%s)
+  echo "PROBE air load: $(sysctl -n vm.loadavg) cpus=$(sysctl -n hw.ncpu) booted_sims=$(xcrun simctl list devices booted | grep -c Booted)"
+  echo "PROBE air top cpu:"; ps -Aro pcpu,comm | head -6 | sed "s/^/   /"
+  # No-idb launch first (first launch after install, no automation attached): screenshot at 10 s.
   if [ "$SCREEN" = nodemo ]; then DEMO=NO; else DEMO=YES; fi
+  xcrun simctl launch "$SIM_UDID" $BID -FastTabAppStoreDemo $DEMO -FastTabDemoScreen "$SCREEN" \
+    -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
+  for t in 10 25; do sleep $([ $t = 10 ] && echo 10 || echo 15)
+    xcrun simctl io "$SIM_UDID" screenshot /tmp/hero-noidb-$t.png >/dev/null 2>&1
+    echo "PROBE no-idb t=${t}s screenshot bytes=$(stat -f %z /tmp/hero-noidb-$t.png) colors=$(python3 -c "
+import zlib,struct,sys
+d=open(sys.argv[1],\"rb\").read(); i=8; w=h=0; idat=b\"\"
+while i<len(d):
+    n=struct.unpack(\">I\",d[i:i+4])[0]; t=d[i+4:i+8]; c=d[i+8:i+8+n]
+    if t==b\"IHDR\": w,h,bd,ct=struct.unpack(\">IIBB\",c[:10])
+    if t==b\"IDAT\": idat+=c
+    i+=12+n
+raw=zlib.decompress(idat); bpp=4 if ct==6 else 3; row=w*bpp+1
+mid=raw[row*(h//2):row*(h//2)+row]; print(len(set(mid[1+k*bpp:1+k*bpp+3] for k in range(w))))
+" /tmp/hero-noidb-$t.png 2>/dev/null || echo ?) (colors on middle row; 1 = blank)"
+  done
+  DN=$(xcrun simctl get_app_container "$SIM_UDID" $BID data)
+  echo "PROBE no-idb hangs:"; cat "$DN/Library/Logs/hangs.log" 2>/dev/null | cut -c1-300 || echo "   none"
+  : > "$DN/Library/Logs/hangs.log" 2>/dev/null || true
+  xcrun simctl terminate "$SIM_UDID" $BID 2>/dev/null || true; sleep 2
+  T0=$(date +%s)
   xcrun simctl launch --stdout=/tmp/hero-probe-out.txt --stderr=/tmp/hero-probe-out.txt "$SIM_UDID" $BID -FastTabAppStoreDemo $DEMO -FastTabDemoScreen "$SCREEN" \
     -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
   FAIL=0

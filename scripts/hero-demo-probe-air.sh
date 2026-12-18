@@ -13,7 +13,7 @@ cd "$ROOT/ios"
 command -v xcodegen >/dev/null && xcodegen generate --quiet || true
 lockf -k /tmp/fasttab-ios-xcodebuild.lock xcodebuild -project FastTabMobile.xcodeproj -scheme FastTabMobile \
   -configuration "$CONFIG" -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DD" \
-  CODE_SIGNING_ALLOWED=NO build -quiet 2>&1 | grep -E "error:" || true
+  build -quiet 2>&1 | grep -E "error:" || true
 export APP="$DD/Build/Products/$CONFIG-iphonesimulator/FastTabMobile.app" SCREEN
 [ -d "$APP" ] || { echo "build failed: $APP missing" >&2; exit 1; }
 set +e
@@ -41,7 +41,8 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
   sleep 1; PID=$(pgrep -f "FastTabMobile.app/FastTabMobile" | head -1 || true)
   if [ -n "$PID" ]; then sample "$PID" 3 -file /tmp/hero-probe-sample.txt >/dev/null 2>&1 || true
     echo "PROBE sample: main-thread frames around the intelligence check (caller chain):"
-    grep -n -B40 -m1 "IntelligentAssistant" /tmp/hero-probe-sample.txt | grep -v "^\s*$" | sed "s/^[0-9-]*//" | cut -c1-200 | tail -45 || echo "  (not in sample)"
+    grep -c "IntelligentAssistant" /tmp/hero-probe-sample.txt | sed "s/^/  intelligence frames: /" || true
+    awk "/Call graph:/{f=1} f&&n<70{print;n++}" /tmp/hero-probe-sample.txt | cut -c1-180 || true
   fi
   # First moment idb sees more than the bare Application element.
   if command -v idb >/dev/null; then
@@ -54,7 +55,7 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
     echo "PROBE describe-point center:"; idb ui describe-point --udid "$SIM_UDID" 200 400 2>&1 | cut -c1-300 || true
     APPN=$(idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; print(sum(1 for e in json.load(sys.stdin) if e.get(\"type\") in (\"Button\",\"StaticText\") and (e.get(\"frame\",{}).get(\"y\",0) > 60)))" 2>/dev/null || echo 0)
     APID=$(pgrep -f "FastTabMobile.app/FastTabMobile" | head -1 || true)
-    HITS=0; for y in 150 300 450 600 780; do P=$(idb ui describe-point --udid "$SIM_UDID" 200 $y 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get(\"pid\"), d.get(\"role\"), repr(d.get(\"AXLabel\")))" 2>/dev/null); echo "  point y=$y: $P"; case "$P" in "$APID "*) HITS=$((HITS+1));; esac; done
+    HITS=0; for y in 150 300 450 600 780; do P=$(idb ui describe-point --udid "$SIM_UDID" 200 $y 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get(\"pid\"), d.get(\"role\"), repr(d.get(\"AXLabel\")))" 2>/dev/null || echo none); echo "  point y=$y: $P"; case "$P" in "$APID "*) HITS=$((HITS+1));; esac; done
     echo "PROBE app_pid=$APID points_owned_by_app=$HITS app_content_elements(any)=$APPN"
     [ "$APPN" -gt 0 ] || FAIL=1
     xcrun simctl launch "$SIM_UDID" com.apple.Preferences >/dev/null 2>&1; sleep 3

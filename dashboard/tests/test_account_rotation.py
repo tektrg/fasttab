@@ -110,9 +110,7 @@ check("path-ish session id refused", rot.find_transcript("../x", DEFAULT_DIR), N
 
 print("\n== resume command ==")
 cmd = rot.resume_command(SID)
-check("resumes through the ccproxy launcher (same as the alias), with the session",
-      cmd, f"/usr/bin/python3 {rot.LAUNCHER} --dangerously-skip-permissions --resume {SID}")
-check("the launcher path exists", os.path.isfile(rot.LAUNCHER), True)
+check("types the ccproxy alias with the session", cmd, f"ccproxy --resume {SID}")
 check("hostile session id is quoted, not executed",
       "'$(echo INJECTED)'" in rot.resume_command("$(echo INJECTED)"), True)
 

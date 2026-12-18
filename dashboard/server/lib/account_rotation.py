@@ -41,16 +41,13 @@ LIMITED_FOR_SEC = 5 * 3600
 PANE_COOLDOWN_SEC = 10 * 60
 ROUTER_TIMEOUT_SEC = 2
 ACCOUNT_CACHE_SEC = 30
-#: The resume goes through the ccproxy launcher (scripts/claude-launch.py), the
-#: same command as the `ccproxy` shell alias, so a resumed session lands on the
-#: account the launcher picks (limited ones skipped, router/approval rules
-#: applied) exactly like a fresh one. The full path, not the alias: the pane's
-#: shell may not load the alias. The launcher copies the transcript into the
-#: account it picked (ensure_transcript), because only it knows the pick.
-LAUNCHER = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__)))), "scripts", "claude-launch.py")
-RESUME_TEMPLATE = ("/usr/bin/python3 {launcher} --dangerously-skip-permissions "
-                   "--resume {session}")
+#: The resume types the `ccproxy` shell alias (-> scripts/claude-launch.py plus
+#: --dangerously-skip-permissions), so a resumed session lands on the account
+#: the launcher picks (limited ones skipped, router/approval rules applied)
+#: exactly like a fresh one. Needs an interactive zsh pane (the alias lives in
+#: ~/.zshrc); elsewhere the pane shows "command not found". The launcher copies
+#: the transcript into the account it picked (ensure_transcript).
+RESUME_TEMPLATE = "ccproxy --resume {session}"
 PUBLIC_FIELDS = ("id", "label", "kind", "tier", "needsApproval", "configDir",
                  "baseUrl", "model", "authHeader", "enabled")
 
@@ -208,8 +205,7 @@ def ensure_transcript(session_id, target_config_dir, accounts, default_dir=None)
 
 
 def resume_command(session_id):
-    return RESUME_TEMPLATE.format(launcher=shlex.quote(LAUNCHER),
-                                  session=shlex.quote(session_id))
+    return RESUME_TEMPLATE.format(session=shlex.quote(session_id))
 
 
 # ── the rotator: guards, memory, log ──

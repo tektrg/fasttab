@@ -58,7 +58,7 @@ The agent-supervision dashboard: a stdlib-only Python HTTP server that polls her
 ### Accounts (pool, router)
 35. **Pool login (`cliproxyapi -claude-login`)**: switch the browser to the new account FIRST, or it re-saves the old one.
 36. **Air `ccproxy` runs a COPY** in `~/.local/share/ccproxy/` (Air's `main` diverges). Refresh on the Air: `git fetch pro main && git archive pro/main dashboard/scripts/claude-launch.py dashboard/server/lib | tar -x -C ~/.local/share/ccproxy`. Router remote bind = the Pro's Tailscale IP only, never `0.0.0.0`.
-37. Account rotation types the ccproxy launcher (`python3 …/claude-launch.py --dangerously-skip-permissions --resume <id>`, the alias's expansion), not a hand-built `claude`. The launcher picks the account and copies the transcript into it (`ensure_transcript`), so the rotator's own pick is only for refusals and the log. `loggedIn` is presence only (an expired token reads true).
+37. Account rotation types `ccproxy --resume <id>` (the alias; needs an interactive zsh pane), not a hand-built `claude`. The launcher picks the account and copies the transcript into it (`ensure_transcript`), so the rotator's own pick is only for refusals and the log. `loggedIn` is presence only (an expired token reads true).
 
 ### Misc
 38. **SpeechToDo CLI ignores audio it didn't create** ("unowned"): each voice job writes `<file>.speechtodo-owner-pending.json` beside the copy (`voice_transcription.py`).

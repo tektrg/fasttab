@@ -74,6 +74,9 @@ cat > "${out}/ExportOptions.plist" <<EOF
   <key>signingCertificate</key><string>${DIST_CERT}</string>
 </dict></plist>
 EOF
+# The archive takes ~30 min; the signing keychain auto-locks meanwhile (build 18: export failed
+# errSecInternalComponent), so unlock it again right before export re-signs.
+unlock_signing_keychain
 echo "==> export"
 xcodebuild -exportArchive -archivePath "${out}/FastTab.xcarchive" -exportPath "${out}/export" \
   -exportOptionsPlist "${out}/ExportOptions.plist" "${auth[@]}" -quiet

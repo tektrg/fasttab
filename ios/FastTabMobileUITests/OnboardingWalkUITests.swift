@@ -69,9 +69,13 @@ final class OnboardingWalkUITests: XCTestCase {
         launchGuide()
         expectScreen("Welcome to your reading journey"); tap("Have FastTab on your Mac?")
         expectScreen("Your Mac's tabs, in your pocket"); tap("Get started")
-        expectScreen("Connect your Mac"); tap("Continue")
+        // No Mac on the simulator: Continue stays disabled; App Review takes this way out.
+        expectScreen("Connect your Mac")
+        let without = app.buttons["Continue without a Mac"].firstMatch
+        if !without.waitForExistence(timeout: 30) { dump("no 'Continue without a Mac'") }
+        tap("Continue without a Mac")
+        expectScreen("Save links to read later"); tap("Continue")
         expectScreen("Read without the clutter"); tap("Continue")
-        expectScreen("Send links to your Mac"); tap("Continue")
         expectScreen("You're set"); tap("Continue")
         finishOnPremium()
     }

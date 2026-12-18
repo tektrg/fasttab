@@ -37,6 +37,12 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
   xcrun simctl launch "$SIM_UDID" $BID -FastTabAppStoreDemo YES -FastTabDemoScreen "$SCREEN" \
     -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
   FAIL=0
+  # Where the main thread is during the first seconds (who calls the Apple Intelligence check).
+  sleep 1; PID=$(pgrep -f "FastTabMobile.app/FastTabMobile" | head -1 || true)
+  if [ -n "$PID" ]; then sample "$PID" 3 -file /tmp/hero-probe-sample.txt >/dev/null 2>&1 || true
+    echo "PROBE sample: main-thread frames around the intelligence check (caller chain):"
+    grep -n -B40 -m1 "IntelligentAssistant" /tmp/hero-probe-sample.txt | grep -v "^\s*$" | sed "s/^[0-9-]*//" | cut -c1-200 | tail -45 || echo "  (not in sample)"
+  fi
   # First moment idb sees more than the bare Application element.
   if command -v idb >/dev/null; then
     for i in $(seq 1 30); do
@@ -45,7 +51,13 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
     done
     echo "PROBE ax_elements=$N after $(( $(date +%s) - T0 )) s"
     idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; [print(\"  \",e.get(\"type\"),repr(e.get(\"AXLabel\"))) for e in json.load(sys.stdin)[:25]]" || true
-    [ "$N" -gt 1 ] || FAIL=1
+    echo "PROBE describe-point center:"; idb ui describe-point --udid "$SIM_UDID" 200 400 2>&1 | cut -c1-300 || true
+    APPN=$(idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; print(sum(1 for e in json.load(sys.stdin) if e.get(\"type\") in (\"Button\",\"StaticText\") and (e.get(\"frame\",{}).get(\"y\",0) > 60)))" 2>/dev/null || echo 0)
+    echo "PROBE app_content_elements=$APPN"
+    [ "$APPN" -gt 0 ] || FAIL=1
+    xcrun simctl launch "$SIM_UDID" com.apple.Preferences >/dev/null 2>&1; sleep 3
+    echo "PROBE settings_elements=$(idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null)"
+    xcrun simctl terminate "$SIM_UDID" com.apple.Preferences 2>/dev/null || true
   else
     echo "PROBE idb not installed"; sleep 15
   fi

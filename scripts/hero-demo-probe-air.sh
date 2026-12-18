@@ -13,7 +13,7 @@ cd "$ROOT/ios"
 command -v xcodegen >/dev/null && xcodegen generate --quiet || true
 lockf -k /tmp/fasttab-ios-xcodebuild.lock xcodebuild -project FastTabMobile.xcodeproj -scheme FastTabMobile \
   -configuration "$CONFIG" -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DD" \
-  CODE_SIGNING_ALLOWED=NO build -quiet 2>&1 | grep -E "error:" || true
+  build -quiet 2>&1 | grep -E "error:" || true
 export APP="$DD/Build/Products/$CONFIG-iphonesimulator/FastTabMobile.app" SCREEN
 [ -d "$APP" ] || { echo "build failed: $APP missing" >&2; exit 1; }
 set +e
@@ -34,17 +34,25 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
   xcrun simctl uninstall "$SIM_UDID" $BID 2>/dev/null || true
   xcrun simctl install "$SIM_UDID" "$APP"
   T0=$(date +%s)
-  xcrun simctl launch "$SIM_UDID" $BID -FastTabAppStoreDemo YES -FastTabDemoScreen "$SCREEN" \
+  if [ "$SCREEN" = nodemo ]; then DEMO=NO; else DEMO=YES; fi
+  xcrun simctl launch --stdout=/tmp/hero-probe-out.txt --stderr=/tmp/hero-probe-out.txt "$SIM_UDID" $BID -FastTabAppStoreDemo $DEMO -FastTabDemoScreen "$SCREEN" \
     -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
   FAIL=0
   # Where the main thread is during the first seconds (who calls the Apple Intelligence check).
-  sleep 1; PID=$(pgrep -f "FastTabMobile.app/FastTabMobile" | head -1 || true)
-  if [ -n "$PID" ]; then sample "$PID" 3 -file /tmp/hero-probe-sample.txt >/dev/null 2>&1 || true
+  sleep 3; PID=$(pgrep -f "FastTabMobile.app/FastTabMobile" | head -1 || true)
+  if [ -n "$PID" ]; then sample "$PID" 5 -file /tmp/hero-probe-sample.txt >/dev/null 2>&1 || true
     echo "PROBE sample: main-thread frames around the intelligence check (caller chain):"
-    grep -n -B40 -m1 "IntelligentAssistant" /tmp/hero-probe-sample.txt | grep -v "^\s*$" | sed "s/^[0-9-]*//" | cut -c1-200 | tail -45 || echo "  (not in sample)"
+    grep -c "IntelligentAssistant" /tmp/hero-probe-sample.txt | sed "s/^/  intelligence frames: /" || true
+    echo "  app/library frames on the way to the load (count  frame):"
+    grep -E "\(in (FastTabMobile|FastTabMobile.debug.dylib|IndieLibKit|SwiftUI|SwiftUICore|UIKitCore|WebKit|GenerativeModels|FoundationModels|libdyld.dylib)\)" /tmp/hero-probe-sample.txt \
+      | grep -E "dlopen|FastTab|Indie|GenerativeModels|FoundationModels|WKWebView|Intelligen|AppDelegate|App\.|View\.body|init" \
+      | sed -E "s/^[ +!:|]*//" | awk "\$1>=100" | sort -rn | uniq | cut -c1-200 | head -30 || true
+    echo "  busiest frames (top of stack):"
+    awk "/Sort by top of stack/{f=1} f" /tmp/hero-probe-sample.txt | sed -n 2,25p | cut -c1-170 || true
   fi
   # First moment idb sees more than the bare Application element.
   if command -v idb >/dev/null; then
+    sleep 40  # first launch after install: let library loading and launch stalls finish
     for i in $(seq 1 30); do
       N=$(idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo 0)
       [ "$N" -gt 1 ] && break; sleep 1
@@ -53,8 +61,14 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
     idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; [print(\"  \",e.get(\"type\"),repr(e.get(\"AXLabel\"))) for e in json.load(sys.stdin)[:25]]" || true
     echo "PROBE describe-point center:"; idb ui describe-point --udid "$SIM_UDID" 200 400 2>&1 | cut -c1-300 || true
     APPN=$(idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; print(sum(1 for e in json.load(sys.stdin) if e.get(\"type\") in (\"Button\",\"StaticText\") and (e.get(\"frame\",{}).get(\"y\",0) > 60)))" 2>/dev/null || echo 0)
-    echo "PROBE app_content_elements=$APPN"
+    APID=$(pgrep -f "FastTabMobile.app/FastTabMobile" | head -1 || true)
+    HITS=0; for y in 150 300 450 600 780; do P=$(idb ui describe-point --udid "$SIM_UDID" 200 $y 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get(\"pid\"), d.get(\"role\"), repr(d.get(\"AXLabel\")))" 2>/dev/null || echo none); echo "  point y=$y: $P"; case "$P" in "$APID "*) HITS=$((HITS+1));; esac; done
+    echo "PROBE app_pid=$APID points_owned_by_app=$HITS app_content_elements(any)=$APPN"
     [ "$APPN" -gt 0 ] || FAIL=1
+    OTHER=$(xcrun simctl listapps "$SIM_UDID" 2>/dev/null | plutil -convert json -o - - 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((k for k,v in d.items() if v.get(\"ApplicationType\")==\"User\" and \"FastTab\" not in k and \"UITests\" not in k), \"\"))" 2>/dev/null || true)
+    if [ -n "$OTHER" ]; then xcrun simctl launch "$SIM_UDID" "$OTHER" >/dev/null 2>&1; sleep 6
+      echo "PROBE other_user_app=$OTHER elements=$(idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null)"
+      xcrun simctl terminate "$SIM_UDID" "$OTHER" 2>/dev/null || true; fi
     xcrun simctl launch "$SIM_UDID" com.apple.Preferences >/dev/null 2>&1; sleep 3
     echo "PROBE settings_elements=$(idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null)"
     xcrun simctl terminate "$SIM_UDID" com.apple.Preferences 2>/dev/null || true
@@ -62,10 +76,26 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
     echo "PROBE idb not installed"; sleep 15
   fi
   sleep 5
+  if pgrep -f "FastTabMobile.app/FastTabMobile" >/dev/null; then echo "PROBE app alive"; else echo "PROBE app NOT running"; FAIL=1; fi
+  echo "PROBE app stdout/stderr tail:"; tail -15 /tmp/hero-probe-out.txt 2>/dev/null | cut -c1-200
+  CR=$(ls -t ~/Library/Logs/DiagnosticReports/FastTabMobile* 2>/dev/null | head -1)
+  if [ -n "$CR" ] && [ "$(find "$CR" -mmin -10 2>/dev/null)" ]; then echo "PROBE crash report $CR:"; grep -m1 -A3 "\"exception\"\|Exception Type" "$CR" | cut -c1-300; grep -m1 -A25 "Triggered by Thread\|\"faultingThread\"" "$CR" | cut -c1-200; fi
   D=$(xcrun simctl get_app_container "$SIM_UDID" $BID data)
   if [ -s "$D/Library/Logs/hangs.log" ]; then echo "PROBE hangs:"; tail -20 "$D/Library/Logs/hangs.log"
     echo "PROBE max_stall_ms=$(grep -o "stall=[0-9]*" "$D/Library/Logs/hangs.log" | cut -d= -f2 | sort -n | tail -1)"
   else echo "PROBE no hangs logged (no main-thread stall >250 ms)"; fi
+  # Warm launch: second start, same install (what a returning user and a second take see).
+  : > "$D/Library/Logs/hangs.log" 2>/dev/null || true
+  xcrun simctl terminate "$SIM_UDID" $BID 2>/dev/null || true; sleep 2
+  T1=$(date +%s); xcrun simctl launch "$SIM_UDID" $BID -FastTabAppStoreDemo $DEMO -FastTabDemoScreen "$SCREEN" \
+    -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US \
+    -IndieHangLog.sampleStacks YES >/dev/null
+  W=0; for i in $(seq 1 30); do
+    P=$(idb ui describe-point --udid "$SIM_UDID" 200 300 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get(\"role\"))" 2>/dev/null || echo none)
+    [ "$P" != none ] && W=$(( $(date +%s) - T1 )) && break; sleep 1; done
+  echo "PROBE warm: first app element under (200,300) after ${W}s (0 = never in 30 s)"
+  sleep 5
+  if [ -s "$D/Library/Logs/hangs.log" ]; then echo "PROBE warm hangs (stacks):"; sed -E "s/ \|\| /\n    || /g" "$D/Library/Logs/hangs.log" | cut -c1-900 | head -80; else echo "PROBE warm: no stall >250 ms"; fi
   xcrun simctl io "$SIM_UDID" screenshot /tmp/hero-probe.png >/dev/null 2>&1 && echo "PROBE screenshot /tmp/hero-probe.png"
   exit $FAIL
 '

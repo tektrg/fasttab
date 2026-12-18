@@ -34,7 +34,8 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
   xcrun simctl uninstall "$SIM_UDID" $BID 2>/dev/null || true
   xcrun simctl install "$SIM_UDID" "$APP"
   T0=$(date +%s)
-  xcrun simctl launch --stdout=/tmp/hero-probe-out.txt --stderr=/tmp/hero-probe-out.txt "$SIM_UDID" $BID -FastTabAppStoreDemo YES -FastTabDemoScreen "$SCREEN" \
+  if [ "$SCREEN" = nodemo ]; then DEMO=NO; else DEMO=YES; fi
+  xcrun simctl launch --stdout=/tmp/hero-probe-out.txt --stderr=/tmp/hero-probe-out.txt "$SIM_UDID" $BID -FastTabAppStoreDemo $DEMO -FastTabDemoScreen "$SCREEN" \
     -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
   FAIL=0
   # Where the main thread is during the first seconds (who calls the Apple Intelligence check).
@@ -42,10 +43,8 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
   if [ -n "$PID" ]; then sample "$PID" 5 -file /tmp/hero-probe-sample.txt >/dev/null 2>&1 || true
     echo "PROBE sample: main-thread frames around the intelligence check (caller chain):"
     grep -c "IntelligentAssistant" /tmp/hero-probe-sample.txt | sed "s/^/  intelligence frames: /" || true
-    echo "  heaviest main-thread frames (app/UIKit/SwiftUI/Swift runtime):"
-    awk "/Thread_.*Main Thread/{f=1} /Thread_.*(DispatchQueue|Thread_)/&&!/Main Thread/{f=0} f" /tmp/hero-probe-sample.txt \
-      | grep -E "FastTab|Indie|SwiftUI|UIKit|libswiftCore|Intelligen|GenerativeModels|FoundationModels" \
-      | sed -E "s/^[ +!:|]*//" | awk "\$1>=200" | cut -c1-170 | head -40 || true
+    echo "  busiest frames (top of stack):"
+    awk "/Sort by top of stack/{f=1} f" /tmp/hero-probe-sample.txt | sed -n 2,25p | cut -c1-170 || true
   fi
   # First moment idb sees more than the bare Application element.
   if command -v idb >/dev/null; then

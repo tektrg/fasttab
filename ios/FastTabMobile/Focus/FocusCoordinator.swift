@@ -1,6 +1,8 @@
 import Foundation
 import Combine
+#if FOCUS_SCREEN_TIME
 import FamilyControls
+#endif
 import IndieMetrics
 import IndiePowerUps
 
@@ -49,7 +51,9 @@ final class FocusCoordinator: ObservableObject {
     }
 
     var isPowerUpEnabled: Bool { Self.gate.isEnabled(.focusShield) }
+#if FOCUS_SCREEN_TIME
     var selection: FamilyActivitySelection { FocusShield.selection(store) }
+#endif
     var goalWords: Int { ReadingGoal.dailyWords(in: store.defaults) }
     /// Focus does any work at all only while this is true.
     var isActive: Bool { isPowerUpEnabled && store.switchedOn }
@@ -181,7 +185,9 @@ final class FocusCoordinator: ObservableObject {
     // MARK: - Settings (More → Focus)
 
     func requestAuthorization() async {
+#if FOCUS_SCREEN_TIME
         try? await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+#endif
         if FocusShield.auth == .approved, store.switchedOn { await startDailyMonitoring() }
         apply()
     }
@@ -203,10 +209,12 @@ final class FocusCoordinator: ObservableObject {
         notice = "Screen Time didn't accept the midnight re-check, so blocking may not restart tomorrow. Check Screen Time permission in Settings, then turn Focus off and on."
     }
 
+#if FOCUS_SCREEN_TIME
     func setSelection(_ selection: FamilyActivitySelection) {
         store.selectionData = try? JSONEncoder().encode(selection)
         apply()
     }
+#endif
 
     func setMode(_ mode: FocusMode) {
         store.mode = mode

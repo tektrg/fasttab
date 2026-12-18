@@ -60,6 +60,9 @@ if otool -L "${app}/FastTabMobile" | grep -q onnxruntime; then
 fi
 if [[ -d "${app}/Frameworks/onnxruntime.framework" ]]; then rm -r "${app}/Frameworks/onnxruntime.framework"; fi
 rmdir "${app}/Frameworks" 2>/dev/null || true
+# Build 17 was rejected for linking Screen Time frameworks without Family Controls: fail before
+# export/upload if the app or any extension still links or references them.
+bash "${repo_root}/scripts/check-no-screen-time.sh" "${app}"
 
 cat > "${out}/ExportOptions.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -81,6 +84,7 @@ if unzip -l "${ipa}" | grep -q "Frameworks/onnxruntime.framework/"; then
 fi
 mkdir -p "${out}/ipa-check" && unzip -q -o "${ipa}" -d "${out}/ipa-check"
 codesign --verify --deep --strict "${out}/ipa-check/Payload/FastTabMobile.app"
+bash "${repo_root}/scripts/check-no-screen-time.sh" "${out}/ipa-check/Payload/FastTabMobile.app"
 echo "   signature ok, no onnxruntime shell"
 
 echo "==> upload ${ipa##*/}"

@@ -16,6 +16,7 @@ struct LiveFocusEffects: FocusEffects {
             fileURL: FocusStore.groupDirectory.appendingPathComponent(FocusReadingLog.fileName), now: now, calendar: calendar
         ) ?? 0
     }
+    /// Without FOCUS_SCREEN_TIME (the shipped app) `FocusShield` is the no-op stub.
     func reapply(_ store: FocusStore) -> FocusDecision? { FocusShield.reapply(store) }
     func clearAll() { FocusShield.clearAll() }
 }

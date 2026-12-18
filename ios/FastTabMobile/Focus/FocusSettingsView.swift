@@ -1,4 +1,5 @@
 import SwiftUI
+#if FOCUS_SCREEN_TIME
 import FamilyControls
 
 /// More → Focus reading: block picked apps until today's reading goal is met (or for a timed
@@ -113,3 +114,13 @@ struct FocusSettingsView: View {
         return [apps > 0 ? "\(apps) apps" : nil, cats > 0 ? "\(cats) categories" : nil].compactMap { $0 }.joined(separator: ", ")
     }
 }
+#else
+/// No-Screen-Time build: Focus reading is hidden (`FocusCoordinator.isAvailable`), so this is never
+/// reached; it only keeps the More screen compiling. See ios/project.yml to bring Focus back.
+struct FocusSettingsView: View {
+    var body: some View {
+        Text("Focus reading isn't available in this version.")
+            .navigationTitle("Focus reading")
+    }
+}
+#endif

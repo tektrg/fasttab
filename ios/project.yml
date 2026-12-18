@@ -57,11 +57,12 @@ targets:
       # Focus reading (Shared/Focus/) is LEFT OUT of 1.0.0 (owner 2026-12-16): Apple has not
       # granted Family Controls (Distribution), so an App Store export fails. To bring it back once
       # approved for the app id + 3 extension ids: re-add the three embeds below, the
-      # family-controls entitlement on this target, and set FocusCoordinator.isAvailable = true.
+      # family-controls entitlement on this target, the three sdks below, FOCUS_SCREEN_TIME in
+      # this target's SWIFT_ACTIVE_COMPILATION_CONDITIONS (Screen Time code is compiled out without
+      # it), set FocusCoordinator.isAvailable = true, and drop scripts/check-no-screen-time.sh from
+      # scripts/fasttab-ios-testflight.sh. Build 17 was rejected for linking these sdks unentitled.
       #   - target: FocusMonitor / FocusShieldConfig / FocusShieldAction (embed: true, codeSign: true)
-      - sdk: FamilyControls.framework
-      - sdk: ManagedSettings.framework
-      - sdk: DeviceActivity.framework
+      #   - sdk: FamilyControls.framework / ManagedSettings.framework / DeviceActivity.framework
       - package: FastTabPackage
         product: FastTabSync
       # Onboarding hero clock, easing and stage, shared with the Mac onboarding.
@@ -135,7 +136,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: FastTabMobile/FastTabMobile.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         MARKETING_VERSION: 1.0.0
-        CURRENT_PROJECT_VERSION: 17
+        CURRENT_PROJECT_VERSION: 18
         GENERATE_INFOPLIST_FILE: YES
         # Home-screen + App Store name. Widgets keep "FastTab" (below).
         INFOPLIST_KEY_CFBundleDisplayName: FastTab Reader
@@ -225,7 +226,7 @@ targets:
       CODE_SIGN_STYLE: Automatic
       CODE_SIGN_ENTITLEMENTS: FastTabShare/FastTabShare.entitlements
       MARKETING_VERSION: 1.0.0
-      CURRENT_PROJECT_VERSION: 17
+      CURRENT_PROJECT_VERSION: 18
       INFOPLIST_FILE: FastTabShare/Info.plist
       SWIFT_VERSION: "5.9"
       ENABLE_USER_SCRIPT_SANDBOXING: NO
@@ -266,7 +267,7 @@ targets:
       CODE_SIGN_STYLE: Automatic
       CODE_SIGN_ENTITLEMENTS: FastTabWidgets/FastTabWidgets.entitlements
       MARKETING_VERSION: 1.0.0
-      CURRENT_PROJECT_VERSION: 17
+      CURRENT_PROJECT_VERSION: 18
       GENERATE_INFOPLIST_FILE: YES
       INFOPLIST_KEY_CFBundleDisplayName: FastTab
       SWIFT_VERSION: "5.9"
@@ -301,10 +302,12 @@ targets:
       CODE_SIGN_STYLE: Automatic
       CODE_SIGN_ENTITLEMENTS: FocusMonitor/FocusMonitor.entitlements
       MARKETING_VERSION: 1.0.0
-      CURRENT_PROJECT_VERSION: 17
+      CURRENT_PROJECT_VERSION: 18
       GENERATE_INFOPLIST_FILE: YES
       INFOPLIST_KEY_CFBundleDisplayName: FastTab Focus
       SWIFT_VERSION: "5.9"
+      # Compiles the Screen Time side of Shared/Focus (the app target leaves it out).
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FOCUS_SCREEN_TIME"
       ENABLE_USER_SCRIPT_SANDBOXING: NO
     info:
       path: FocusMonitor/Info.plist
@@ -343,10 +346,12 @@ targets:
       CODE_SIGN_STYLE: Automatic
       CODE_SIGN_ENTITLEMENTS: FocusShieldConfig/FocusShieldConfig.entitlements
       MARKETING_VERSION: 1.0.0
-      CURRENT_PROJECT_VERSION: 17
+      CURRENT_PROJECT_VERSION: 18
       GENERATE_INFOPLIST_FILE: YES
       INFOPLIST_KEY_CFBundleDisplayName: FastTab Focus
       SWIFT_VERSION: "5.9"
+      # Compiles the Screen Time side of Shared/Focus (the app target leaves it out).
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FOCUS_SCREEN_TIME"
       ENABLE_USER_SCRIPT_SANDBOXING: NO
     info:
       path: FocusShieldConfig/Info.plist
@@ -380,10 +385,12 @@ targets:
       CODE_SIGN_STYLE: Automatic
       CODE_SIGN_ENTITLEMENTS: FocusShieldAction/FocusShieldAction.entitlements
       MARKETING_VERSION: 1.0.0
-      CURRENT_PROJECT_VERSION: 17
+      CURRENT_PROJECT_VERSION: 18
       GENERATE_INFOPLIST_FILE: YES
       INFOPLIST_KEY_CFBundleDisplayName: FastTab Focus
       SWIFT_VERSION: "5.9"
+      # Compiles the Screen Time side of Shared/Focus (the app target leaves it out).
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FOCUS_SCREEN_TIME"
       ENABLE_USER_SCRIPT_SANDBOXING: NO
     info:
       path: FocusShieldAction/Info.plist

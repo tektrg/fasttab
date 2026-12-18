@@ -1,8 +1,12 @@
 import Foundation
+import OSLog
+// Screen Time is compiled only where FOCUS_SCREEN_TIME is set (the three Focus extensions). The
+// app ships without it: App Store review rejects an app that links Screen Time frameworks without
+// the Family Controls entitlement (build 17, 2026-12-18). Re-enable steps: ios/project.yml.
+#if FOCUS_SCREEN_TIME
 import FamilyControls
 import ManagedSettings
 import DeviceActivity
-import OSLog
 
 /// The Screen Time side of Focus reading: turns a `FocusGate` decision into a shield and keeps the
 /// schedules that wake the monitor extension (midnight, end of an escape, end of a timed session).
@@ -144,3 +148,32 @@ enum FocusShield {
         try center.startMonitoring(name, during: schedule)
     }
 }
+#else
+/// No-Screen-Time build (the app while Focus reading is hidden): same calls, nothing shielded or
+/// scheduled, permission never granted. `FocusCoordinator.isAvailable` keeps callers away anyway.
+enum FocusShield {
+    struct Unavailable: Error, LocalizedError {
+        var errorDescription: String? { "Screen Time isn't available in this version" }
+    }
+    static let dailyActivity = "focus.daily"
+    static let escapeActivity = "focus.escape"
+    static let sessionActivity = "focus.session"
+    static let readerActivity = "focus.reader"
+
+    enum EscapeOutcome: Equatable, Sendable { case granted, notAllowed, failed(String) }
+    static let logger = Logger(subsystem: "app.theindie.FastTabMobile", category: "Focus")
+    static var auth: FocusAuth { .notDetermined }
+
+    @discardableResult
+    static func reapply(_ store: FocusStore = FocusStore(), now: Date = Date(), calendar: Calendar = .current) -> FocusDecision? { nil }
+    static func useEscape(_ store: FocusStore = FocusStore(), now: Date = Date()) -> EscapeOutcome { .notAllowed }
+    @discardableResult
+    static func startDailyMonitoring() -> Bool { false }
+    static func clearAll() {}
+    static func stopMonitoring(_ name: String) {}
+    static func stopAllMonitoring() {}
+    static func startOneOff(_ name: String, from start: Date, to end: Date, calendar: Calendar = .current) throws {
+        throw Unavailable()
+    }
+}
+#endif

@@ -1,0 +1,6 @@
+What's new
+- Removed unused system frameworks left over from a feature that isn't in this version. Nothing you use changes.
+
+What to test
+- Open articles, Shuffle, Search and More as usual: everything should work as in the previous build.
+- Tell us anything that feels slow, confusing or broken.

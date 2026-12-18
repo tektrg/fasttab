@@ -1,4 +1,5 @@
 import Testing
+import Foundation
 @testable import FastTab
 
 /// `-FastTabDemoScreen <name>`: opens one screen at launch, demo mode only.

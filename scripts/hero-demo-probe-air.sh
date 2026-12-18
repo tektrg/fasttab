@@ -38,11 +38,14 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
     -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
   FAIL=0
   # Where the main thread is during the first seconds (who calls the Apple Intelligence check).
-  sleep 1; PID=$(pgrep -f "FastTabMobile.app/FastTabMobile" | head -1 || true)
-  if [ -n "$PID" ]; then sample "$PID" 3 -file /tmp/hero-probe-sample.txt >/dev/null 2>&1 || true
+  sleep 3; PID=$(pgrep -f "FastTabMobile.app/FastTabMobile" | head -1 || true)
+  if [ -n "$PID" ]; then sample "$PID" 5 -file /tmp/hero-probe-sample.txt >/dev/null 2>&1 || true
     echo "PROBE sample: main-thread frames around the intelligence check (caller chain):"
     grep -c "IntelligentAssistant" /tmp/hero-probe-sample.txt | sed "s/^/  intelligence frames: /" || true
-    awk "/Call graph:/{f=1} f&&n<70{print;n++}" /tmp/hero-probe-sample.txt | cut -c1-180 || true
+    echo "  heaviest main-thread frames (app/UIKit/SwiftUI/Swift runtime):"
+    awk "/Thread_.*Main Thread/{f=1} /Thread_.*(DispatchQueue|Thread_)/&&!/Main Thread/{f=0} f" /tmp/hero-probe-sample.txt \
+      | grep -E "FastTab|Indie|SwiftUI|UIKit|libswiftCore|Intelligen|GenerativeModels|FoundationModels" \
+      | sed -E "s/^[ +!:|]*//" | awk "\$1>=200" | cut -c1-170 | head -40 || true
   fi
   # First moment idb sees more than the bare Application element.
   if command -v idb >/dev/null; then
@@ -58,6 +61,10 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
     HITS=0; for y in 150 300 450 600 780; do P=$(idb ui describe-point --udid "$SIM_UDID" 200 $y 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get(\"pid\"), d.get(\"role\"), repr(d.get(\"AXLabel\")))" 2>/dev/null || echo none); echo "  point y=$y: $P"; case "$P" in "$APID "*) HITS=$((HITS+1));; esac; done
     echo "PROBE app_pid=$APID points_owned_by_app=$HITS app_content_elements(any)=$APPN"
     [ "$APPN" -gt 0 ] || FAIL=1
+    OTHER=$(xcrun simctl listapps "$SIM_UDID" 2>/dev/null | plutil -convert json -o - - 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((k for k,v in d.items() if v.get(\"ApplicationType\")==\"User\" and \"FastTab\" not in k and \"UITests\" not in k), \"\"))" 2>/dev/null || true)
+    if [ -n "$OTHER" ]; then xcrun simctl launch "$SIM_UDID" "$OTHER" >/dev/null 2>&1; sleep 6
+      echo "PROBE other_user_app=$OTHER elements=$(idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null)"
+      xcrun simctl terminate "$SIM_UDID" "$OTHER" 2>/dev/null || true; fi
     xcrun simctl launch "$SIM_UDID" com.apple.Preferences >/dev/null 2>&1; sleep 3
     echo "PROBE settings_elements=$(idb ui describe-all --udid "$SIM_UDID" 2>/dev/null | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null)"
     xcrun simctl terminate "$SIM_UDID" com.apple.Preferences 2>/dev/null || true

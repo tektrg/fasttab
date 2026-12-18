@@ -185,7 +185,12 @@ private struct AgentBarGlassBackground: ViewModifier {
         let outline = shape.shape
         let fill = tint ?? controlTint
         if #available(macOS 26, *), !drawsSolid {
-            content.glassEffect(prominent ? Glass.regular.tint(fill).interactive() : Glass.regular.interactive(), in: outline)
+            // A prominent control also gets a solid tint fill under its label: the system greys a
+            // tinted glass in a window that is not key, and the corner card almost never is
+            // (`becomesKeyOnlyIfNeeded`), so its Send read grey while the panel's was in the accent.
+            content
+                .background(outline.fill(prominent ? fill : Color.clear))
+                .glassEffect(prominent ? Glass.regular.tint(fill).interactive() : Glass.regular.interactive(), in: outline)
         } else {
             content
                 .background(outline.fill(prominent ? fill : AgentBarGlassColors.neutralFill.color))

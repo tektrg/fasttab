@@ -12,7 +12,7 @@ struct AnswerCardView: View {
     var copiedAgentID: String?
     var onCopy: () -> Void = {}
     var onOpen: () -> Void = {}
-    /// The panel's "‹ Back" (nil in Focus mode and the corner card).
+    /// "‹ Back" (`AgentPanelChrome.backTarget`; nil in Focus mode).
     var onBack: (() -> Void)?
 
     var body: some View {
@@ -29,23 +29,10 @@ struct AnswerCardView: View {
     // MARK: - Sections
 
     private func header(_ card: AnswerCard) -> some View {
-        HStack(spacing: 8) {
-            if let onBack { DetailBackButton(action: onBack) }
-            Text(card.label)
-                .font(.avenir(size: 14, weight: .semibold))
-                .lineLimit(1)
-            if let project = card.projectName {
-                Text(project)
-                    .font(.avenir(size: 12))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            OpenAgentButton(onOpen: onOpen)
-            CopyIdentityButton(isCopied: copiedAgentID == card.agentID, showsLabel: true, onCopy: onCopy)
-        }
-        .padding(.horizontal, 18)
-        .frame(height: AgentPanelMetrics.answerHeaderHeight)
+        AgentCardHeader(
+            label: card.label, projectName: card.projectName, agentID: card.agentID,
+            copiedAgentID: copiedAgentID, onCopy: onCopy, onOpen: onOpen, onBack: onBack
+        )
     }
 
     @ViewBuilder
@@ -71,6 +58,9 @@ struct AnswerCardView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     LastMessageSection(message: card.message)
                     planLink(card)
+                    // Where the ask starts: brought into view on open, so a long last message never
+                    // hides the question and its options below the fold.
+                    Color.clear.frame(height: 0).id(Self.askAnchor)
                     if let form = card.form {
                         AnswerFormView(answer: answer, form: form)
                     } else {
@@ -80,6 +70,10 @@ struct AnswerCardView: View {
                 }
                 .padding(.bottom, 8)
             }
+            .onAppear { revealAsk(proxy) }
+            .onChange(of: card.agentID) { revealAsk(proxy) }
+            // The last message arrives after the card opens and pushes the ask down.
+            .onChange(of: card.message) { revealAsk(proxy) }
             .onChange(of: card.state.highlightedPosition) {
                 proxy.scrollTo(card.state.highlightedOption.index)
             }
@@ -87,6 +81,13 @@ struct AnswerCardView: View {
                 proxy.scrollTo(card.state.highlightedOption.index)
             }
         }
+    }
+
+    private static let askAnchor = "answer-card-ask"
+
+    /// The ask's start a third of the way down: the end of the last message stays above it for context.
+    private func revealAsk(_ proxy: ScrollViewProxy) {
+        DispatchQueue.main.async { proxy.scrollTo(Self.askAnchor, anchor: UnitPoint(x: 0, y: 0.3)) }
     }
 
     private func options(_ card: AnswerCard) -> some View {

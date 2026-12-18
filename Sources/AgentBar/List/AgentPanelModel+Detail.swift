@@ -34,6 +34,12 @@ enum AgentPanelChrome {
         var boardNote: Bool
     }
 
+    /// Where a card's "‹ Back" (and Esc) goes. The panel: its list. The corner card: the full panel on
+    /// its list, the corner card put away (the same as its expand).
+    enum BackTarget: Equatable { case panelList, openPanelList }
+
+    static func backTarget(isCorner: Bool) -> BackTarget { isCorner ? .openPanelList : .panelList }
+
     static func isDetail(isCardOpen: Bool, isPeeking: Bool, isEditingView: Bool) -> Bool {
         !isEditingView && (isCardOpen || isPeeking)
     }

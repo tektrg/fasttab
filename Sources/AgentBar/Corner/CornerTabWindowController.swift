@@ -18,6 +18,11 @@ final class CornerTabWindowController {
 
     private let state = CornerTabViewState()
     private let panel: NSPanel
+    private let model: AgentPanelModel
+    /// The panel's dragged size per display: the card opens at it (`CornerTabPlacement.cardSize`).
+    private let sizeStore: AgentPanelSizeStore
+    private let onBack: () -> Void
+    private var escMonitor: Any?
     /// Where the tab sits (the hover spot); decides its edge, corner and slide direction.
     private(set) var spot: EdgeRevealStyle = .bottomRightCorner
     /// Invalidates a pending "order out after sliding" when the tab comes back.
@@ -25,9 +30,12 @@ final class CornerTabWindowController {
 
     init(
         model: AgentPanelModel, onClick: @escaping () -> Void, onDismiss: @escaping () -> Void,
-        onOpenSettings: @escaping () -> Void
+        onOpenSettings: @escaping () -> Void, sizeStore: AgentPanelSizeStore = AgentPanelSizeStore()
     ) {
         panel = Self.makePanel()
+        self.model = model
+        self.sizeStore = sizeStore
+        onBack = onClick
         let host = NSHostingController(
             rootView: CornerTabView(
                 state: state, model: model, onOpenPanel: onClick, onDismiss: onDismiss, onOpenSettings: onOpenSettings
@@ -35,6 +43,20 @@ final class CornerTabWindowController {
         )
         host.sizingOptions = []
         panel.contentViewController = host
+        // Esc on the card (once it is key: a text box was clicked) = its "‹ Back". A text box keeps its
+        // own Esc (leave typing first), like the panel's card.
+        escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            nonisolated(unsafe) let keyEvent = event
+            let consumed = MainActor.assumeIsolated { () -> Bool in
+                guard let self, keyEvent.window === self.panel, self.state.mode == .card,
+                      CornerCardKeys.isBack(keyCode: keyEvent.keyCode, modifiers: keyEvent.modifierFlags,
+                                            isTyping: self.panel.firstResponder is NSTextView)
+                else { return false }
+                self.onBack()
+                return true
+            }
+            return consumed ? nil : event
+        }
     }
 
     /// Moves the tab to another spot; a tab already on screen jumps there without sliding.
@@ -45,7 +67,7 @@ final class CornerTabWindowController {
         guard panel.isVisible else { return }
         panel.setFrame(
             state.mode == .card
-                ? CornerTabPlacement.cardWindowFrame(in: screenFrame(), spot: newSpot)
+                ? CornerTabPlacement.cardWindowFrame(in: screenFrame(), spot: newSpot, size: state.cardSize)
                 : CornerTabPlacement.windowFrame(in: screenFrame(), spot: newSpot),
             display: true
         )
@@ -75,7 +97,14 @@ final class CornerTabWindowController {
         state.mode = .card
         state.isSlidIn = false
         panel.hasShadow = true
-        present(frame: CornerTabPlacement.cardWindowFrame(in: screenFrame(), spot: spot))
+        let screen = SummonScreen.screen()
+        let visibleFrame = screen?.visibleFrame ?? screenFrame()
+        let displayKey = SummonScreen.displayKey(for: screen, fallbackFrame: visibleFrame)
+        state.cardSize = CornerTabPlacement.cardSize(
+            for: AgentPanelResize.clamped(sizeStore.size(forDisplay: displayKey), in: visibleFrame),
+            maxVisibleRows: model.listSettings.maxVisibleRows, in: visibleFrame
+        )
+        present(frame: CornerTabPlacement.cardWindowFrame(in: visibleFrame, spot: spot, size: state.cardSize))
     }
 
     /// The card is already up: its content follows the model on its own, nothing to do. Only a
@@ -159,4 +188,12 @@ final class CornerTabWindowController {
 private final class TabPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+}
+
+/// The corner card's own keys. Pure (`CornerCardSizeTests`).
+enum CornerCardKeys {
+    /// Plain Esc while no text box has the keyboard: back to the list (the card's "‹ Back").
+    static func isBack(keyCode: UInt16, modifiers: NSEvent.ModifierFlags, isTyping: Bool) -> Bool {
+        keyCode == 53 && !isTyping && modifiers.intersection([.command, .option, .control, .shift]).isEmpty
+    }
 }

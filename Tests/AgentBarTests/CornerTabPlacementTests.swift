@@ -70,7 +70,8 @@ struct CornerTabPlacementTests {
 
     @Test func cardWindowIsTallerAndStaysOnScreenAtEverySpot() {
         for spot in EdgeRevealStyle.allCases {
-            let frame = CornerTabPlacement.cardWindowFrame(in: screen, spot: spot)
+            let size = CornerTabPlacement.cardSize(for: AgentPanelSize(), maxVisibleRows: 9, in: screen)
+            let frame = CornerTabPlacement.cardWindowFrame(in: screen, spot: spot, size: size)
             #expect(screen.contains(frame), "\(spot)")
         }
     }

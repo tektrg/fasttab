@@ -54,13 +54,29 @@ enum CornerTabSlide: Equatable {
 enum CornerTabPlacement {
     static let tabWidth: CGFloat = 340
     static let tabHeight: CGFloat = 40
-    /// The card mode's own slim header bar (dot + "waiting for your answer" + expand), the same
+    /// The card mode's own slim header bar (dot + "waiting for your answer" + expand + ✕), the same
     /// height as the pill so the two feel like one family.
     static let cardHeaderHeight: CGFloat = tabHeight
-    /// Card mode's total height: its header, a divider, the same card body height the main panel
-    /// gives a card, and the same footer (hints/notice).
-    static let cardHeight: CGFloat =
-        cardHeaderHeight + AgentPanelMetrics.dividerHeight + AgentPanelMetrics.fullBodyHeight() + AgentPanelMetrics.footerHeight
+
+    /// The card's size: exactly the main panel's detail screen (a card there) at the size the user
+    /// dragged the panel to on this display (`AgentPanelResize`), else the defaults. Never taller than
+    /// `visibleFrame` allows. The card's bar + divider come out of the body, not on top, so the corner
+    /// card and the panel's card are one height.
+    static func cardSize(for panelSize: AgentPanelSize, maxVisibleRows: Int, in visibleFrame: CGRect) -> CGSize {
+        let listHeight = panelSize.listHeight ?? AgentPanelMetrics.maxListHeight(visibleRows: maxVisibleRows)
+        let panelHeight = AgentPanelMetrics.detailBodyHeight(maxListHeight: listHeight) + AgentPanelMetrics.footerHeight
+        let room = max(minCardHeight, visibleFrame.height - AgentPanelPlacement.edgeMargin * 2)
+        return CGSize(width: panelSize.width ?? AgentPanelMetrics.width, height: min(panelHeight, room))
+    }
+
+    /// The card body (`AnswerCardView` / `PermissionCardView`) inside a card window `cardHeight` tall.
+    static func cardBodyHeight(cardHeight: CGFloat) -> CGFloat {
+        max(0, cardHeight - cardHeaderHeight - AgentPanelMetrics.dividerHeight - AgentPanelMetrics.footerHeight)
+    }
+
+    /// Header, a few lines and the button bar.
+    private static let minCardHeight: CGFloat =
+        cardHeaderHeight + AgentPanelMetrics.dividerHeight + AgentPanelResize.minListHeight + AgentPanelMetrics.footerHeight
 
     /// "Hover to open: Off" has no spot to sit at: arrivals still slide in from the bottom-right,
     /// where the tab always was.
@@ -74,9 +90,9 @@ enum CornerTabPlacement {
         frame(width: tabWidth, height: tabHeight, in: visibleFrame, spot: spot)
     }
 
-    /// Same anchor as the pill, sized for the live card: wider (the panel's own width) and taller.
-    static func cardWindowFrame(in visibleFrame: CGRect, spot: EdgeRevealStyle = .bottomRightCorner) -> CGRect {
-        frame(width: AgentPanelMetrics.width, height: cardHeight, in: visibleFrame, spot: spot)
+    /// Same anchor as the pill, sized for the live card (`cardSize`).
+    static func cardWindowFrame(in visibleFrame: CGRect, spot: EdgeRevealStyle = .bottomRightCorner, size: CGSize) -> CGRect {
+        frame(width: size.width, height: size.height, in: visibleFrame, spot: spot)
     }
 
     private static func frame(width: CGFloat, height: CGFloat, in visibleFrame: CGRect, spot: EdgeRevealStyle) -> CGRect {

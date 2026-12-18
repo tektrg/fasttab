@@ -16,6 +16,11 @@ final class CornerTabViewState: ObservableObject {
     @Published var mode: CornerTabDisplayMode = .pill
     /// The edge the tab slides in from (set by the hover spot).
     @Published var slide: CornerTabSlide = .fromRight
+    /// The card's size, set each time it shows (`CornerTabPlacement.cardSize`: the panel's dragged size).
+    @Published var cardSize = CornerTabPlacement.cardSize(
+        for: AgentPanelSize(), maxVisibleRows: AgentPanelMetrics.defaultMaxVisibleRows,
+        in: CGRect(x: 0, y: 0, width: 10_000, height: 10_000)
+    )
 }
 
 /// The corner window's content: either the pill (an orange dot, "3 need you", and the newest
@@ -35,7 +40,7 @@ struct CornerTabView: View {
 
     private var contentSize: CGSize {
         state.mode == .card
-            ? CGSize(width: AgentPanelMetrics.width, height: CornerTabPlacement.cardHeight)
+            ? state.cardSize
             : CGSize(width: CornerTabPlacement.tabWidth, height: CornerTabPlacement.tabHeight)
     }
 
@@ -55,9 +60,12 @@ struct CornerTabView: View {
             // The main panel itself, compact (`AgentPanelView.corner`): same glass, card and footer.
             AgentPanelView(
                 model: model, onClose: onDismiss, onOpenSettings: onOpenSettings,
-                corner: .init(onExpand: onOpenPanel, onDismiss: onDismiss)
+                corner: .init(
+                    onExpand: onOpenPanel, onDismiss: onDismiss,
+                    bodyHeight: CornerTabPlacement.cardBodyHeight(cardHeight: state.cardSize.height)
+                )
             )
-            .frame(height: CornerTabPlacement.cardHeight)
+            .frame(width: state.cardSize.width, height: state.cardSize.height)
         }
     }
 
@@ -105,10 +113,9 @@ struct CornerDismissButton: View {
             Image(systemName: "xmark")
                 .font(.avenir(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
-                .frame(width: 18, height: 18)
-                .contentShape(Rectangle())
+                .frame(width: 16, height: 16)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.agentBarGlassIcon)
         .help("Hide for now")
         .accessibilityLabel("Dismiss")
     }

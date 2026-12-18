@@ -12,7 +12,7 @@ struct PermissionCardView: View {
     var copiedAgentID: String?
     var onCopy: () -> Void = {}
     var onOpen: () -> Void = {}
-    /// The panel's "‹ Back" (nil in Focus mode and the corner card).
+    /// "‹ Back" (`AgentPanelChrome.backTarget`; nil in Focus mode).
     var onBack: (() -> Void)?
 
     var body: some View {
@@ -34,23 +34,10 @@ struct PermissionCardView: View {
     // MARK: - Sections
 
     private func header(_ card: PermissionCard) -> some View {
-        HStack(spacing: 8) {
-            if let onBack { DetailBackButton(action: onBack) }
-            Text(card.label)
-                .font(.avenir(size: 14, weight: .semibold))
-                .lineLimit(1)
-            if let project = card.projectName {
-                Text(project)
-                    .font(.avenir(size: 12))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            OpenAgentButton(onOpen: onOpen)
-            CopyIdentityButton(isCopied: copiedAgentID == card.agentID, showsLabel: true, onCopy: onCopy)
-        }
-        .padding(.horizontal, 18)
-        .frame(height: AgentPanelMetrics.answerHeaderHeight)
+        AgentCardHeader(
+            label: card.label, projectName: card.projectName, agentID: card.agentID,
+            copiedAgentID: copiedAgentID, onCopy: onCopy, onOpen: onOpen, onBack: onBack
+        )
     }
 
     /// Everything between the header and the action bar scrolls together, so a long command is

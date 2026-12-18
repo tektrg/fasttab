@@ -12,10 +12,12 @@ import IndieCommandBar
 /// answer" bar (expand / ✕) instead of the page strip, only the open Answer/Review card as body, no
 /// search field, no board note, no window-wide shortcuts.
 struct AgentPanelView: View {
-    /// The corner card's two extra actions.
+    /// The corner card's two extra actions, and its card body's height (the panel's dragged size,
+    /// `CornerTabPlacement.cardSize`).
     struct CornerChrome {
         let onExpand: () -> Void
         let onDismiss: () -> Void
+        var bodyHeight: CGFloat = AgentPanelMetrics.fullBodyHeight()
     }
 
     @ObservedObject var model: AgentPanelModel
@@ -24,7 +26,7 @@ struct AgentPanelView: View {
     var corner: CornerChrome?
 
     private var bodyHeight: CGFloat {
-        guard corner == nil else { return AgentPanelMetrics.fullBodyHeight() }
+        if let corner { return corner.bodyHeight }
         // The dragged height (`AgentPanelResize`), else "rows before scrolling".
         let maxListHeight = model.panelListHeight
         // A detail screen also takes the strip's and the search box's room (`AgentPanelChrome`).
@@ -33,11 +35,16 @@ struct AgentPanelView: View {
             : AgentPanelMetrics.fullBodyHeight(maxListHeight: maxListHeight)
     }
 
-    /// The cards' "‹ Back" (panel only; the corner card has its own bar).
+    /// The cards' "‹ Back" (`AgentPanelChrome.backTarget`): the panel's list; on the corner card, the
+    /// full panel on its list (the corner card goes away, as with expand).
     private var cardBack: (() -> Void)? {
-        guard corner == nil else { return nil }
-        let model = model
-        return { model.backToList() }
+        switch AgentPanelChrome.backTarget(isCorner: corner != nil) {
+        case .panelList:
+            let model = model
+            return { model.backToList() }
+        case .openPanelList:
+            return corner?.onExpand
+        }
     }
 
     private var chrome: AgentPanelChrome.Visible {
@@ -112,11 +119,8 @@ struct AgentPanelView: View {
         .overlay(alignment: .top) { CopiedToast(copier: model.copier) }
         // The panel fills its window, whose width the user can drag (`AgentPanelResize`): filling
         // (not a fixed width) keeps the content in step with the frame on every drag step. The
-        // corner card stays the default width.
-        .frame(
-            minWidth: corner == nil ? 0 : AgentPanelMetrics.width,
-            maxWidth: corner == nil ? .infinity : AgentPanelMetrics.width
-        )
+        // corner card is framed at the same dragged width by its host (`CornerTabView`).
+        .frame(maxWidth: .infinity)
         .frame(maxHeight: .infinity, alignment: .bottom)
         // Opaque, not the shared glass (owner 2026-12-08: glass was hard to read over busy desktops):
         // the design-system canvas surface (`AgentBarColors`), Fast Tab's corner radius, cobalt accent.
@@ -340,14 +344,17 @@ private struct CornerCardBar: View {
             Circle().fill(AgentBarColors.need).frame(width: 9, height: 9)
             Text("Waiting for your answer").font(.avenir(size: 13, weight: .semibold))
             Spacer(minLength: 0)
-            Button(action: chrome.onExpand) {
-                Image(systemName: "arrow.up.left.and.arrow.down.right").font(.avenir(size: 11, weight: .medium)).foregroundStyle(.secondary)
-                    .frame(width: 16, height: 16)
+            // One icon group, compact glass circles like the card header's open / copy (`AgentCardHeader`).
+            HStack(spacing: AgentCardHeader.iconSpacing) {
+                Button(action: chrome.onExpand) {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.avenir(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                        .frame(width: 16, height: 16)
+                }
+                .buttonStyle(.agentBarGlassIcon)
+                .help("Open the full switcher")
+                .accessibilityLabel("Open AgentBar")
+                CornerDismissButton(action: chrome.onDismiss)
             }
-            .buttonStyle(.agentBarGlassIcon)
-            .help("Open the full switcher")
-            .accessibilityLabel("Open AgentBar")
-            CornerDismissButton(action: chrome.onDismiss)
         }
         .padding(.horizontal, 14)
         .frame(height: CornerTabPlacement.cardHeaderHeight)

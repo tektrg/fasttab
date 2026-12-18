@@ -2,6 +2,9 @@ import SwiftUI
 
 /// The top line of a card: which agent (name, project) and the Copy button.
 struct AgentCardHeader: View {
+    /// Between icon buttons of one group (open / copy here; expand / ✕ on the corner card's bar).
+    static let iconSpacing: CGFloat = 4
+
     let label: String
     let projectName: String?
     let agentID: String
@@ -9,7 +12,7 @@ struct AgentCardHeader: View {
     var copiedAgentID: String?
     var onCopy: () -> Void = {}
     var onOpen: () -> Void = {}
-    /// The panel's "‹ Back" (nil in Focus mode and the corner card).
+    /// "‹ Back" (`AgentPanelChrome.backTarget`; nil in Focus mode).
     var onBack: (() -> Void)?
 
     var body: some View {
@@ -25,9 +28,20 @@ struct AgentCardHeader: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
-            OpenAgentButton(onOpen: onOpen)
-            CopyIdentityButton(isCopied: copiedAgentID == agentID, showsLabel: true, onCopy: onCopy)
+            // Appears only after a copy, left of the icons: never reserves room (it used to leave a
+            // wide gap between open and copy).
+            if copiedAgentID == agentID {
+                Text("Copied")
+                    .font(.avenir(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .transition(.opacity)
+            }
+            HStack(spacing: Self.iconSpacing) {
+                OpenAgentButton(onOpen: onOpen)
+                CopyIdentityButton(isCopied: copiedAgentID == agentID, onCopy: onCopy)
+            }
         }
+        .animation(.easeOut(duration: 0.35), value: copiedAgentID == agentID)
         .padding(.horizontal, 18)
         .frame(height: AgentPanelMetrics.answerHeaderHeight)
     }

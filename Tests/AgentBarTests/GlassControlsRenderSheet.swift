@@ -34,7 +34,7 @@ struct GlassControlsRenderSheet {
                     Text("fix-login").font(.avenir(size: 14, weight: .semibold))
                     Spacer()
                     OpenAgentButton(onOpen: {})
-                    CopyIdentityButton(isCopied: false, showsLabel: true, onCopy: {})
+                    CopyIdentityButton(isCopied: false, onCopy: {})
                 }
                 Text("Answer options").font(.avenir(size: 10, weight: .semibold)).foregroundStyle(.secondary)
                 VStack(spacing: 4) {

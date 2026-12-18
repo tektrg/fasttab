@@ -78,8 +78,18 @@ EOF
 # errSecInternalComponent), so unlock it again right before export re-signs.
 unlock_signing_keychain
 echo "==> export"
+# On the Air, export ignores signingCertificate and picks the login keychain's "Apple Distribution"
+# (locked over ssh → errSecInternalComponent, build 18). Hide every other keychain during export;
+# fasttab-signing also holds the WWDR G3 intermediate the iPhone Distribution chain needs.
+signing_kc="${HOME}/Library/Keychains/fasttab-signing.keychain-db"
+if [[ -f "${signing_kc}" ]]; then
+  saved_kcs="$(security list-keychains -d user | tr -d '"' | xargs)"
+  security list-keychains -d user -s "${signing_kc}"
+  trap 'security list-keychains -d user -s ${saved_kcs}' EXIT
+fi
 xcodebuild -exportArchive -archivePath "${out}/FastTab.xcarchive" -exportPath "${out}/export" \
   -exportOptionsPlist "${out}/ExportOptions.plist" "${auth[@]}" -quiet
+if [[ -n "${saved_kcs:-}" ]]; then security list-keychains -d user -s ${saved_kcs}; trap - EXIT; fi
 ipa="$(ls "${out}"/export/*.ipa)"
 scripts/check-ipa-entitlements.sh "${ipa}"
 if unzip -l "${ipa}" | grep -q "Frameworks/onnxruntime.framework/"; then

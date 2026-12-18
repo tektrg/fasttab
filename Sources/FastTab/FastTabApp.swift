@@ -454,7 +454,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     }
                 }
                 AppState.shared.pendingDemoScreen = demoScreen
-                AppState.shared.showCommandBar(openedBy: .mouse)
+                AppState.shared.showCommandBar(revealStyle: demoScreen.revealStyle, openedBy: .mouse)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { openDemoScreen() }
             // The reader screen hides the bar on purpose: don't reopen it.

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Shoot the raw media on the Air, from the VM. Raw files land in raw/ (git-ignored).
-#   ./shoot.sh [--dmg FastTab-1.7.0.dmg] [all | app recording switcher reader iphone]
+#   ./shoot.sh [--dmg FastTab-1.7.0.dmg] [all | app recording switcher edge actions | reader iphone]
 # app       build committed HEAD on the Air (air-run), or copy the app out of --dmg
-# recording/switcher/reader   Mac captures (herdr pane on the Air GUI session)
+# recording/switcher/edge/actions/reader   Mac captures (herdr pane on the Air GUI session)
 # iphone    iPhone "Mac tabs" screen (air-run, holds the shared simulator)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"
 source lib/air.sh
 DMG=""; [[ "${1:-}" == --dmg ]] && { DMG="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; shift 2; }
-STEPS="${*:-all}"; [[ "$STEPS" == all ]] && STEPS="app recording switcher reader iphone"
+STEPS="${*:-all}"; [[ "$STEPS" == all ]] && STEPS="app recording switcher edge actions"
 has() { [[ " $STEPS " == *" $1 "* ]]; }
 mkdir -p raw
 
@@ -21,7 +21,7 @@ if has app; then
   fi
 fi
 
-MAC=""; for a in recording switcher reader; do has "$a" && MAC="$MAC $a"; done
+MAC=""; for a in recording switcher edge actions reader; do has "$a" && MAC="$MAC $a"; done
 if [[ -n "$MAC" ]]; then
   tar -cf - --exclude=raw -C "$HERE" . | ssh pro "ssh trungs-air 'rm -rf $AIR_KIT/pipeline && mkdir -p $AIR_KIT/pipeline && tar -xf - -C $AIR_KIT/pipeline'"
   pane="$(air_pane)"

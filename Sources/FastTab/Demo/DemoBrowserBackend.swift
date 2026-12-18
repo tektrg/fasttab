@@ -36,7 +36,7 @@ struct DemoBrowserBackend: BrowserBackend {
                 title: tab.title, url: tab.url, browserName: appName, type: .tab,
                 timestamp: current.addingTimeInterval(-Double(index) * 600),
                 windowIndex: 1, tabIndex: position + 1,
-                profileName: browser == .chrome ? "Default" : nil,
+                profileName: browser == .safari ? nil : "Default",
                 isCurrentFlowActiveTab: position == 0
             )
         }
@@ -90,7 +90,7 @@ struct DemoBrowserBackend: BrowserBackend {
     private func historyRows() -> [BrowserSearchResult] {
         MacDemoData.history(now: now()).filter { $0.browser == browser }.map {
             BrowserSearchResult(title: $0.title, url: $0.url, browserName: appName, type: .history,
-                                timestamp: $0.visitedAt, profileName: browser == .chrome ? "Default" : nil)
+                                timestamp: $0.visitedAt, profileName: browser == .safari ? nil : "Default")
         }
     }
 }

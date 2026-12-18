@@ -1,25 +1,10 @@
 {
-  "_doc": "Demo data for the media kit. Every URL/title here must match Sources/FastTab/Demo/MacDemoData.swift (the app shows those tabs; the browsers show these pages). Made-up sites only. Chrome forces https on .dev (HSTS preload), so the .dev demo tab is left out of the browser stage.",
+  "_doc": "Demo data for the media kit. Every URL/title must match Sources/FastTab/Demo/MacDemoData.swift (the app lists those tabs; the browsers show these made-up pages). Chromium browsers run with throwaway profiles. Chrome forces https on .dev (HSTS preload), so the .dev demo tab is left out of the stage.",
   "queries": [
     "lis",
+    "rss",
+    "bud",
     "din"
-  ],
-  "chrome": [
-    {
-      "url": "https://boards.example.com/q4-planning",
-      "title": "Q4 planning board",
-      "site": "Boards"
-    },
-    {
-      "url": "https://quietkitchen.co/one-pot-weeknight-dinners",
-      "title": "Ten one-pot dinners for busy weeknights",
-      "site": "Quiet Kitchen"
-    },
-    {
-      "url": "https://deepsky.science/why-we-should-look-up-more",
-      "title": "Why we should look up more often",
-      "site": "Deep Sky"
-    }
   ],
   "safari": [
     {
@@ -43,13 +28,70 @@
       "site": "Field Notes Daily"
     }
   ],
-  "start_front": "chrome",
-  "chrome_start_tab": "https://boards.example.com/q4-planning",
   "safari_start_tab": "https://slowpage.blog/the-art-of-the-unhurried-read",
   "body": "A made-up page for the Fast Tab demo. Nothing here is real: the site, the author and the words were written for screenshots.",
   "recording": {
-    "seconds": 17,
+    "seconds": 27,
     "trim_start": 1.5,
-    "trim_length": 13.5
-  }
+    "trim_length": 23
+  },
+  "chromium": [
+    {
+      "app": "Google Chrome",
+      "port_debug": 9333,
+      "start_tab": "https://boards.example.com/q4-planning",
+      "tabs": [
+        {
+          "url": "https://boards.example.com/q4-planning",
+          "title": "Q4 planning board",
+          "site": "Boards"
+        },
+        {
+          "url": "https://quietkitchen.co/one-pot-weeknight-dinners",
+          "title": "Ten one-pot dinners for busy weeknights",
+          "site": "Quiet Kitchen"
+        },
+        {
+          "url": "https://deepsky.science/why-we-should-look-up-more",
+          "title": "Why we should look up more often",
+          "site": "Deep Sky"
+        }
+      ]
+    },
+    {
+      "app": "Microsoft Edge",
+      "port_debug": 9334,
+      "start_tab": "https://harborfit.co/morning-mobility",
+      "tabs": [
+        {
+          "url": "https://harborfit.co/morning-mobility",
+          "title": "Ten minutes of morning mobility",
+          "site": "Harbor Fit"
+        },
+        {
+          "url": "https://pixelpost.news/the-quiet-return-of-rss",
+          "title": "The quiet return of RSS",
+          "site": "Pixel Post"
+        }
+      ]
+    },
+    {
+      "app": "Brave Browser",
+      "port_debug": 9335,
+      "start_tab": "https://trailmap.camp/first-overnight-hike",
+      "tabs": [
+        {
+          "url": "https://trailmap.camp/first-overnight-hike",
+          "title": "Planning your first overnight hike",
+          "site": "Trail Map"
+        },
+        {
+          "url": "https://ledgerlane.money/budget-in-one-page",
+          "title": "A budget that fits on one page",
+          "site": "Ledger Lane"
+        }
+      ]
+    }
+  ],
+  "front_at_start": "Google Chrome"
 }

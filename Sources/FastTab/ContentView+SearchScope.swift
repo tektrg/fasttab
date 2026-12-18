@@ -357,7 +357,15 @@ extension ContentView {
         case .commandbar:
             let queries = MacDemoScreen.typedQueriesAtLaunch
             if !queries.isEmpty { Task { @MainActor in await playDemoTyping(queries) } }
-        case .highlights, .settings:
+        case .actions:
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                if case .result(let first)? = displayedItems.first {
+                    appState.selectedIndex = 0
+                    isSearchFocused = false
+                    keyboardSwipe.reveal(.leading, on: first.id)
+                }
+            }
+        case .highlights, .settings, .edge:
             break
         }
     }

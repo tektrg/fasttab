@@ -32,11 +32,15 @@ enum MacDemoData {
     enum Browser: String, CaseIterable, Sendable {
         case safari = "Safari"
         case chrome = "Google Chrome"
+        case edge = "Microsoft Edge"
+        case brave = "Brave Browser"
 
         var bundleIdentifier: String {
             switch self {
             case .safari: return "com.apple.Safari"
             case .chrome: return "com.google.Chrome"
+            case .edge: return "com.microsoft.edgemac"
+            case .brave: return "com.brave.Browser"
             }
         }
     }
@@ -132,7 +136,12 @@ enum MacDemoData {
         Tab(browser: .chrome, title: "Q4 planning board", url: "https://boards.example.com/q4-planning"),
         Tab(browser: .chrome, title: articles[3].title, url: articles[3].url),
         Tab(browser: .chrome, title: articles[6].title, url: articles[6].url),
-        Tab(browser: .safari, title: articles[1].title, url: articles[1].url)
+        Tab(browser: .safari, title: articles[1].title, url: articles[1].url),
+        // Mac-only extras so recordings can jump across four browsers.
+        Tab(browser: .edge, title: "The quiet return of RSS", url: "https://pixelpost.news/the-quiet-return-of-rss"),
+        Tab(browser: .edge, title: "Ten minutes of morning mobility", url: "https://harborfit.co/morning-mobility"),
+        Tab(browser: .brave, title: "A budget that fits on one page", url: "https://ledgerlane.money/budget-in-one-page"),
+        Tab(browser: .brave, title: "Planning your first overnight hike", url: "https://trailmap.camp/first-overnight-hike")
     ]
 
     /// Bookmarks: the iPhone demo's split (Safari = Bookmarks Bar top level, Chrome = folders).

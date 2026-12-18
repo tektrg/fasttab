@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 stage = json.load(open(sys.argv[1]))
 pages = {}
-for tab in stage["chrome"] + stage["safari"]:
+for tab in [t for b in stage["chromium"] for t in b["tabs"]] + stage["safari"]:
     u = urlsplit(tab["url"])
     pages[(u.hostname, u.path)] = tab
 

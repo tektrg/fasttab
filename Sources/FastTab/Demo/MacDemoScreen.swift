@@ -1,4 +1,5 @@
 import Foundation
+import IndieEdgeReveal
 
 /// Which screen demo mode opens at launch, so a script can screenshot or record every Mac
 /// screen without clicks. Demo mode only: without `-FastTabAppStoreDemo YES` / `FASTTAB_DEMO=1`
@@ -6,7 +7,7 @@ import Foundation
 ///
 ///   `open dist/FastTab.app --args -FastTabAppStoreDemo YES -FastTabDemoScreen bookmarks`
 ///
-/// Values: `commandbar`, `search`, `bookmarks`, `history`, `highlights`, `settings`, `reader`.
+/// Values: `commandbar`, `search`, `bookmarks`, `history`, `highlights`, `settings`, `reader`, `edge`, `actions`.
 ///
 /// Screen recordings add `-FastTabDemoType "lis,not"` to `commandbar`: the bar types each query
 /// one letter at a time, opens the top result, then reopens for the next one (`typedQueries`).
@@ -25,6 +26,10 @@ enum MacDemoScreen: String, CaseIterable, Equatable {
     case settings
     /// The Mac reader window on a demo article (`MacDemoData.articles[0]`).
     case reader
+    /// The bar opened from the top-right screen corner (edge/corner reveal).
+    case edge
+    /// The bar with the first row's swipe action (Copy Link) revealed.
+    case actions
 
     static let launchArgument = "-FastTabDemoScreen"
     static let typeArgument = "-FastTabDemoType"
@@ -55,12 +60,15 @@ enum MacDemoScreen: String, CaseIterable, Equatable {
         return arguments[next].split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
+    /// Where the bar opens from: a screen corner for `edge`, else the usual centre.
+    var revealStyle: EdgeRevealStyle? { self == .edge ? .topRightCorner : nil }
+
     /// The Settings pane this screen opens, nil for command-bar screens.
     var settingsTab: SettingsTab? {
         switch self {
         case .highlights: return .highlights
         case .settings: return .general
-        case .commandbar, .search, .bookmarks, .history, .reader: return nil
+        case .commandbar, .search, .bookmarks, .history, .reader, .edge, .actions: return nil
         }
     }
 }

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Render raw/ captures into the finished media kit (VM, ffmpeg + shot-frame).
-#   ./render.sh [all | recording switcher reader iphone cover]   OUT=<dir> to change the target
+#   ./render.sh [all | recording switcher edge actions cover | reader iphone]   OUT=<dir> to change the target
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"
 OUT="${OUT:-$HERE/../social/2026-12-mac-1.7}"; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 TOKENS="$HERE/../../../IndieLibKit/ts/design-tokens/dist/tokens.json"
-STEPS="${*:-all}"; [[ "$STEPS" == all ]] && STEPS="recording switcher reader iphone cover"
+STEPS="${*:-all}"; [[ "$STEPS" == all ]] && STEPS="recording switcher edge actions cover"
 FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf; FONT2=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 need() { [[ -s "raw/$1" ]] || { echo "render: raw/$1 missing (run ./shoot.sh first)" >&2; exit 1; }; }
 j() { python3 -I -c "import json; d=json.load(open('$1')); $2"; }
@@ -24,6 +24,9 @@ for s in $STEPS; do case "$s" in
   switcher)
     need switcher.png
     "${FF[@]}" -i raw/switcher.png -vf "scale=1600:-2:flags=lanczos" "$OUT/fasttab-mac-switcher.png" ;;
+  edge|actions)
+    need "$s.png"
+    "${FF[@]}" -i "raw/$s.png" -vf "scale=1600:-2:flags=lanczos" "$OUT/fasttab-mac-$s.png" ;;
   reader)
     need reader.png
     "${FF[@]}" -i raw/reader.png -vf "scale='min(1600,iw)':-2:flags=lanczos" "$OUT/fasttab-mac-reader.png" ;;

@@ -43,6 +43,10 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
   if [ -n "$PID" ]; then sample "$PID" 5 -file /tmp/hero-probe-sample.txt >/dev/null 2>&1 || true
     echo "PROBE sample: main-thread frames around the intelligence check (caller chain):"
     grep -c "IntelligentAssistant" /tmp/hero-probe-sample.txt | sed "s/^/  intelligence frames: /" || true
+    echo "  app/library frames on the way to the load (count  frame):"
+    grep -E "\(in (FastTabMobile|FastTabMobile.debug.dylib|IndieLibKit|SwiftUI|SwiftUICore|UIKitCore|WebKit|GenerativeModels|FoundationModels|libdyld.dylib)\)" /tmp/hero-probe-sample.txt \
+      | grep -E "dlopen|FastTab|Indie|GenerativeModels|FoundationModels|WKWebView|Intelligen|AppDelegate|App\.|View\.body|init" \
+      | sed -E "s/^[ +!:|]*//" | awk "\$1>=100" | sort -rn | uniq | cut -c1-200 | head -30 || true
     echo "  busiest frames (top of stack):"
     awk "/Sort by top of stack/{f=1} f" /tmp/hero-probe-sample.txt | sed -n 2,25p | cut -c1-170 || true
   fi

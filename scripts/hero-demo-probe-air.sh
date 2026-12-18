@@ -95,7 +95,7 @@ mac-sim run --label "command-bar-macos: hero demo probe ($CONFIG)" -- bash -c '
     [ "$P" != none ] && W=$(( $(date +%s) - T1 )) && break; sleep 1; done
   echo "PROBE warm: first app element under (200,300) after ${W}s (0 = never in 30 s)"
   sleep 5
-  if [ -s "$D/Library/Logs/hangs.log" ]; then echo "PROBE warm hangs (stacks, app frames):"; sed -E "s/ \|\| /\n    || /g; s/ \| /\n      /g" "$D/Library/Logs/hangs.log" | grep -E "INDIE_HANG|\\|\\||FastTab|Indie|Tips|TipKit|App\.init|init\(\)" | cut -c1-200 | head -120; else echo "PROBE warm: no stall >250 ms"; fi
+  if [ -s "$D/Library/Logs/hangs.log" ]; then echo "PROBE warm hangs (stacks):"; sed -E "s/ \|\| /\n    || /g" "$D/Library/Logs/hangs.log" | cut -c1-900 | head -80; else echo "PROBE warm: no stall >250 ms"; fi
   xcrun simctl io "$SIM_UDID" screenshot /tmp/hero-probe.png >/dev/null 2>&1 && echo "PROBE screenshot /tmp/hero-probe.png"
   exit $FAIL
 '

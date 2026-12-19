@@ -24,9 +24,8 @@ fi
 MAC=""; for a in recording switcher edge actions reader; do has "$a" && MAC="$MAC $a"; done
 if [[ -n "$MAC" ]]; then
   tar -cf - --exclude=raw -C "$HERE" . | ssh pro "ssh trungs-air 'rm -rf $AIR_KIT/pipeline && mkdir -p $AIR_KIT/pipeline && tar -xf - -C $AIR_KIT/pipeline'"
-  pane="$(air_pane)"
-  air_run "$pane" "bash $AIR_KIT/pipeline/lib/shoot-air.sh $AIR_KIT/FastTab.app $AIR_KIT/raw$MAC" \
-    || { echo "shoot: Mac captures failed (see pane $AIR_TAB_LABEL on the Air)" >&2; exit 1; }
+  air_gui_run "bash $AIR_KIT/pipeline/lib/shoot-air.sh $AIR_KIT/FastTab.app $AIR_KIT/raw$MAC" \
+    || { echo "shoot: Mac captures failed (log: $AIR_KIT/gui-run.log on the Air)" >&2; exit 1; }
 fi
 has iphone && air-run script scripts/media-kit-iphone-air.sh
 

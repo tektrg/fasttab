@@ -33,3 +33,14 @@ air_run() {
   echo "$out" | grep -v "$marker" | tail -30 >&2
   echo "$out" | grep -q "^$marker=0\s*$"
 }
+
+# Screen capture needs a GUI app with Screen Recording permission. The herdr server runs
+# detached (no permission, "could not create image from display"), so captures run in a
+# Terminal.app window instead: a .command file, log + exit code polled over ssh.
+air_gui_run() {
+  local cmd="$1" t=0 f="$AIR_KIT/gui-run"
+  air "rm -f $f.log $f.exit; printf '%s\n' '#!/bin/bash' $(printf '%q' "($cmd) > $f.log 2>&1; echo \$? > $f.exit; exit") > $f.command; chmod +x $f.command; open -a Terminal $f.command"
+  while ! air "test -f $f.exit" 2>/dev/null; do sleep 5; t=$((t+5)); [[ $t -gt 900 ]] && { echo "air_gui_run: timeout" >&2; return 1; }; done
+  air "tail -30 $f.log" >&2
+  [[ "$(air "cat $f.exit")" == 0 ]]
+}

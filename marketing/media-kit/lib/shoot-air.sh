@@ -60,7 +60,8 @@ FRONT="$(j "print(d['front_at_start'])")"
 SA_URLS=(); while read -r u; do SA_URLS+=("http://127.0.0.1:$PORT/${u#https://}"); done < <(j "
 q=d['queries'][0]; s=d['safari_start_tab']
 [print(t['url']) for t in sorted(d['safari'], key=lambda t: t['url']!=s) if q.lower() not in t['title'].lower()]")
-open -a Safari "${SA_URLS[@]}"
+open -a Safari; sleep 4
+for try in 1 2 3; do open -a Safari "${SA_URLS[@]}" && break; sleep 4; done
 sleep 6
 SAPID="$(pgrep -x Safari)"
 # Sizing Safari needs Automation permission; never let a permission prompt hang the shoot.

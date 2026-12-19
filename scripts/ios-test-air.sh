@@ -11,6 +11,8 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [ "${1:-}" = ui ] && export IOS_TEST_ONLY=FastTabMobileUITests
 # Arg `onboarding`: just the full-guide walk on both paths (release gate before TestFlight/App Store).
 [ "${1:-}" = onboarding ] && export IOS_TEST_ONLY=FastTabMobileUITests/OnboardingWalkUITests
+# Arg `firstpaint`: just the reader first-paint measurement (ReaderFirstPaintTests).
+[ "${1:-}" = firstpaint ] && export IOS_TEST_ONLY=FastTabMobileTests/ReaderFirstPaintTests
 export IOS_TEST_ANY_HOST=1 IOS_TEST_DD="${root}/build/DerivedData-ios-air"
 bash "${root}/scripts/ios-test-pro.sh" "${root}"; rc=$?
 # The full log stays on the Air; print the failing assertions so the caller can see why.

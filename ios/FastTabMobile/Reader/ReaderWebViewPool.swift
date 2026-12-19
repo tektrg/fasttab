@@ -6,8 +6,8 @@ import WebKit
 /// Measured on the Air simulator (2026-12-17, `ReaderFirstPaintTests`): a cached article's page
 /// parses in under 0.3 s, but a brand-new WKWebView waited 4.1 s (first open after launch), then
 /// 2.3 s, then 0.9 s before its page even started: WebKit launching a web-content process for
-/// it. The reader showed its placeholder all that time. The pool starts that process at launch
-/// (`warmUp`, off the first frame) and hands the warm view to the next reader; a new one is
+/// it. The reader showed its placeholder all that time. The pool starts that process after launch
+/// (`warmUpAfterLaunch`, once the first screen has settled) and hands the warm view to the next reader; a new one is
 /// warmed right after, while the person reads.
 ///
 /// Transcript pages need a different configuration (autoplaying embedded player) and still get
@@ -31,6 +31,32 @@ final class ReaderWebViewPool {
         self.makeConfiguration = makeConfiguration
     }
 
+    private var launchWarmTask: Task<Void, Never>?
+
+    /// The launch path: never blocks the first screen. Creating the first WKWebView on the main
+    /// thread loaded WebKit's libraries there (a 0.6 s freeze ~0.5 s after launch, Air simulator
+    /// 2026-12-18, stack `dyld <- ReaderWebViewPool.warmUp`). So: wait until the first screen has
+    /// settled, load WebKit's libraries on a background thread, then make the view (now cheap).
+    /// An article opened before that still works: `take()` makes a fresh view.
+    func warmUpAfterLaunch(settle: Duration = .seconds(1.5), thenWait: Duration = .milliseconds(300)) {
+        guard warm == nil, launchWarmTask == nil else { return }
+        launchWarmTask = Task { [weak self] in
+            try? await Task.sleep(for: settle)
+            guard !Task.isCancelled else { return }
+            await Task.detached(priority: .utility) { ReaderWebViewPool.preloadWebKit() }.value
+            try? await Task.sleep(for: thenWait)
+            guard !Task.isCancelled, let self else { return }
+            self.launchWarmTask = nil
+            self.warmUp()
+        }
+    }
+
+    /// Maps WebKit and its dependencies into the process, off the main thread.
+    nonisolated static func preloadWebKit() {
+        _ = dlopen("/System/Library/Frameworks/WebKit.framework/WebKit", RTLD_NOW | RTLD_GLOBAL)
+        _ = NSClassFromString("WKWebView")
+    }
+
     /// Starts a web view (and with it WebKit's processes) if none is waiting. Cheap to repeat.
     func warmUp() {
         guard warm == nil else { return }
@@ -50,6 +76,8 @@ final class ReaderWebViewPool {
 
     /// Frees the waiting view (memory warning); the next open warms a new one.
     func drain() {
+        launchWarmTask?.cancel()
+        launchWarmTask = nil
         refillTask?.cancel()
         refillTask = nil
         warm = nil

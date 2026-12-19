@@ -112,13 +112,15 @@ mid=raw[row*(h//2):row*(h//2)+row]; print(len(set(mid[1+k*bpp:1+k*bpp+3] for k i
   xcrun simctl terminate "$SIM_UDID" $BID 2>/dev/null || true; sleep 2
   T1=$(date +%s); xcrun simctl launch "$SIM_UDID" $BID -FastTabAppStoreDemo $DEMO -FastTabDemoScreen "$SCREEN" \
     -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US \
-    -IndieHangLog.sampleStacks YES >/dev/null
+    -IndieHangLog.sampleStacks YES -IndieHangLog.thresholdMs 100 >/dev/null
   W=0; for i in $(seq 1 30); do
     P=$(idb ui describe-point --udid "$SIM_UDID" 200 300 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get(\"role\"))" 2>/dev/null || echo none)
     [ "$P" != none ] && W=$(( $(date +%s) - T1 )) && break; sleep 1; done
   echo "PROBE warm: first app element under (200,300) after ${W}s (0 = never in 30 s)"
   sleep 5
   if [ -s "$D/Library/Logs/hangs.log" ]; then echo "PROBE warm hangs (stacks):"; sed -E "s/ \|\| /\n    || /g" "$D/Library/Logs/hangs.log" | cut -c1-900 | head -80; else echo "PROBE warm: no stall >250 ms"; fi
+  if grep -q "ReaderWebViewPool" "$D/Library/Logs/hangs.log" 2>/dev/null; then echo "PROBE pool_stall FAIL (a >100 ms main-thread stall inside ReaderWebViewPool)"; FAIL=1
+  else echo "PROBE pool_stall PASS (no >100 ms main-thread stall inside ReaderWebViewPool on warm launch)"; fi
   xcrun simctl io "$SIM_UDID" screenshot /tmp/hero-probe.png >/dev/null 2>&1 && echo "PROBE screenshot /tmp/hero-probe.png"
   exit $FAIL
 '

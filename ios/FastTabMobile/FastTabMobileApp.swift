@@ -33,7 +33,10 @@ public struct FastTabMobileApp: App {
 
     public init() {
         // Freeze log: main-thread stalls >250 ms → Library/Logs/hangs.log (tests: stderr, fails ios-test-pro.sh).
-        HangWatchdog.start(logURL: HangWatchdog.defaultLogURL(app: "FastTab"))
+        // `-IndieHangLog.thresholdMs 100` (probe/QA): log shorter stalls than the 250 ms default.
+        let thresholdMs = UserDefaults.standard.double(forKey: "IndieHangLog.thresholdMs")
+        HangWatchdog.start(logURL: HangWatchdog.defaultLogURL(app: "FastTab"),
+                           threshold: thresholdMs > 0 ? thresholdMs / 1000 : HangWatchdog.defaultThreshold)
         #if DEMO_MODE
         if AppStoreDemo.isEnabled { AppStoreDemo.hideTips() }
         #endif
@@ -112,11 +115,8 @@ public struct FastTabMobileApp: App {
             // Natural Voice subscription: the one StoreKit listener, started at launch.
             .task { NaturalVoiceAccess.shared.start() }
             // Start the reader's web view (WebKit's process launch took seconds on the first
-            // open) once the first screen is up, so opening an article paints at once.
-            .task {
-                try? await Task.sleep(for: .milliseconds(500))
-                ReaderWebViewPool.shared.warmUp()
-            }
+            // open) after the first screen settles, WebKit loaded off main: launch never waits.
+            .task { ReaderWebViewPool.shared.warmUpAfterLaunch() }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
                 ReaderWebViewPool.shared.drain()
             }

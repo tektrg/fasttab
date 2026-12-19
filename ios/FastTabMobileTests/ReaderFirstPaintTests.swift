@@ -72,12 +72,12 @@ final class ReaderFirstPaintTests: XCTestCase {
         "boot \(t.boot.map { String(format: "%.3f", $0) } ?? "?")s total \(t.total.map { String(format: "%.3f", $0) } ?? "never")s"
     }
 
-    /// What the reader does: a warm web view made at launch (`ReaderWebViewPool.warmUp`) is
+    /// What the reader does: a warm web view made after launch (`ReaderWebViewPool.warmUpAfterLaunch`, the app's path) is
     /// handed to the first open, so even the first cached article paints within a second.
     func testA_CachedArticlesPaintWithinASecondFromTheWarmPool() async throws {
         let pool = ReaderWebViewPool(makeConfiguration: { WKWebViewConfiguration() })
-        pool.warmUp()
-        try await Task.sleep(for: .seconds(4))   // the app is idle on its first screen meanwhile
+        pool.warmUpAfterLaunch()
+        try await Task.sleep(for: .seconds(4))   // the app is idle on its first screen meanwhile (settle 1.5 s + WebKit load)
         for (index, article) in demoArticles().enumerated() {
             let spy = Spy()
             let web = pool.take()

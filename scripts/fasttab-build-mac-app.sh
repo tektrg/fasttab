@@ -64,6 +64,7 @@ cp "${BIN}" "${APP}/Contents/MacOS/FastTab"
 HOST_BIN="$(swift build -c release --show-bin-path)/FastTabNativeHost"
 if [[ -f "${HOST_BIN}" ]]; then
   echo "==> Installing native host binary into bundle"
+  rm -f "${APP}/Contents/MacOS/FastTabNativeHost"
   cp "${HOST_BIN}" "${APP}/Contents/MacOS/FastTabNativeHost"
 else
   echo "build-app: FastTabNativeHost binary not found (skipping host install)" >&2
@@ -73,6 +74,7 @@ fi
 MCP_BIN="$(swift build -c release --show-bin-path)/FastTabMCP"
 if [[ -f "${MCP_BIN}" ]]; then
   echo "==> Installing reader MCP helper into bundle"
+  rm -f "${APP}/Contents/MacOS/fasttab-mcp"
   cp "${MCP_BIN}" "${APP}/Contents/MacOS/fasttab-mcp"
 else
   echo "build-app: FastTabMCP binary not found (skipping MCP helper install)" >&2

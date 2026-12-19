@@ -1,5 +1,6 @@
 import SwiftUI
 import IndieCommandBar
+import IndieUpdate
 
 struct PermissionBanner: View {
     let icon: String
@@ -46,6 +47,378 @@ struct PermissionBanner: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .background(CommandBarSurfaceBackground(cornerRadius: 12))
+    }
+}
+
+/// Compact, elevated update pill shown on the bottom utility row alongside the
+/// settings button. Clicking the body (outside the Update / dismiss buttons)
+/// opens a popover with the full release notes.
+struct UpdateBannerPill: View {
+    let status: UpdateStatus
+    let banner: UpdateBannerConfig
+    let onPrimaryAction: () -> Void
+    let onDismiss: () -> Void
+
+    @State private var isReleaseNotesPresented = false
+    @State private var isHoveringBody = false
+
+    private var releaseNotesInfo: (version: String, notes: String?)? {
+        switch status {
+        case .available(let version, let notes):
+            return (version, notes)
+        case .readyToRestart(let version):
+            return (version, nil)
+        default:
+            return nil
+        }
+    }
+
+    private var canOpenReleaseNotes: Bool {
+        if case .available = status { return true }
+        return false
+    }
+
+    private var displayTitle: String {
+        if case .available(let version, _) = status {
+            return "\(UpdateService.appName) \(version) is out"
+        }
+        return banner.message
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            bodyButton
+
+            Button(banner.actionTitle, action: onPrimaryAction)
+                .commandBarProminentButtonStyle()
+                .controlSize(.mini)
+                .tint(banner.tint)
+
+            if banner.dismissable {
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .semibold))
+                        .padding(3)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Dismiss")
+                .help("Dismiss")
+            }
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 7)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            Capsule(style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay(
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    banner.tint.opacity(isHoveringBody ? 0.22 : 0.14),
+                                    Color.purple.opacity(isHoveringBody ? 0.14 : 0.08)
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                )
+        }
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            banner.tint.opacity(isHoveringBody ? 0.75 : 0.5),
+                            Color.purple.opacity(isHoveringBody ? 0.55 : 0.35),
+                            banner.tint.opacity(0.25)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+        )
+        .shadow(color: banner.tint.opacity(0.18), radius: 6, y: 2)
+        .popover(isPresented: $isReleaseNotesPresented, arrowEdge: .top) {
+            releaseNotesPopover
+        }
+    }
+
+    @ViewBuilder
+    private var bodyButton: some View {
+        let content = HStack(spacing: 6) {
+            Image(systemName: canOpenReleaseNotes ? "sparkles" : banner.icon)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(banner.tint)
+                .frame(width: 20, height: 20)
+                .background(
+                    Circle()
+                        .fill(banner.tint.opacity(0.18))
+                )
+
+            Text(displayTitle)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+
+            if canOpenReleaseNotes {
+                Text("What's new")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(banner.tint)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+
+            Spacer(minLength: 4)
+        }
+        .contentShape(Rectangle())
+
+        if canOpenReleaseNotes {
+            Button {
+                isReleaseNotesPresented.toggle()
+            } label: {
+                content
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering in
+                isHoveringBody = hovering
+                if hovering {
+                    NSCursor.pointingHand.push()
+                } else {
+                    NSCursor.pop()
+                }
+            }
+            .help("Click to view release notes")
+        } else {
+            content
+                .help(banner.message)
+        }
+    }
+
+    private var releaseNotesPopover: some View {
+        let version = releaseNotesInfo?.version ?? ""
+        let notes = releaseNotesInfo?.notes?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(banner.tint)
+                    .frame(width: 26, height: 26)
+                    .background(
+                        Circle()
+                            .fill(banner.tint.opacity(0.16))
+                    )
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("What's New in \(UpdateService.appName)")
+                        .font(.headline)
+                    if !version.isEmpty {
+                        Text("Version \(version)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Spacer()
+            }
+
+            Divider()
+
+            ScrollView {
+                Text(notes?.isEmpty == false ? notes! : "Bug fixes and improvements.")
+                    .font(.callout)
+                    .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+            }
+            .frame(maxHeight: 220)
+
+            HStack {
+                Spacer()
+                Button("Close") {
+                    isReleaseNotesPresented = false
+                }
+                .controlSize(.small)
+
+                Button(banner.actionTitle) {
+                    isReleaseNotesPresented = false
+                    onPrimaryAction()
+                }
+                .commandBarProminentButtonStyle()
+                .controlSize(.small)
+                .tint(banner.tint)
+            }
+        }
+        .padding(14)
+        .frame(width: 320)
+    }
+}
+
+/// One-time celebratory pill shown after an update finishes and relaunches,
+/// offering a "See what's new" button that opens the release notes popover.
+struct PostUpdateWhatsNewPill: View {
+    let banner: PostUpdateBanner
+    let onMarkSeen: () -> Void
+
+    @State private var isReleaseNotesPresented = false
+    @State private var isHoveringBody = false
+
+    private let tint: Color = .green
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button {
+                isReleaseNotesPresented = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(tint)
+                        .frame(width: 20, height: 20)
+                        .background(
+                            Circle()
+                                .fill(tint.opacity(0.18))
+                        )
+
+                    Text("Updated to \(banner.version)")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+
+                    Spacer(minLength: 4)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering in
+                isHoveringBody = hovering
+                if hovering {
+                    NSCursor.pointingHand.push()
+                } else {
+                    NSCursor.pop()
+                }
+            }
+            .help("Click to see what's new")
+
+            Button("See what's new") {
+                isReleaseNotesPresented = true
+            }
+            .commandBarProminentButtonStyle()
+            .controlSize(.mini)
+            .tint(tint)
+
+            Button(action: onMarkSeen) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .semibold))
+                    .padding(3)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel("Dismiss")
+            .help("Dismiss")
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 7)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            Capsule(style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay(
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    tint.opacity(isHoveringBody ? 0.22 : 0.14),
+                                    Color.teal.opacity(isHoveringBody ? 0.14 : 0.08)
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                )
+        }
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            tint.opacity(isHoveringBody ? 0.75 : 0.5),
+                            Color.teal.opacity(isHoveringBody ? 0.55 : 0.35),
+                            tint.opacity(0.25)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+        )
+        .shadow(color: tint.opacity(0.18), radius: 6, y: 2)
+        .popover(isPresented: $isReleaseNotesPresented, arrowEdge: .top) {
+            releaseNotesPopover
+        }
+        .onChange(of: isReleaseNotesPresented) { wasPresented, isPresented in
+            if wasPresented && !isPresented {
+                onMarkSeen()
+            }
+        }
+    }
+
+    private var releaseNotesPopover: some View {
+        let notes = banner.releaseNotes?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 26, height: 26)
+                    .background(
+                        Circle()
+                            .fill(tint.opacity(0.16))
+                    )
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("What's New in \(UpdateService.appName)")
+                        .font(.headline)
+                    Text("Version \(banner.version)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+            }
+
+            Divider()
+
+            ScrollView {
+                Text(notes?.isEmpty == false ? notes! : "\(UpdateService.appName) has been updated to version \(banner.version).")
+                    .font(.callout)
+                    .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+            }
+            .frame(maxHeight: 220)
+
+            HStack {
+                Spacer()
+                Button("Done") {
+                    isReleaseNotesPresented = false
+                }
+                .commandBarProminentButtonStyle()
+                .controlSize(.small)
+                .tint(tint)
+            }
+        }
+        .padding(14)
+        .frame(width: 320)
     }
 }
 

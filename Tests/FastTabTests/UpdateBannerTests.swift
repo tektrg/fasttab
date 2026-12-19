@@ -61,4 +61,28 @@ struct UpdateBannerTests {
     @Test func updaterKeepsFastTabsLoggerSubsystem() {
         #expect(UpdateService.loggerSubsystem == "app.theindie.FastTab")
     }
+
+    @Test func postUpdateWhatsNewShowsOnceAfterVersionBumpWithCachedNotes() {
+        let suiteName = "UpdateBannerTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        // First launch on 1.6.0: no banner.
+        let firstLaunch = PostUpdateWhatsNewStore(defaults: defaults, currentVersion: "1.6.0")
+        #expect(firstLaunch.pendingBanner == nil)
+
+        // Update 1.7.0 becomes available and its notes are cached.
+        firstLaunch.cacheAvailableUpdate(version: "1.7.0", releaseNotes: "Fancy bottom update pill.")
+
+        // Relaunch on 1.7.0: shows one-time "See what's new" banner with cached notes.
+        let afterUpdate = PostUpdateWhatsNewStore(defaults: defaults, currentVersion: "1.7.0")
+        #expect(afterUpdate.pendingBanner == PostUpdateBanner(version: "1.7.0", releaseNotes: "Fancy bottom update pill."))
+
+        // Marking seen clears it and prevents re-showing on subsequent launches.
+        afterUpdate.markSeen()
+        #expect(afterUpdate.pendingBanner == nil)
+
+        let nextLaunch = PostUpdateWhatsNewStore(defaults: defaults, currentVersion: "1.7.0")
+        #expect(nextLaunch.pendingBanner == nil)
+    }
 }

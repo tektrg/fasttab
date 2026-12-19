@@ -538,7 +538,7 @@ enum BrowserIconCache {
         "Finder": "/System/Library/CoreServices/Finder.app"
     ]
 
-    private static var iconStore: [String: NSImage] = [:]
+    private static var iconStore: [String: NSImage?] = [:]
 
     static func icon(for browserName: String, size: CGFloat) -> NSImage? {
         let key = "\(browserName)@\(Int(size))"
@@ -552,18 +552,23 @@ enum BrowserIconCache {
                let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: spec.bundleIdentifier) {
                 return url.path
             }
+            if let plugin = FastTabPluginHost.enabledTabSourceBackends().first(where: { $0.appName == browserName }),
+               let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: plugin.bundleIdentifier) {
+                return url.path
+            }
             let fallbackPath = "/Applications/\(browserName).app"
             return FileManager.default.fileExists(atPath: fallbackPath) ? fallbackPath : nil
         }()
 
         guard let appPath = resolvedPath else {
+            iconStore[key] = .some(nil)
             return nil
         }
 
         let icon = NSWorkspace.shared.icon(forFile: appPath)
         let sized = icon.copy() as? NSImage ?? icon
         sized.size = NSSize(width: size, height: size)
-        iconStore[key] = sized
+        iconStore[key] = .some(sized)
         return sized
     }
 }

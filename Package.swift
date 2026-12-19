@@ -12,6 +12,8 @@ let indieEdgeReveal: Target.Dependency = .product(name: "IndieEdgeReveal", packa
 let indieEdgeRevealUI: Target.Dependency = .product(name: "IndieEdgeRevealUI", package: "indielibkit")
 // Shared Mac settings window (sidebar, groups, navigator, Feedback pane).
 let indieSettings: Target.Dependency = .product(name: "IndieSettings", package: "indielibkit")
+let indieHooks: Target.Dependency = .product(name: "IndieHooks", package: "indielibkit")
+let indieHooksUI: Target.Dependency = .product(name: "IndieHooksUI", package: "indielibkit")
 let indieFeedbackUI: Target.Dependency = .product(name: "IndieFeedbackUI", package: "indielibkit")
 let indieFeedback: Target.Dependency = .product(name: "IndieFeedback", package: "indielibkit")
 let indieComments: Target.Dependency = .product(name: "IndieComments", package: "indielibkit")
@@ -76,7 +78,14 @@ let package = Package(
         // app's Settings page and the FastTabMCP helper, so both show the same views.
         .target(
             name: "FastTabReader",
-            dependencies: ["FastTabSync", indieComments, indieTable]
+            dependencies: [
+                "FastTabSync",
+                indieComments,
+                indieTable,
+                indieHangLog,
+                .product(name: "GRDB", package: "GRDB.swift"),
+                .product(name: "GRDBSQLite", package: "GRDB.swift"),
+            ]
         ),
         // Experimental web reader (fasttab.theindie.app/web): E2E-encrypted snapshot upload,
         // browser highlights inbox. Contract: memory/Projects/fasttab-web-reader/contract.md.
@@ -103,6 +112,8 @@ let package = Package(
             dependencies: [
                 indieArticleCache,
                 indieSettings,
+                indieHooks,
+                indieHooksUI,
                 indieUpdate,
                 indieOnboarding,
                 indieTelemetry,
@@ -141,7 +152,7 @@ let package = Package(
         ),
         .testTarget(
             name: "FastTabTests",
-            dependencies: ["FastTab", "FastTabSync", "FastTabReader", "FastTabWebReader", "FastTabMCP", "ReadingConnector", indieSharing, indieArticleCache, indieBrowserTabs, indieCommandBar, indieSearch, indieSavedViews, indieMetrics, indieMotion, indieEdgeReveal, indieComments, indieTable, indieMCP, indieUpdate, indieTestSupport,
+            dependencies: ["FastTab", "FastTabSync", "FastTabReader", "FastTabWebReader", "FastTabMCP", "ReadingConnector", indieSharing, indieArticleCache, indieBrowserTabs, indieCommandBar, indieSearch, indieSavedViews, indieMetrics, indieMotion, indieEdgeReveal, indieComments, indieTable, indieMCP, indieHooks, indieUpdate, indieTestSupport,
                            .product(name: "GRDB", package: "GRDB.swift")]
         ),
         .testTarget(

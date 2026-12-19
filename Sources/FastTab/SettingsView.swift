@@ -1,11 +1,12 @@
 import SwiftUI
 import IndieSettings
+import IndieHooksUI
 import AppKit
 
 /// One entry in the Settings sidebar. Each case's content lives in its own
 /// `*SettingsView` file — this file only owns the sidebar and routing.
 enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
-    case general, appearance, shortcuts, views, sources, bookmarks, highlights, sync, searchAliases, advanced, experimental, license, feedback, about
+    case general, appearance, shortcuts, views, sources, plugins, bookmarks, highlights, sync, searchAliases, advanced, experimental, license, feedback, about
 
     var id: String { rawValue }
 
@@ -16,6 +17,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
         case .shortcuts: return "Shortcuts"
         case .views: return "Views"
         case .sources: return "Sources"
+        case .plugins: return "Plugins"
         case .bookmarks: return "Bookmarks"
         case .highlights: return "Highlights"
         case .sync: return "Sync"
@@ -35,6 +37,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
         case .shortcuts: return "keyboard"
         case .views: return "square.stack.3d.up"
         case .sources: return "list.bullet.rectangle"
+        case .plugins: return "puzzlepiece.extension"
         case .bookmarks: return "bookmark"
         case .highlights: return "highlighter"
         case .sync: return "icloud"
@@ -77,6 +80,7 @@ extension SettingsTab {
         case .shortcuts: ShortcutsSettingsView()
         case .views: CustomViewsSettingsView()
         case .sources: SourcesSettingsView()
+        case .plugins: PluginsSettingsPane(host: FastTabPluginHost.shared)
         case .bookmarks: BookmarksSettingsView()
         case .highlights: HighlightsSettingsView()
         case .sync: Form { SyncSettingsSection() }.formStyle(.grouped)

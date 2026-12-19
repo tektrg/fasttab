@@ -108,7 +108,12 @@ class BrowserTabService: ObservableObject {
     /// Non-private so the search-alias extension in
     /// `BrowserTabService+SearchAlias.swift` can resolve an alias's owning
     /// browser. Still internal to the module.
-    let backends: [any BrowserBackend]
+    private let builtInBackends: [any BrowserBackend]
+    var backends: [any BrowserBackend] {
+        MacDemoMode.isEnabled
+            ? builtInBackends
+            : builtInBackends + FastTabPluginHost.enabledTabSourceBackends()
+    }
 
     private static let activeTimesDefaultsKey = "FastTab.lastActiveTimes"
     private static let frecencyDefaultsKey = "FastTab.frecencyV1"
@@ -153,9 +158,9 @@ class BrowserTabService: ObservableObject {
             }
         }
 
-        self.backends = backends
+        self.builtInBackends = backends
         self.lastActiveTimes = Self.loadActiveTimes()
-        let backendAppNames = backends.map { $0.appName }
+        let backendAppNames = self.backends.map { $0.appName }
         self.frecency = Self.loadFrecency(
             seedFromLegacy: self.lastActiveTimes,
             backendAppNames: backendAppNames
@@ -381,7 +386,12 @@ class BrowserTabService: ObservableObject {
                         if let idx = self.cachedLiveTabs.firstIndex(where: { $0.browserName == browserName && $0.url == url }) {
                             self.cachedLiveTabs[idx] = self.cachedLiveTabs[idx].settingTimestamp(stamp)
                         }
-                        self.cachedQuickOpenResults = []
+                        if let qIdx = self.cachedQuickOpenResults.firstIndex(where: { $0.browserName == browserName && $0.url == url }) {
+                            self.cachedQuickOpenResults[qIdx] = self.cachedQuickOpenResults[qIdx].settingTimestamp(stamp)
+                        }
+                        if !self.cachedQuickOpenResults.isEmpty {
+                            self.cachedQuickOpenResults = sortQuickOpenResults(self.cachedQuickOpenResults)
+                        }
                     }
                 }
                 // Throttle disk writes from the high-frequency poll. In-memory
@@ -990,11 +1000,16 @@ class BrowserTabService: ObservableObject {
 
         let normalizedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let currentFlowSourceAppBundleIdentifier = self.currentFlowSourceAppBundleIdentifier
-        if normalizedQuery.isEmpty, !cachedQuickOpenResults.isEmpty {
+        if normalizedQuery.isEmpty {
             // Always paint cached top tabs on frame 0 — even if the frontmost
-            // app changed — so hover-to-open is never blank while backends read.
-            let immediate = filteringRecentlyClosed(cachedQuickOpenResults)
-            publishQuickOpenResults(immediate, deferTail: deferTail, generation: generation)
+            // app changed — so opening is never blank while backends read.
+            let seed = !cachedQuickOpenResults.isEmpty
+                ? cachedQuickOpenResults
+                : sortQuickOpenResults(cachedLiveTabs)
+            if !seed.isEmpty {
+                let immediate = filteringRecentlyClosed(seed)
+                publishQuickOpenResults(immediate, deferTail: deferTail, generation: generation)
+            }
         }
         isLoading = true
 

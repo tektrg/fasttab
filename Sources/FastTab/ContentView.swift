@@ -16,6 +16,7 @@ struct ContentView: View {
     @EnvironmentObject var appState: AppState
     @EnvironmentObject var licenseService: LicenseService
     @StateObject var updateService = UpdateService.shared
+    @ObservedObject var whatsNewStore = PostUpdateWhatsNewStore.shared
     @ObservedObject var shortcutStore = ShortcutStore.shared
     @ObservedObject var edgeRevealStore = EdgeRevealStore.shared
     @ObservedObject var viewStore = CommandBarViewStore.shared
@@ -269,14 +270,21 @@ struct ContentView: View {
         return appState.browserService.duplicateTabCount
     }
 
+    private var hasBottomUpdatePill: Bool {
+        UpdateService.bannerConfig(for: updateService.status) != nil || whatsNewStore.pendingBanner != nil
+    }
+
     /// Settings entry shown in place of `FooterShortcutBar` when the helper
-    /// panel (and the gear inside it) is hidden: a compact, right-aligned row
-    /// reserved in `CommandBarLayout.compactGearRowHeight` — real layout
-    /// space, not an overlay, so it can never end up sharing pixels with
-    /// whatever the results list above it actually renders.
+    /// panel (and the gear inside it) is hidden: a compact bottom row reserved
+    /// in `CommandBarLayout.compactGearRowHeight` — shares the line with the
+    /// inline update pill (or one-time post-update "See what's new" pill).
     var settingsCornerGear: some View {
-        HStack {
-            Spacer()
+        HStack(spacing: 8) {
+            if hasBottomUpdatePill {
+                bottomUpdatePill
+            } else {
+                Spacer()
+            }
             Button {
                 dismissCommandBar()
                 SettingsWindowTracker.shared.open(using: openSettings)
@@ -295,8 +303,27 @@ struct ContentView: View {
             .help("Open Settings")
             .accessibilityLabel("Open Settings")
         }
-        .padding(.trailing, 12)
+        .padding(.horizontal, 12)
         .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private var bottomUpdatePill: some View {
+        if let banner = UpdateService.bannerConfig(for: updateService.status) {
+            UpdateBannerPill(
+                status: updateService.status,
+                banner: banner,
+                onPrimaryAction: { updateService.performPrimaryAction() },
+                onDismiss: { updateService.dismiss() }
+            )
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if let postUpdate = whatsNewStore.pendingBanner {
+            PostUpdateWhatsNewPill(
+                banner: postUpdate,
+                onMarkSeen: { whatsNewStore.markSeen() }
+            )
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
     }
 
     /// Where this open puts the card: the shared resolver applied to the open's trigger
@@ -463,19 +490,6 @@ struct ContentView: View {
                             .transition(.move(edge: .top).combined(with: .opacity))
                         }
 
-                        if let banner = UpdateService.bannerConfig(for: updateService.status) {
-                            PermissionBanner(
-                                icon: banner.icon,
-                                tint: banner.tint,
-                                message: banner.message,
-                                actionTitle: banner.actionTitle,
-                                dismissAction: banner.dismissable ? { updateService.dismiss() } : nil
-                            ) {
-                                updateService.performPrimaryAction()
-                            }
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                        }
-
                         if let lastErrorMessage = licenseService.snapshot.lastErrorMessage {
                             LicenseIssueBanner(message: lastErrorMessage) {
                                 licenseService.openSupport()
@@ -636,12 +650,19 @@ struct ContentView: View {
                                                     showProfileName: shouldShowProfileName
                                                 )
                                             }
-                                            ShortcutRecorderView(store: ShortcutStore.shared, showsSettingsButton: true)
-                                                .environmentObject(appState)
+                                            HStack(spacing: 8) {
+                                                if hasBottomUpdatePill {
+                                                    bottomUpdatePill
+                                                }
+                                                ShortcutRecorderView(store: ShortcutStore.shared, showsSettingsButton: true)
+                                                    .environmentObject(appState)
+                                            }
                                         }
                                     } else {
-                                        HStack(spacing: 0) {
-                                            if showGuideBar {
+                                        HStack(spacing: 8) {
+                                            if hasBottomUpdatePill {
+                                                bottomUpdatePill
+                                            } else if showGuideBar {
                                                 GuidanceBarView(
                                                     hint: guidanceHint,
                                                     statusText: openTabsStatusText,
@@ -651,7 +672,7 @@ struct ContentView: View {
                                                     showProfileName: shouldShowProfileName
                                                 )
                                             }
-                                            Spacer(minLength: 12)
+                                            Spacer(minLength: 4)
                                             ShortcutRecorderView(store: ShortcutStore.shared, showsSettingsButton: true)
                                                 .environmentObject(appState)
                                         }
@@ -751,6 +772,11 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Sizes the sliver of the next edge open (`AppState.edgeRevealGeometry`).
             .onChange(of: surfaceSize, initial: true) { _, size in reveal.surfaceSize = size }
+            .onChange(of: updateService.status, initial: true) { _, status in
+                if case .available(let version, let notes) = status {
+                    whatsNewStore.cacheAvailableUpdate(version: version, releaseNotes: notes)
+                }
+            }
 
         let afterAppear: AnyView = AnyView(
             sizedSurface

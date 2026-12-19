@@ -12,7 +12,7 @@ for B in "Safari" "Google Chrome" "Microsoft Edge" "Brave Browser"; do
     sips -s format png -Z 256 "$APP/Contents/Resources/$ICON" --out "$TMP/$B.png" >/dev/null
   fi
 done
-PY=python3; for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do $c -c 'import PIL' 2>/dev/null && { PY=$c; break; }; done
+PY=python3; for c in /usr/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do $c -c 'import PIL' 2>/dev/null && { PY=$c; break; }; done
 "$PY" - "$TMP" "$OUT/works-with.png" <<'PYEOF'
 import sys, os
 from PIL import Image, ImageDraw, ImageFont

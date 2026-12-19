@@ -426,7 +426,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NativeHostInstaller.shared.installIfNeeded()
         LicenseService.shared.validateForLaunch()
         registerForCloudKitPushes()
-        FastTabFeedback.start()
+        if !MacDemoMode.isEnabled { FastTabFeedback.start() }  // demo: no keychain prompt, no network
         WebReaderController.shared.start()
 
         #if DEBUG

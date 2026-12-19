@@ -37,7 +37,7 @@ mac-sim run --label "command-bar-macos: FastTab Reader appstore screenshots" -- 
     xcrun simctl launch "$SIM_UDID" $BID -FastTabAppStoreDemo YES -FastTabDemoScreen $SCREEN \
       -FastTabAppMode mac -FastTabStatsDemo YES -onboarding.v1.completed YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
     # tabs is the first, cold launch: the list draws late (blank capture on 2026-12-19 at 7 s).
-    if [ $SCREEN = listen ] || [ $SCREEN = tabs ]; then sleep 15; else sleep 7; fi
+    if [ $SCREEN = listen ] || [ $SCREEN = tabs ] || [ $SCREEN = reader ]; then sleep 15; else sleep 7; fi
     xcrun simctl io "$SIM_UDID" screenshot "$OUT/$NAME.png" >/dev/null 2>&1
     echo "captured $NAME"
   done

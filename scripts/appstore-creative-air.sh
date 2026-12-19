@@ -9,6 +9,7 @@ export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; T="$ROOT/marketing/appstore/tools"
 SKILL="$HOME/01_Project/agent-skills/skills/product-management/app-store/appstore-media/scripts"
 [ -x "$SKILL/creative3d.sh" ] || { echo "no appstore-media scripts at $SKILL" >&2; exit 1; }
+(cd "$ROOT/ios" && xcodegen generate -q)   # the .xcodeproj is generated, not committed
 bash "$T/capture.sh"
 bash "$T/works-with.sh"
 for cfg in creative3d-v17-flat.json creative3d-v17-photo.json; do bash "$SKILL/creative3d.sh" "$T" "$cfg"; done

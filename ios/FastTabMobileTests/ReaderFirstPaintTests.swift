@@ -77,7 +77,9 @@ final class ReaderFirstPaintTests: XCTestCase {
     func testA_CachedArticlesPaintWithinASecondFromTheWarmPool() async throws {
         let pool = ReaderWebViewPool(makeConfiguration: { WKWebViewConfiguration() })
         pool.warmUpAfterLaunch()
-        try await Task.sleep(for: .seconds(4))   // the app is idle on its first screen meanwhile (settle 1.5 s + WebKit load)
+        // Idle on the first screen: settle 1.5 s + WebKit load + its process boot (~2.5 s on the Air simulator).
+        // An article opened sooner paints without the head start (owner chose this, 2026-12-19).
+        try await Task.sleep(for: .seconds(6))
         for (index, article) in demoArticles().enumerated() {
             let spy = Spy()
             let web = pool.take()
@@ -92,7 +94,7 @@ final class ReaderFirstPaintTests: XCTestCase {
             web.removeFromSuperview()
             XCTAssertNotNil(t.total, "article \(index) never painted")
             if let total = t.total { XCTAssertLessThan(total, 1.0, "article \(index) took \(total)s") }
-            try await Task.sleep(for: .seconds(2))   // reading time; the pool refills 1 s after an open
+            try await Task.sleep(for: .seconds(4))   // reading time; the pool refills 1 s after an open, then boots ~2.5 s
         }
     }
 

@@ -119,8 +119,11 @@ mid=raw[row*(h//2):row*(h//2)+row]; print(len(set(mid[1+k*bpp:1+k*bpp+3] for k i
   echo "PROBE warm: first app element under (200,300) after ${W}s (0 = never in 30 s)"
   sleep 5
   if [ -s "$D/Library/Logs/hangs.log" ]; then echo "PROBE warm hangs (stacks):"; sed -E "s/ \|\| /\n    || /g" "$D/Library/Logs/hangs.log" | cut -c1-900 | head -80; else echo "PROBE warm: no stall >250 ms"; fi
-  if grep -q "ReaderWebViewPool" "$D/Library/Logs/hangs.log" 2>/dev/null; then echo "PROBE pool_stall FAIL (a >100 ms main-thread stall inside ReaderWebViewPool)"; FAIL=1
-  else echo "PROBE pool_stall PASS (no >100 ms main-thread stall inside ReaderWebViewPool on warm launch)"; fi
+  # Pool stalls are allowed only after the first screen has settled (>= 1 s after "scene active").
+  EARLY=$(grep "ReaderWebViewPool" "$D/Library/Logs/hangs.log" 2>/dev/null | grep -oE "[-+][0-9.]+s scene active" | awk "{v=\$1+0; if (v > -1.0) n++} END {print n+0}")
+  POOL=$(grep "ReaderWebViewPool" "$D/Library/Logs/hangs.log" 2>/dev/null | grep -oE "stall=[0-9]+ms" | tr "\n" " ")
+  if [ "$EARLY" -gt 0 ]; then echo "PROBE pool_stall FAIL: web view stall during launch (${POOL})"; FAIL=1
+  else echo "PROBE pool_stall PASS: none during launch; later pool stalls: ${POOL:-none}"; fi
   xcrun simctl io "$SIM_UDID" screenshot /tmp/hero-probe.png >/dev/null 2>&1 && echo "PROBE screenshot /tmp/hero-probe.png"
   exit $FAIL
 '

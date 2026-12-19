@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # iOS 27 App Store creatives (header 3840x1646 + search 3840x2560) for FastTab Reader, current UI, demo data.
-# Run from oracle: `air-run script scripts/appstore-creative-air.sh [render-only [config.json]]`
+# Run from oracle: `air-run script scripts/appstore-creative-air.sh [render-only [config.json ...]]`
 # 1. capture.sh: fresh demo captures on the shared simulator (holds mac-sim, restores app data)
 # 2. works-with.sh: browser strip card   3. creative3d.sh: the 2026-11-11 set (hero, photo, photo-vA2), headless Chrome
 # Outputs are copied to ~/fasttab-media/appstore-creative/ (this checkout is thrown away after the run).
@@ -17,7 +17,7 @@ else
   bash "$T/capture.sh"
   bash "$T/works-with.sh"
 fi
-CFGS="${2:-creative3d.json creative3d-photo.json creative3d-photo-vA2.json}"
+CFGS="${*:2}"; CFGS="${CFGS:-creative3d.json creative3d-photo.json creative3d-photo-vA2.json}"
 for cfg in $CFGS; do bash "$SKILL/creative3d.sh" "$T" "$cfg"; done
 mkdir -p "$DEST/raw"; rm -f "$DEST"/*.png
 cp "$ROOT"/marketing/appstore/creative/en/*.png "$DEST/"

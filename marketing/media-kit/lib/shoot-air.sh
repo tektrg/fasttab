@@ -101,6 +101,10 @@ launch_app() {  # demo mode only, never the owner's data
 }
 stop_app() { pkill -f "$APP/Contents/MacOS/FastTab" || true; sleep 1.5; }
 
+# Fresh browser profiles raise macOS notification-permission alerts; restarting Notification
+# Center takes them off screen (they stay in the Center, unanswered).
+sleep 3; killall NotificationCenter 2>/dev/null || true; sleep 2
+
 for a in $ASSETS; do
   case "$a" in
     recording)

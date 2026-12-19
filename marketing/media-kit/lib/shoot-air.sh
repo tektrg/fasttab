@@ -49,7 +49,7 @@ for i in $(seq 0 $((NB-1))); do
   URLS=(); while read -r u; do URLS+=("${u/https:/http:}"); done < <(j "
 b=d['chromium'][$i]; s=b['start_tab']; [print(t['url']) for t in sorted(b['tabs'], key=lambda t: t['url']!=s)]")
   "/Applications/$name.app/Contents/MacOS/$name" --user-data-dir="$W/profile-$i" --no-first-run --no-default-browser-check \
-    --disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable --hide-crash-restore-bubble \
+    --disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable --hide-crash-restore-bubble --test-type \
     --host-resolver-rules="MAP * 127.0.0.1:$PORT" --remote-debugging-port="$dbg" \
     --window-position=$RX,$RY --window-size=$RW,$RH "${URLS[@]}" >/dev/null 2>&1 &
   BNAME+=("$name"); BPID+=($!); BDBG+=("$dbg"); PIDS="$PIDS $!"

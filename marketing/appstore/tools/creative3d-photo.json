@@ -80,5 +80,13 @@
     "en": {
       "headline": "Your Mac’s|*tabs & bookmarks,*|on your iPhone"
     }
-  }
+  },
+  "photo_zoom": {
+    "header": 1.4,
+    "search": 1.45
+  },
+  "photo_focus": [
+    0.74,
+    0.6
+  ]
 }

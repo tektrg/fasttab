@@ -317,7 +317,7 @@ struct ContentView: View {
                 onDismiss: { updateService.dismiss() }
             )
             .transition(.move(edge: .bottom).combined(with: .opacity))
-        } else if let postUpdate = whatsNewStore.pendingBanner {
+        } else if !MacDemoMode.isEnabled, let postUpdate = whatsNewStore.pendingBanner {
             PostUpdateWhatsNewPill(
                 banner: postUpdate,
                 onMarkSeen: { whatsNewStore.markSeen() }

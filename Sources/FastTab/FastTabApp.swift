@@ -474,6 +474,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            guard !MacDemoMode.isEnabled else { return }
             UpdateService.shared.checkForUpdates(manual: false)
         }
     }

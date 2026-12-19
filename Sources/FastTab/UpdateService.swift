@@ -15,8 +15,10 @@ enum UpdateService {
     static let shared = IndieUpdater(mode: .inline, loggerSubsystem: loggerSubsystem)
 
     /// The command bar's update banner for `status`, nil when none should show.
+    /// Demo mode (media shoots) never shows an update banner.
     static func bannerConfig(for status: UpdateStatus) -> UpdateBannerConfig? {
-        updateBannerConfig(status, appName: appName)
+        guard !MacDemoMode.isEnabled else { return nil }
+        return updateBannerConfig(status, appName: appName)
     }
 }
 
